@@ -100,7 +100,7 @@ money(949)                            // "949,00 kr" / "NOK 949.00": active lang
 theme.set("light"); theme.set("")     // store a choice; "" is the System row, it removes the key
 ```
 
-`t()` only accepts keys that every bundle has, so a typo or a key missing in one language is a type error. It returns plain text, which JSX escapes; never pass it to `dangerouslySetInnerHTML`. Every bundle carries the picker keys (`picker.language`, `picker.theme`, `picker.currency`, `picker.system`, `theme.light`, `theme.dark`); language and currency names come from `Intl.DisplayNames`, prices are numbers rendered with `money()`, never strings in a bundle. Component tests render inside the provider with `render(<Thing />, { wrapper: PreferencesProvider })`, and both test browsers are pinned to `en-US` and a dark colour scheme so snapshots read the same on every machine.
+`t()` only accepts keys that every bundle has, so a typo or a key missing in one language is a type error. It returns plain text, which JSX escapes; never pass it to `dangerouslySetInnerHTML`. Every bundle carries the picker keys (`picker.language`, `picker.theme`, `picker.currency`, `picker.system`, `theme.light`, `theme.dark`); language and currency names come from `Intl.DisplayNames`, prices are numbers rendered with `money()`, never strings in a bundle. Component tests render inside the provider with `render(<Thing />, { wrapper: PreferencesProvider })`, and both test browsers are pinned to `en-US` and a dark color scheme so snapshots read the same on every machine.
 
 To add a language, copy `src/locales/en.json` to `<lang>.json`, translate every value, register it in `src/locales/index.ts`, and run the workbench's `tools/translate.mjs` with `--stamp` so later edits to the English text show up as stale translations. To add a currency, add it to `src/config/preferences.ts` with the regions that map to it and the flag file it uses from `design-system/assets/flags/`.
 
@@ -110,7 +110,7 @@ The design system stays the contract; shadcn/ui components sit on top of it for 
 interaction patterns the DS does not ship (dialog, menu, popover, combobox). Spec:
 `docs/specs/2026-10-08-shadcn-web-react-ts.md` in the workbench.
 
-**How it paints.** `design-system/tokens/tailwind.css` maps Tailwind's colour names onto DS
+**How it paints.** `design-system/tokens/tailwind.css` maps Tailwind's color names onto DS
 tokens (`bg-primary` is `--accent-solid`, `bg-popover` is `--elevated-bg`, `border-input` is the
 SC 1.4.11 control border, `shadow-ring` is the DS focus ring). Both themes and every brand
 palette flip the components for free. Tailwind's own palette is gone: `bg-red-500` renders
@@ -126,7 +126,7 @@ the checklist of edits to re-apply.
 
 **House edits, every file.** Every control and clickable row is at least 44 px on the element
 the pointer hits (`h-11`, `min-h-11`, `size-11`). Focus is `focus-visible:shadow-ring`, never
-`focus-visible:ring-*`. `outline-hidden`, never the outline reset utility (forced colours paint
+`focus-visible:ring-*`. `outline-hidden`, never the outline reset utility (forced colors paint
 a transparent outline, not a missing one). `dark:` variants are dropped: the tokens flip
 themselves. Icon-only controls carry `aria-label` from the bundle (`dialog.close`,
 `combobox.clear`, `combobox.toggle`), and icons are `aria-hidden`. `DialogContent` takes
@@ -150,8 +150,8 @@ and do not add a second one.
 Four layers, cheapest first:
 
 1. **Service tests** (`npm test`, `unit` project): pure logic in `src/services/`, run in Node. Most of your tests belong here.
-2. **Component tests** (`npm run test:browser`, `browser` project): `tests/components/` renders each component in real Chromium with the design-system CSS loaded, then checks axe finds no violations (colour contrast included), the accessibility tree matches its ARIA snapshot, and it works from the keyboard. Copy `tests/components/Counter.test.tsx` for every new component. After an intended markup change, update snapshots with `npx vitest -u`. `npm run test:e2e` runs these first, so Ward covers them in CI: it installs Chromium before `test:e2e`, not before `test`.
-3. **Full-page scan** (`npm run test:e2e`): Playwright builds the app, serves the preview and scans it with axe in dark and light theme, in Norwegian, and with each picker open. This is where document-level rules (lang, title, landmarks, one `h1`) are checked. `e2e/preferences.spec.ts` also proves the theme rule against a real colour scheme, the storage event between two pages, the keyboard walk and the header at 320 px. Add a test per route as you build them.
+2. **Component tests** (`npm run test:browser`, `browser` project): `tests/components/` renders each component in real Chromium with the design-system CSS loaded, then checks axe finds no violations (color contrast included), the accessibility tree matches its ARIA snapshot, and it works from the keyboard. Copy `tests/components/Counter.test.tsx` for every new component. After an intended markup change, update snapshots with `npx vitest -u`. `npm run test:e2e` runs these first, so Ward covers them in CI: it installs Chromium before `test:e2e`, not before `test`.
+3. **Full-page scan** (`npm run test:e2e`): Playwright builds the app, serves the preview and scans it with axe in dark and light theme, in Norwegian, and with each picker open. This is where document-level rules (lang, title, landmarks, one `h1`) are checked. `e2e/preferences.spec.ts` also proves the theme rule against a real color scheme, the storage event between two pages, the keyboard walk and the header at 320 px. Add a test per route as you build them.
 
 4. **Layout audit** (`e2e/layout.spec.ts`, part of `npm run test:e2e`). Every route at 320 to 1920 px, at 100 and 200 % text, in every locale, plus WCAG 1.4.12 text spacing. It fails with the element and the measured numbers when a primitive's contract breaks, and attaches a screenshot with the violators outlined. Build rows of controls, switchers, row lists and card grids from `src/components/layout.tsx`; a row hand-rolled with Tailwind utilities is a review finding. `e2e/layout-audit/` is extracted from the workbench and never ships: `tests/bundle.test.ts` fails if it reaches the build.
 
