@@ -3,7 +3,7 @@
    The react plugin is required; everything else is optional.
    `test` holds two Vitest projects: `unit` runs DOM-free service tests
    in Node, `browser` renders components in real Chromium (Playwright).
-   The browser locale and colour scheme are pinned so tests read the same
+   The browser locale and color scheme are pinned so tests read the same
    on every machine; otherwise the app follows the OS through
    navigator.languages and prefers-color-scheme.
    ====================================================================== */
