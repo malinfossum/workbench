@@ -62,6 +62,7 @@ Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with
 - `.claude/skills/modern-web-guidance/` and `skills-lock.json`: vendored skill, do not edit; the update command replaces both
 - `.claude/settings.json`: project settings for Claude Code; switches telemetry off for the skill
 - `i18n/`: read-only translator (`t`, `plural`, `resolveLang`, `displayName`, `money`), refresh with the extract tool
+- `docs/`: `glossary.md` holds one word per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
 
 ## Preferences: language, theme, currency
 

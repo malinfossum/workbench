@@ -11,6 +11,7 @@ WPF/MVVM starter for desktop projects. CommunityToolkit.Mvvm, a Services I/O bou
 - `MyApp/Locales/`: `en.json` and `nb.json`, flat dotted keys with `{name}` placeholders, embedded in the exe. Same format as the web i18n library.
 - `MyApp/Resources/tokens.xaml`: colours, spacing, radius, typography, and motion mirroring the web design-system, plus keyboard-only focus visuals and `QuietAction`/`PrimaryAction` button styles.
 - `MyApp.Tests/`: xUnit. Targets ViewModels and Models only, never XAML.
+- `docs/`: `glossary.md` holds one word per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
 
 ## First 5 steps in a new project
 

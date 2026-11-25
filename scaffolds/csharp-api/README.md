@@ -15,6 +15,7 @@ layered API + repository shape: controller → service → repository → DbCont
   and resolves the request language from `Accept-Language`.
 - `App.Tests/`: NUnit. Unit tests fake the repository; integration tests boot the real
   pipeline via `WebApplicationFactory` on in-memory SQLite.
+- `docs/`: `glossary.md` holds one word per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
 
 ## First 5 steps in a new project
 

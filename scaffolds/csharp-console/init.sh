@@ -24,6 +24,11 @@ cp -r "$TEMPLATE_DIR/.github" .
 cp "$TEMPLATE_DIR/.editorconfig" "$TEMPLATE_DIR/.gitattributes" "$TEMPLATE_DIR/Directory.Build.props" .
 mkdir -p Properties
 cp "$TEMPLATE_DIR/Properties/launchSettings.json" Properties/
+# Starter docs. A docs folder that is already there is left alone, so a glossary
+# or a decision record someone wrote is never overwritten.
+if [ ! -e docs ]; then
+    cp -r "$TEMPLATE_DIR/docs" .
+fi
 
 # Replace placeholders
 find .vscode -type f -name "*.json" -exec sed -i "s/TemplateProject/$PROJECT_NAME/g" {} +
