@@ -67,6 +67,12 @@ const INIT = path("csharp-console", ["init.sh"]);
 const bashProbe = spawnSync("bash", ["-c", 'test -f "$1" && echo ok', "probe", INIT], { encoding: "utf8" });
 const noBash = bashProbe.status === 0 && bashProbe.stdout.trim() === "ok" ? false : "no bash on PATH that can read init.sh";
 
+// A skip is fine on a desk machine, but the Linux leg of CI always has bash, so
+// there a skip would hide a broken script.
+test("the Linux CI leg has a bash that can run init.sh", { skip: !(process.env.CI && process.platform === "linux") }, () => {
+  assert.equal(noBash, false);
+});
+
 function runInit(prepare = () => {}) {
   const root = mkdtempSync(join(tmpdir(), "wb-console-init-"));
   const project = join(root, "project");
@@ -80,7 +86,12 @@ function runInit(prepare = () => {}) {
   // init.sh ends with `dotnet build`. The stand-in answers 0 so the test needs no SDK.
   writeFileSync(join(bin, "dotnet"), "#!/usr/bin/env bash\nexit 0\n");
   chmodSync(join(bin, "dotnet"), 0o755);
-  prepare(project);
+  try {
+    prepare(project);
+  } catch (error) {
+    rmSync(root, { recursive: true, force: true });
+    throw error;
+  }
 
   // Windows names the variable "Path": reuse the existing key, or the child gets two.
   const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";

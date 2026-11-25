@@ -27,7 +27,7 @@ C# starter for console-based projects. Solution with a class library, a console 
 
 When a project outgrows the console, don't bolt an API on. Start the next one from
 [`scaffolds/csharp-api/`](../csharp-api), which ships this same layering with controllers,
-EF Core + SQLite, and xUnit already wired.
+EF Core + SQLite, and NUnit already wired.
 
 ## What's deliberately not here
 

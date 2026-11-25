@@ -28,11 +28,11 @@ cp "$TEMPLATE_DIR/Properties/launchSettings.json" Properties/
 # Starter docs. A file that is already there is left alone, so a glossary or a
 # decision index someone wrote is never overwritten.
 for doc in docs/glossary.md docs/adr/README.md; do
-    if [ ! -e "$doc" ]; then
+    if [ ! -e "$doc" ] && [ ! -L "$doc" ]; then
         if mkdir -p "$(dirname "$doc")" 2>/dev/null; then
             cp "$TEMPLATE_DIR/$doc" "$doc"
         else
-            echo "Skipped $doc: $(dirname "$doc") is in the way and is not a folder."
+            echo "Skipped $doc: could not create the folder $(dirname "$doc")."
         fi
     fi
 done
