@@ -1,7 +1,7 @@
 /* ======================================================================
    src/config/preferences.ts: PREFERENCE CONFIG
    The project's currencies and the region table the System currency
-   resolves through (spec: docs/specs/2026-10-01-locale-standard.md, § 8).
+   resolves through (spec: docs/specs/2026-10-01-locale-standard.md in the workbench, § 8).
    Languages are not configured here: the bundles in src/locales/ are the
    language list. Themes come from the design system.
    ====================================================================== */

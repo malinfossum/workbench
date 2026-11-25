@@ -1,0 +1,148 @@
+// tools/scaffold-docs.test.mjs
+// Every scaffold ships the same two starter docs: docs/glossary.md and
+// docs/adr/README.md. They are plain copies with no extract step behind them,
+// so this test is the only thing that keeps them from drifting apart.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
+
+const WORKBENCH = resolve(import.meta.dirname, "..");
+// Read from disk, so a scaffold added later is held to the same rule.
+const SCAFFOLDS = readdirSync(join(WORKBENCH, "scaffolds"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+const DOCS = [
+  ["docs", "glossary.md"],
+  ["docs", "adr", "README.md"],
+];
+
+const path = (s, parts) => join(WORKBENCH, "scaffolds", s, ...parts);
+const read = (s, parts) => readFileSync(path(s, parts), "utf8").replaceAll("\r\n", "\n");
+
+test("the scaffolds folder holds the six scaffolds this test was written for, or more", () => {
+  for (const s of ["csharp-api", "csharp-console", "csharp-layered", "csharp-wpf", "web-react-ts", "web-vite"]) {
+    assert.ok(SCAFFOLDS.includes(s), `scaffolds/${s} was not found`);
+  }
+});
+
+for (const parts of DOCS) {
+  const name = parts.join("/");
+
+  test(`every scaffold ships ${name}`, () => {
+    for (const s of SCAFFOLDS) assert.ok(existsSync(path(s, parts)), `scaffolds/${s} is missing ${name}`);
+  });
+
+  test(`${name} is the same file in every scaffold`, () => {
+    const [first, ...rest] = SCAFFOLDS;
+    const expected = read(first, parts);
+    for (const s of rest) {
+      assert.equal(read(s, parts), expected, `scaffolds/${s}/${name} differs from scaffolds/${first}/${name}`);
+    }
+  });
+}
+
+test("the glossary and the decision records link to each other", () => {
+  const [first] = SCAFFOLDS;
+  assert.match(read(first, DOCS[0]), /\]\(adr\/\)/, "docs/glossary.md does not link to adr/");
+  assert.match(read(first, DOCS[1]), /\]\(\.\.\/glossary\.md\)/, "docs/adr/README.md does not link to ../glossary.md");
+});
+
+test("the record template keeps its three sections and its status line", () => {
+  const readme = read(SCAFFOLDS[0], DOCS[1]);
+  for (const line of ["- Status: Accepted", "## Context", "## Decision", "## Consequences"]) {
+    assert.ok(readme.includes(`\n${line}\n`), `docs/adr/README.md lost "${line}" from the template`);
+  }
+});
+
+// csharp-console is an overlay: init.sh copies its files into a project that
+// already exists, so the docs only arrive if the script puts them there. These
+// tests run the real script in a temp folder with a stand-in for `dotnet`.
+// The probe asks bash to find the script itself: the WSL launcher answers a plain
+// `echo`, but it cannot open a Windows path, and then these tests skip.
+const INIT = path("csharp-console", ["init.sh"]);
+const bashProbe = spawnSync("bash", ["-c", 'test -f "$1" && echo ok', "probe", INIT], { encoding: "utf8" });
+const noBash = bashProbe.status === 0 && bashProbe.stdout.trim() === "ok" ? false : "no bash on PATH that can read init.sh";
+
+// A skip is fine on a desk machine, but the Linux leg of CI always has bash, so
+// there a skip would hide a broken script.
+test("the Linux CI leg has a bash that can run init.sh", { skip: !(process.env.CI && process.platform === "linux") }, () => {
+  assert.equal(noBash, false);
+});
+
+function runInit(prepare = () => {}) {
+  const root = mkdtempSync(join(tmpdir(), "wb-console-init-"));
+  const project = join(root, "project");
+  const bin = join(root, "bin");
+  mkdirSync(project);
+  mkdirSync(bin);
+  writeFileSync(
+    join(project, "Demo.csproj"),
+    '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>\n',
+  );
+  // init.sh ends with `dotnet build`. The stand-in answers 0 so the test needs no SDK.
+  writeFileSync(join(bin, "dotnet"), "#!/usr/bin/env bash\nexit 0\n");
+  chmodSync(join(bin, "dotnet"), 0o755);
+  try {
+    prepare(project);
+  } catch (error) {
+    rmSync(root, { recursive: true, force: true });
+    throw error;
+  }
+
+  // Windows names the variable "Path": reuse the existing key, or the child gets two.
+  const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
+  const env = { ...process.env, [pathKey]: `${bin}${delimiter}${process.env[pathKey] ?? ""}` };
+  const result = spawnSync("bash", [INIT], { cwd: project, env, encoding: "utf8" });
+  return { root, project, result };
+}
+
+test("csharp-console's init.sh copies both starter docs into a new project", { skip: noBash }, () => {
+  const { root, project, result } = runInit();
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    for (const parts of DOCS) {
+      const copied = readFileSync(join(project, ...parts), "utf8").replaceAll("\r\n", "\n");
+      assert.equal(copied, read("csharp-console", parts), `${parts.join("/")} is not the scaffold's copy`);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("csharp-console's init.sh keeps a glossary that is already there and still adds what is missing", { skip: noBash }, () => {
+  const { root, project, result } = runInit((dir) => {
+    mkdirSync(join(dir, "docs"));
+    writeFileSync(join(dir, "docs", "glossary.md"), "# My own glossary\n");
+    writeFileSync(join(dir, "docs", "notes.md"), "notes\n");
+  });
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    assert.equal(readFileSync(join(project, "docs", "glossary.md"), "utf8"), "# My own glossary\n");
+    assert.equal(readFileSync(join(project, "docs", "notes.md"), "utf8"), "notes\n");
+    const index = readFileSync(join(project, "docs", "adr", "README.md"), "utf8").replaceAll("\r\n", "\n");
+    assert.equal(index, read("csharp-console", DOCS[1]), "docs/adr/README.md was not added beside the existing glossary");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("csharp-console's init.sh finishes the setup when something named docs is in the way", { skip: noBash }, () => {
+  const { root, project, result } = runInit((dir) => {
+    writeFileSync(join(dir, "docs"), "a file, not a folder\n");
+  });
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    assert.match(result.stdout, /Skipped docs\/glossary\.md/);
+    assert.match(result.stdout, /Skipped docs\/adr\/README\.md/);
+    assert.equal(readFileSync(join(project, "docs"), "utf8"), "a file, not a folder\n");
+    const launch = readFileSync(join(project, ".vscode", "launch.json"), "utf8");
+    assert.ok(launch.includes("Demo") && !launch.includes("TemplateProject"), "launch.json still has the placeholder");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+

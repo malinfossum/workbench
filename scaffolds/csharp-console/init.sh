@@ -3,8 +3,9 @@
 #   bash ~/Documents/Development/workbench/scaffolds/csharp-console/init.sh
 #
 # Auto-detects project name and TargetFramework from the .csproj in the
-# current directory, copies VS Code editor configs in, and
-# replaces placeholders. Verifies the build at the end.
+# current directory, copies in the VS Code editor configs, the .github folder,
+# the C# baseline files and the starter docs, and replaces placeholders.
+# Verifies the build at the end.
 
 set -e
 
@@ -24,6 +25,17 @@ cp -r "$TEMPLATE_DIR/.github" .
 cp "$TEMPLATE_DIR/.editorconfig" "$TEMPLATE_DIR/.gitattributes" "$TEMPLATE_DIR/Directory.Build.props" .
 mkdir -p Properties
 cp "$TEMPLATE_DIR/Properties/launchSettings.json" Properties/
+# Starter docs. A file that is already there is left alone, so a glossary or a
+# decision index someone wrote is never overwritten.
+for doc in docs/glossary.md docs/adr/README.md; do
+    if [ ! -e "$doc" ] && [ ! -L "$doc" ]; then
+        if mkdir -p "$(dirname "$doc")" 2>/dev/null; then
+            cp "$TEMPLATE_DIR/$doc" "$doc"
+        else
+            echo "Skipped $doc: could not create the folder $(dirname "$doc")."
+        fi
+    fi
+done
 
 # Replace placeholders
 find .vscode -type f -name "*.json" -exec sed -i "s/TemplateProject/$PROJECT_NAME/g" {} +
@@ -34,7 +46,7 @@ fi
 # Verify the build still works after scaffolding
 echo "Running dotnet build to verify..."
 if dotnet build > /dev/null 2>&1; then
-    echo "✓ Initialized $PROJECT_NAME (target: ${TARGET_FRAMEWORK:-net10.0}) — F5 will work in VS Code"
+    echo "✓ Initialized $PROJECT_NAME (target: ${TARGET_FRAMEWORK:-net10.0}). F5 will work in VS Code"
 else
     echo "✗ Build failed after scaffolding. Inspect output of: dotnet build"
     exit 1
