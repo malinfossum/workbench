@@ -6,7 +6,7 @@ Decisions behind the design live in [`adr/`](adr/).
 
 <!--
 Filling this in (delete this comment when the first real rows are in):
-- One row per concept and one word per row. When two words mean the same thing, pick one and move the other to "Also called".
+- One row per concept and one term per row. When two terms mean the same thing, pick one and move the other to "Also called".
 - Group the rows under headings that match the parts of the app: screens, data, roles.
 - "In code" names the type, file or setting where the concept lives, so a search lands on it.
 -->

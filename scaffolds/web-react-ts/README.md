@@ -76,7 +76,7 @@ Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with
 - `tsconfig.json`: strict TS, single config
 - `vite.config.ts`: Vite config with the React plugin and the two Vitest projects
 - `playwright.config.ts`: builds, serves and scans the app for `test:e2e`
-- `docs/`: `glossary.md` holds one word per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
+- `docs/`: `glossary.md` holds one term per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
 
 ## Preferences
 

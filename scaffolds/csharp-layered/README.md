@@ -7,7 +7,7 @@ C# starter for console-based projects. Solution with a class library, a console 
 - `App.Core/`: domain model and rules. No `Console`, no `File`, no IO.
 - `App.Console/`: `Program.cs` only. Calls into `App.Core`.
 - `App.Tests/`: NUnit. References `App.Core` only, never `App.Console`.
-- `docs/`: `glossary.md` holds one word per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
+- `docs/`: `glossary.md` holds one term per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
 
 ## First 5 steps in a new project
 
