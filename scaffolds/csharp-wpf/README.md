@@ -31,7 +31,7 @@ WPF/MVVM starter for desktop projects. CommunityToolkit.Mvvm, a Services I/O bou
 
 ## Language
 
-The locale standard (`docs/specs/2026-10-01-locale-standard.md` § 10) on the desktop:
+The locale standard (`docs/specs/2026-10-01-locale-standard.md` § 10 in the workbench) on the desktop:
 
 - `Localizer.T("key", ("name", value))` and `Plural("key", count)` read `Locales/<tag>.json`; a missing key falls back to `en`, then to the key itself. `Plural` picks `.one` for exactly one and `.other` otherwise, which covers the shipped languages.
 - The user's choice lives in `%LocalAppData%\MyApp\settings.json` under `lang`, next to the reserved `theme` and `currency` keys. No key means System: the OS language, with `no` and `nn` resolving to `nb` and anything unbundled to `en`. Choosing System removes the key; an invalid stored value is removed on first read.

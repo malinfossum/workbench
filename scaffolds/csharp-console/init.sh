@@ -3,8 +3,9 @@
 #   bash ~/Documents/Development/workbench/scaffolds/csharp-console/init.sh
 #
 # Auto-detects project name and TargetFramework from the .csproj in the
-# current directory, copies VS Code editor configs in, and
-# replaces placeholders. Verifies the build at the end.
+# current directory, copies in the VS Code editor configs, the .github folder,
+# the C# baseline files and the starter docs, and replaces placeholders.
+# Verifies the build at the end.
 
 set -e
 
@@ -24,11 +25,14 @@ cp -r "$TEMPLATE_DIR/.github" .
 cp "$TEMPLATE_DIR/.editorconfig" "$TEMPLATE_DIR/.gitattributes" "$TEMPLATE_DIR/Directory.Build.props" .
 mkdir -p Properties
 cp "$TEMPLATE_DIR/Properties/launchSettings.json" Properties/
-# Starter docs. A docs folder that is already there is left alone, so a glossary
-# or a decision record someone wrote is never overwritten.
-if [ ! -e docs ]; then
-    cp -r "$TEMPLATE_DIR/docs" .
-fi
+# Starter docs. A file that is already there is left alone, so a glossary or a
+# decision index someone wrote is never overwritten.
+for doc in docs/glossary.md docs/adr/README.md; do
+    if [ ! -e "$doc" ]; then
+        mkdir -p "$(dirname "$doc")"
+        cp "$TEMPLATE_DIR/$doc" "$doc"
+    fi
+done
 
 # Replace placeholders
 find .vscode -type f -name "*.json" -exec sed -i "s/TemplateProject/$PROJECT_NAME/g" {} +

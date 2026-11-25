@@ -24,7 +24,7 @@ code .   # then press F5
 - `.vscode/tasks.json`: `dotnet build` task for VS Code
 - `.github/`: the Ward caller (`ward.yml`, dotnet module off until the repo has a solution and a test project), the Dependabot baseline and the repo-hygiene check
 - `.editorconfig`, `.gitattributes`, `Directory.Build.props`: the C# baseline (CRLF sources, analyzers on, warnings fail the build)
-- `docs/`: `glossary.md` holds one word per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates, and a `docs/` folder that already exists is left alone.
+- `docs/`: `glossary.md` holds one word per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates, and a file that already exists is left alone.
 
 ## Optional alias
 
@@ -43,5 +43,6 @@ live in [`scaffolds/csharp-api/`](../csharp-api) and [`scaffolds/csharp-wpf/`](.
 
 ## If you don't have bash
 
-Copy `.vscode/` and `Properties/` into your new project manually, then find-replace
-`TemplateProject` with your project name in `.vscode/launch.json` and `.vscode/tasks.json`.
+Copy `.vscode/`, `.github/`, `Properties/`, `docs/`, `.editorconfig`, `.gitattributes` and
+`Directory.Build.props` into your new project manually, then find-replace `TemplateProject`
+with your project name in `.vscode/launch.json` and `.vscode/tasks.json`.

@@ -40,7 +40,7 @@ above a plain member needs a second factor in its session, or the policy admits 
 Every permission rule sits in `App.Core/Authorization/` and
 doubles as the query filter, so a rule and the rows it hides cannot drift apart. The
 design follows the loadout `auth` skill; the spec is
-`docs/specs/2026-11-10-csharp-api-auth.md`.
+`docs/specs/2026-11-10-csharp-api-auth.md` in the workbench.
 
 **Two endpoint styles.** The sign-in and account endpoints are Minimal API, as in the
 recipe, so a security fix in the recipe syncs in as a near-copy. Notes is a controller
@@ -135,7 +135,7 @@ it goes in `dotnet user-secrets`, never in a tracked file.
 ## Localization
 
 Same bundles, same keys, same fallback rule as the web library (locale standard,
-`docs/specs/2026-10-01-locale-standard.md` § 10). `Locales/en.json` and `nb.json` ship;
+`docs/specs/2026-10-01-locale-standard.md` § 10 in the workbench). `Locales/en.json` and `nb.json` ship;
 add a language by adding a file. `JsonStringLocalizer` loads them once at startup and
 is registered as `IStringLocalizer`.
 

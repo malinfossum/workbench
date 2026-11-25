@@ -206,12 +206,13 @@
 				<p>
 					Not a copy-scaffold — an overlay. Create a console project the normal way,
 					then run <code>init.sh</code> to inject editor configs (F5 debug, build task,
-					launch profile) with the right project name auto-detected.
+					launch profile) with the right project name auto-detected, plus the
+					<code>.github/</code> folder, the C# baseline files and the starter docs.
 				</p>
 				<pre><code>dotnet new console -n MyProject -o my-project
 cd my-project
 bash ~/Documents/Development/workbench/scaffolds/csharp-console/init.sh</code></pre>
-				<p>No bash? Copy <code>.vscode/</code> and <code>Properties/</code> in manually and find/replace <code>TemplateProject</code> with your project name.</p>
+				<p>No bash? Copy <code>.vscode/</code>, <code>.github/</code>, <code>Properties/</code>, <code>docs/</code>, <code>.editorconfig</code>, <code>.gitattributes</code> and <code>Directory.Build.props</code> in manually and find/replace <code>TemplateProject</code> with your project name.</p>
 				<a class="wb-ghlink" href="https://github.com/malinfossum/workbench/tree/main/scaffolds/csharp-console">View csharp-console on GitHub →</a>
 			</section>
 

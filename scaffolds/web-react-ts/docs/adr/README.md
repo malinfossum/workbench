@@ -6,7 +6,7 @@ A record is never rewritten. If a decision changes, a new record replaces it and
 
 | # | Decision | Date |
 |---|----------|------|
-| 0001 | The first decision, with the number linked to its file | DD.MM.YYYY |
+| 0001 | Example row: the decision in one line, with the number linked to its file | DD.MM.YYYY |
 
 ## Adding a record
 
@@ -14,7 +14,7 @@ Write one when a choice would cost real work to undo: a data format, a framework
 
 1. Copy the template below into `NNNN-short-title.md`, using the next free number.
 2. Fill in the three sections. A record fits on one screen.
-3. Add a row to the table above and link the number to the file.
+3. Add a row to the table above and link the number to the file. The first record is 0001 and replaces the example row.
 
 ## Template
 
