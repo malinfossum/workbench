@@ -29,8 +29,11 @@ cp "$TEMPLATE_DIR/Properties/launchSettings.json" Properties/
 # decision index someone wrote is never overwritten.
 for doc in docs/glossary.md docs/adr/README.md; do
     if [ ! -e "$doc" ]; then
-        mkdir -p "$(dirname "$doc")"
-        cp "$TEMPLATE_DIR/$doc" "$doc"
+        if mkdir -p "$(dirname "$doc")" 2>/dev/null; then
+            cp "$TEMPLATE_DIR/$doc" "$doc"
+        else
+            echo "Skipped $doc: $(dirname "$doc") is in the way and is not a folder."
+        fi
     fi
 done
 
@@ -43,7 +46,7 @@ fi
 # Verify the build still works after scaffolding
 echo "Running dotnet build to verify..."
 if dotnet build > /dev/null 2>&1; then
-    echo "✓ Initialized $PROJECT_NAME (target: ${TARGET_FRAMEWORK:-net10.0}) — F5 will work in VS Code"
+    echo "✓ Initialized $PROJECT_NAME (target: ${TARGET_FRAMEWORK:-net10.0}). F5 will work in VS Code"
 else
     echo "✗ Build failed after scaffolding. Inspect output of: dotnet build"
     exit 1

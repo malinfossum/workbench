@@ -9,7 +9,7 @@ WPF/MVVM starter for desktop projects. CommunityToolkit.Mvvm, a Services I/O bou
 - `MyApp/Models/`: state only. No timers, no UI references.
 - `MyApp/Services/`: the **only** I/O boundary (file, network, persistence) behind interfaces, handed to ViewModels from the composition root. `IFileService` is the example; `PreferencesService` keeps the settings file; `Localizer` reads the embedded `Locales/*.json`.
 - `MyApp/Locales/`: `en.json` and `nb.json`, flat dotted keys with `{name}` placeholders, embedded in the exe. Same format as the web i18n library.
-- `MyApp/Resources/tokens.xaml`: colours, spacing, radius, typography, and motion mirroring the web design-system, plus keyboard-only focus visuals and `QuietAction`/`PrimaryAction` button styles.
+- `MyApp/Resources/tokens.xaml`: colors, spacing, radius, typography, and motion mirroring the web design-system, plus keyboard-only focus visuals and `QuietAction`/`PrimaryAction` button styles.
 - `MyApp.Tests/`: xUnit. Targets ViewModels and Models only, never XAML.
 - `docs/`: `glossary.md` holds one word per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
 
@@ -26,7 +26,7 @@ WPF/MVVM starter for desktop projects. CommunityToolkit.Mvvm, a Services I/O bou
 - ViewModels never do I/O. If it touches `File`, `HttpClient`, or a database, it goes behind a `Services/` interface.
 - Views bind; they don't compute. Code-behind is for view-only concerns (focus, window placement), never business logic.
 - Resize-tolerant layouts: `Grid` with `*` rows/columns and `MinWidth`/`MinHeight`. No fixed pixels for content.
-- Dark-first via `tokens.xaml`; state changes never rely on colour alone (see the focus visual and toggle patterns in Tidsro for reference).
+- Dark-first via `tokens.xaml`; state changes never rely on color alone (see the focus visual and toggle patterns in Tidsro for reference).
 - **Layout contracts.** Controls side by side go in a `Grid` with `Auto` columns, never a horizontal `StackPanel`, and the Grid gets `layout:Align.Contract="Row"`. `MainWindowLayoutTests` lays each window out at its minimum and default sizes, at 960 x 540 DIP (1080p at 200 % scale) and at 1920 x 1080, in every locale, and fails if a marked row's children differ in height or bottom edge, or a control is under 44 DIP (`ControlHeight` in `tokens.xaml`). Equal-width button bars use `UniformGrid Rows="1"`; lists and label columns use `Grid.IsSharedSizeScope` with `SharedSizeGroup`. Add every new window to the test's cells.
 
 ## Language

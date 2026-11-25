@@ -60,9 +60,12 @@ test("the record template keeps its three sections and its status line", () => {
 
 // csharp-console is an overlay: init.sh copies its files into a project that
 // already exists, so the docs only arrive if the script puts them there. These
-// two tests run the real script in a temp folder with a stand-in for `dotnet`.
-const bashProbe = spawnSync("bash", ["-c", "echo ok"], { encoding: "utf8" });
-const noBash = bashProbe.status === 0 && bashProbe.stdout.trim() === "ok" ? false : "no working bash on PATH";
+// tests run the real script in a temp folder with a stand-in for `dotnet`.
+// The probe asks bash to find the script itself: the WSL launcher answers a plain
+// `echo`, but it cannot open a Windows path, and then these tests skip.
+const INIT = path("csharp-console", ["init.sh"]);
+const bashProbe = spawnSync("bash", ["-c", 'test -f "$1" && echo ok', "probe", INIT], { encoding: "utf8" });
+const noBash = bashProbe.status === 0 && bashProbe.stdout.trim() === "ok" ? false : "no bash on PATH that can read init.sh";
 
 function runInit(prepare = () => {}) {
   const root = mkdtempSync(join(tmpdir(), "wb-console-init-"));
@@ -82,7 +85,7 @@ function runInit(prepare = () => {}) {
   // Windows names the variable "Path": reuse the existing key, or the child gets two.
   const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
   const env = { ...process.env, [pathKey]: `${bin}${delimiter}${process.env[pathKey] ?? ""}` };
-  const result = spawnSync("bash", [path("csharp-console", ["init.sh"])], { cwd: project, env, encoding: "utf8" });
+  const result = spawnSync("bash", [INIT], { cwd: project, env, encoding: "utf8" });
   return { root, project, result };
 }
 
@@ -115,3 +118,20 @@ test("csharp-console's init.sh keeps a glossary that is already there and still 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("csharp-console's init.sh finishes the setup when something named docs is in the way", { skip: noBash }, () => {
+  const { root, project, result } = runInit((dir) => {
+    writeFileSync(join(dir, "docs"), "a file, not a folder\n");
+  });
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    assert.match(result.stdout, /Skipped docs\/glossary\.md/);
+    assert.match(result.stdout, /Skipped docs\/adr\/README\.md/);
+    assert.equal(readFileSync(join(project, "docs"), "utf8"), "a file, not a folder\n");
+    const launch = readFileSync(join(project, ".vscode", "launch.json"), "utf8");
+    assert.ok(launch.includes("Demo") && !launch.includes("TemplateProject"), "launch.json still has the placeholder");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
