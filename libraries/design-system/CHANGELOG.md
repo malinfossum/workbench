@@ -35,10 +35,10 @@ A fix in `theme/theme-toggle.js`: when storage refuses the write and an older va
 
 ## 3.11.0 (2026-11-09)
 
-The site footer pattern (`docs/specs/2026-10-17-site-footer.md`). Additive. One behaviour change to check: `theme-toggle.js` now writes `aria-pressed` on every `button[data-theme-set][aria-pressed]`, so a consumer with its own pressed logic on such buttons has two writers and should drop its own.
+The site footer pattern (`docs/specs/2026-10-17-site-footer.md`). Additive. One behavior change to check: `theme-toggle.js` now writes `aria-pressed` on every `button[data-theme-set][aria-pressed]`, so a consumer with its own pressed logic on such buttons has two writers and should drop its own.
 
 - **New `compositions/site-footer.css`:** lead, labelled text links, two-line note, a `.control-row` bar of brand marks and the theme pill. A stack below 1024 px, a wrapping row from 1024 px (groups spread on one line when they fit, wrap whole when they do not). The note is each project's own true statement.
-- **New `components/theme-pill.css`:** light, system, dark as three 44 px round icon buttons in one pill; pressed state from `aria-pressed`, `Highlight` fill in forced colours.
+- **New `components/theme-pill.css`:** light, system, dark as three 44 px round icon buttons in one pill; pressed state from `aria-pressed`, `Highlight` fill in forced colors.
 - **New `components/tooltip.css` + `tooltip.js`:** hover and focus tooltips on pointer devices only, `tip-above`, `tip-start`, `tip-end`; Escape hides them per `[data-tips]` container until the pointer or focus returns (WCAG 1.4.13).
 - **New `components/brand-icons.js`:** `brandIcon(name)`, filled marks with their provenance; ships `github` (Octicons, MIT).
 - **`theme/theme-toggle.js` v3:** marks `aria-pressed` on opt-in buttons (load, click, `storage`, `prefers-color-scheme`); writes the group and button name into every `[data-theme-status]` after every click on such a button, the pressed one included. No strings in the script; guarded against a double install. The gallery's `app.js` dropped its own loop.
@@ -50,7 +50,7 @@ The site footer pattern (`docs/specs/2026-10-17-site-footer.md`). Additive. One 
 
 Layout by construction (loadout spec `2026-10-15-layout-by-construction-design.md`). Additive classes, but the collapse fixes move existing layouts, so syncing a project to 3.10.0 is an adoption.
 
-- **New `--control-height` token** (`2.75rem`). `.btn`, `.icon-btn`, `.input`/`.select`, `.tab` and `.picker-row` take it as `min-block-size` instead of a literal `min-height`, so a control grows with zoomed text but never drops under 44 px. `.textarea` `min-height` became `min-block-size` and `.icon-btn` `width` became `inline-size` (no change in behaviour).
+- **New `--control-height` token** (`2.75rem`). `.btn`, `.icon-btn`, `.input`/`.select`, `.tab` and `.picker-row` take it as `min-block-size` instead of a literal `min-height`, so a control grows with zoomed text but never drops under 44 px. `.textarea` `min-height` became `min-block-size` and `.icon-btn` `width` became `inline-size` (no change in behavior).
 - **New primitives:** `.control-row`, `.switcher`, `.row-list` (subgrid plus a container query), `.card-grid` with subgrid `.card` slots. Each class is a contract that `libraries/layout-audit` checks.
 - **Collapse fixes:** `.grid-2`, `.grid-3`, `.grid-auto`, `.split` and `.sidebar-layout` drop their `max-width` media queries for intrinsic sizing; `.dashboard-grid` and `.kpi-row` minimums can no longer overflow. Change a grid's gap with `--grid-gap`, never with `gap`: the column cap reads `--grid-gap`, so a plain `gap` override drops a column. Collapse points move:
 
@@ -62,7 +62,7 @@ Layout by construction (loadout spec `2026-10-15-layout-by-construction-design.m
   | `.sidebar-layout` | 720 px | 992 px |
 
 - **Text:** headings `text-wrap: balance` and break long words; body text `text-wrap: pretty`; body text (`p`, `li`, `dd`, `blockquote`, `figcaption`) also gets `overflow-wrap: break-word`, so a long URL or path cannot make a page scroll sideways; every fluid `clamp()` has a rem term (WCAG 1.4.4).
-- **Labels:** `dt` and `[data-align="label"]` use `--text` at the new `--weight-label` (600); `dd` is muted, and `blockquote` and `figcaption` join `p`, `li` and `dd` in the muted text colour.
+- **Labels:** `dt` and `[data-align="label"]` use `--text` at the new `--weight-label` (600); `dd` is muted, and `blockquote` and `figcaption` join `p`, `li` and `dd` in the muted text color.
 - Static tests in `tools/design-system-layout.test.mjs` pin the token, the primitives, no `max-width`, no `order` or reverse, no bare rem `minmax()` and rem terms in `clamp()`.
 
 ## 3.9.1 (2026-10-08)
@@ -82,7 +82,7 @@ Additive; nothing existing changes.
 - **New `tokens/tailwind.css`**: one `@theme inline` block that maps Tailwind's `--color-*`
   names onto DS tokens (`--color-background: var(--page-bg)`, `--color-primary:
   var(--accent-solid)`, `--color-input: var(--control-border)`, the semantic and chart
-  colours, the sidebar set), plus `--font-heading` and `--shadow-ring` (the DS focus ring as
+  colors, the sidebar set), plus `--font-heading` and `--shadow-ring` (the DS focus ring as
   a Tailwind shadow). It resets Tailwind's default palette first, so a stray `bg-red-500`
   renders nothing, and declares the `dark` variant on `html[data-theme="dark"]`. shadcn's bare
   names (`--background`, `--primary`, `--radius`) are never defined: they collide with DS
@@ -159,7 +159,7 @@ Pressed state for toggle buttons. Additive: one rule in `components/button.css`.
 File-picker pattern, promoted from Spindle. Additive: two classes in `components/input.css`,
 nothing existing changes.
 
-- **`.file-input-hidden` + `.file-input-label`** — the native "Choose File" control cannot
+- **`.file-input-hidden` + `.file-input-label`**: the native "Choose File" control cannot
   be styled, so the real `<input type="file">` goes off screen (`clip-path: inset(50%)`,
   still in the tab order, still labelled) and a `<label class="btn file-input-label" for=…>`
   is the visible control. `display: none` / `visibility: hidden` would drop the input from
@@ -171,60 +171,60 @@ nothing existing changes.
 
 ## 3.5.0 (2026-09-18)
 
-Icon set — the system's first icon layer, promoted from Spindle where it replaced emoji.
+Icon set: the system's first icon layer, promoted from Spindle where it replaced emoji.
 Additive; the only visible change on existing surfaces is a `gap` inside `.btn`
 (a no-op for single-child buttons).
 
-- **New `components/icons.js`** — `icon(name, { size, strokeWidth })` returns an inline
-  SVG string: 24-unit grid, `stroke: currentColor` so it follows the control's colour and
-  the theme, `aria-hidden` + `focusable="false"` (decorative — the control carries the
+- **New `components/icons.js`**: `icon(name, { size, strokeWidth })` returns an inline
+  SVG string: 24-unit grid, `stroke: currentColor` so it follows the control's color and
+  the theme, `aria-hidden` + `focusable="false"` (decorative: the control carries the
   name). Default box 20px; stroke thins from 1.75 to 1.25 at ≥40px so a 48px empty-state
   icon does not read as a heavier version of a 20px one. Unknown name returns `""`.
   Thirteen icons: `disc`, `plus`, `close`, `check`, `search`, `pin`, `calendar`, `star`,
-  `lock`, `image`, `moon`, `sun`, `menu`. `ICON_NAMES` exports the list. ES module —
-  import it from a view; no sprite, no request, nothing for a CSP `img-src`.
-- **New `components/icon.css`** — `.icon { display: block; flex-shrink: 0 }` so the SVG
-  centres inside an inline-flex control instead of sitting on the text baseline.
-- **`.btn` gains `gap: var(--space-2)`** — a flex box drops the whitespace between an
+  `lock`, `image`, `moon`, `sun`, `menu`. `ICON_NAMES` exports the list. ES module:
+  import it from a view. No sprite, no request, nothing for a CSP `img-src`.
+- **New `components/icon.css`**: `.icon { display: block; flex-shrink: 0 }` so the SVG
+  centers inside an inline-flex control instead of sitting on the text baseline.
+- **`.btn` gains `gap: var(--space-2)`**: a flex box drops the whitespace between an
   icon and its label, so they touched without it.
 - Gallery: new **Icons** panel (the set, the size ramp, in-button usage).
 - Tests pin the decorative attributes, currentColor, the stroke ramp and the bundling.
 
 ## 3.4.0 (2026-08-31)
 
-Light-mode redesign — crisp near-neutral ground. Visible change on every light-mode
-surface in every palette (they all share the one light block) — re-extract.
+Light-mode redesign: crisp near-neutral ground. Visible change on every light-mode
+surface in every palette (they all share the one light block). Re-extract.
 
 - **Near-neutral grey ramp replaces the blue-tinted one.** The old ramp's tint
   (`--surface-5` was `#e2e8ee`, blue spread 12) bends pink under a warm display shift
-  (Night Light, QD-OLED ambient cast) — the reported "light mode looks pink on every
-  palette". New surfaces hold a blue spread ≤8 (`#f7f8f9` page → `#dee2e6`), pinned by
+  (Night Light, QD-OLED ambient cast). This was the reported "light mode looks pink on
+  every palette". New surfaces hold a blue spread ≤8 (`#f7f8f9` page → `#dee2e6`), pinned by
   a direction test (R ≤ G ≤ B, spread ≤ 8) like hugin's cool-cast test.
 - **Crisper text and borders.** `--text` `#12161b` (18.2:1), `--text-muted` `#4e565f`
-  (7.45:1, was 6.46), `--text-faint` `#697079` (5.01:1 — the old `#6f7b87` measured
-  4.32:1 on the white field, under AA; a new test pins the 4.5 floor). Borders darken
+  (7.45:1, was 6.46), `--text-faint` `#697079` (5.01:1). The old `#6f7b87` measured
+  4.32:1 on the white field, under AA. A new test pins the 4.5 floor. Borders darken
   a step for edge definition; `--control-border` is `#82888f` (3.37:1 page, 3.58:1
-  field — more headroom than 3.2.0's 3.16).
+  field). That is more headroom than 3.2.0's 3.16.
 - **Neutral-first accent washes.** The dark wash formula (accent at 14% alpha) reads
-  salmon over white for every warm accent — the old light washes carried an R-B excess
+  salmon over white for every warm accent. The old light washes carried an R-B excess
   of 19–25 on ember/amber/rust palettes. Light `--accent-soft`/`--accent-ghost` now mix
   a small accent share into the grey ramp (8% into `--surface-4`, 5% into `--surface-3`),
   opaque, so active/hover fills read as warm-neutral grey with a whisper of brand. A
   test caps the wash R-B excess at 10 for every palette's light scope.
 - **Light-tuned shadows.** `shadows.css` shipped only the dark set (16–24% black,
-  24–40px blurs — grey smears on white). A light block under the same selector pair
+  24–40px blurs). On white they read as grey smears. A light block under the same selector pair
   carries lighter ink and tighter blurs; `--shadow-focus` stays derived.
 - Light accents untouched (pinned by the classic freeze test); dark mode untouched.
 
 ## 3.3.0 (2026-08-31)
 
-Hugin palette v3 "ember on slate" — a redesign of the hugin ground. Visible change on
-every surface under `data-palette="hugin"` — re-extract.
+Hugin palette v3 "ember on slate": a redesign of the hugin ground. Visible change on
+every surface under `data-palette="hugin"`. Re-extract.
 
 - **Cool-slate ramp replaces the warm v2 ramp.** v2 put surfaces, borders and the ember
   accent in one warm hue family and everything blended. Every grey is re-found at its
   exact v2 contrast ratio (±0.001) on a cool cast (R ≤ G ≤ B), so nothing got lighter
-  or darker — only the cast flipped. Ember `214 106 48` is now the sole warm element
+  or darker. Only the cast flipped. Ember `214 106 48` is now the sole warm element
   and is pinned by test; ivory `--text` stays; `--text-muted`/`--text-faint`
   desaturate to near-neutral. `--control-border` is `#5a656e` (3.34:1 page, 3.17:1
   field); `--border` `#2f3439` holds 1.51:1 on `--surface-2`. A new test asserts the
@@ -239,9 +239,9 @@ every surface under `data-palette="hugin"` — re-extract.
 
 Accessibility fix ([#16](https://github.com/malinfossum/workbench/issues/16)): control
 boundaries now clear WCAG 2.2 SC 1.4.11's 3:1. Visible change on every input and
-bordered button in every theme — re-extract.
+bordered button in every theme. Re-extract.
 
-- **New token `--control-border`** — the edge that identifies an interactive control.
+- **New token `--control-border`**: the edge that identifies an interactive control.
   `--border` measured 1.22–1.50:1 against the page in every theme and palette, and no
   decorative border token cleared 3:1, so this is a new token per theme/palette
   (hue-matched to each ground), not a token swap. Every value clears 3:1 against both
@@ -252,109 +252,109 @@ bordered button in every theme — re-extract.
 - **`.input` / `.textarea` / `.select` and the bordered `.btn` variants point at it.**
   The base `.btn` (and so `.btn-ghost`) uses it directly; `.btn-secondary` /
   `.btn-danger` keep their hue by mixing 28% of their tint over it, which keeps the
-  floor. Hovers strengthen toward the text ink via `color-mix` — `--border-strong` now
+  floor. Hovers strengthen toward the text ink via `color-mix`. `--border-strong` now
   sits *below* the resting boundary, so pointing hover at it would dim the edge.
 - **Decorative edges do not move**: `.card`, `.alert`, `.table`, `.toast`, `.modal`
-  keep `--border`/`--border-soft`, per the issue's scope — SC 1.4.11 doesn't apply to
+  keep `--border`/`--border-soft`, per the issue's scope. SC 1.4.11 doesn't apply to
   them, and a test now pins that they never adopt the control token.
 - **Tests**: new contrast loop asserts the 3:1 floor for the token *and* the composed
   secondary/danger borders across every theme × palette (tidsro and the `_oled.css`
-  foundation joined the loop while it was being built). Floors, not equalities — a
+  foundation joined the loop while it was being built). Floors, not equalities: a
   palette may raise its value; only a drop fails.
-- **`--border` / `--border-strong` values are untouched** — same route as the 42px
-  control floor in 2.0.2: fixed here, synced out, no consumer-local overrides.
+- **`--border` / `--border-strong` values are untouched.** The fix takes the same route as
+  the 42px control floor in 2.0.2: fixed here, synced out, no consumer-local overrides.
 
 ## 3.1.0 (2026-08-25)
 
 Kenaz's palette is replaced. No change to the default identity, any other palette,
-tokens, or components — re-extract only if you consume `kenaz`.
+tokens, or components. Re-extract only if you consume `kenaz`.
 
 - **`kenaz` is now the Lantern brand identity**: cool blue-grey accent (`124 154 179`)
   over the true-black / cool near-black surface ramp, Sora display over Figtree body
-  (both inherited from `:root` — the palette sets no `--font-display`). It replaces the
+  (both inherited from `:root`: the palette sets no `--font-display`). It replaces the
   torchlight-amber ramp shipped in 2.1.0. The Kenaz app's brand pack was designed in
-  these colours, and the palette existed to serve that app; the amber version was the
-  one that didn't match. It also removes a real collision — amber Kenaz differed from
+  these colors, and the palette existed to serve that app; the amber version was the
+  one that didn't match. It also removes a real collision: amber Kenaz differed from
   3.0.0's default only in the accent (`217 154 78` vs `222 166 72`), which is not a
   visible difference.
 - **These are the same values `classic` carries**, on purpose. `classic` is a frozen
   compatibility pin that must keep tracking the plain `:root` blocks; `kenaz` is a
   living brand that may diverge. Both files say so, and both are covered by tests.
-- **The default identity is untouched** — still the warm amber-gold ramp with the
+- **The default identity is untouched.** It is still the warm amber-gold ramp with the
   `222 166 72` accent, byte-for-byte. Its comments no longer describe it as "a
   Kenaz/Gold blend", since Kenaz no longer looks like that; the values it was blended
-  from in 3.0.0 are recorded as history instead. Prose only, no behaviour change.
+  from in 3.0.0 are recorded as history instead. Prose only, no behavior change.
 - MINOR, not MAJOR: the "no palette chosen" state renders exactly what it did in
   3.0.0, so no unpinned consumer changes. Consumers that opted into `data-palette="kenaz"`
-  do get a full visual replacement — today that is the Kenaz app, deliberately.
+  do get a full visual replacement. Today that is the Kenaz app, deliberately.
 
 ## 3.0.0 (2026-08-24)
 
-Identity pivot. Visual break for anyone on the default look — re-extract rather than
+Identity pivot. Visual break for anyone on the default look. Re-extract rather than
 cherry-pick.
 
-- **Default identity is a Kenaz/Gold blend.** The "no palette chosen" state — no
-  `data-palette` attribute, or `data-palette="default"` (what the init snippet writes
-  when nothing is saved) — now renders Kenaz's warm near-black ground, warm ivory text
+- **Default identity is a Kenaz/Gold blend.** The "no palette chosen" state (no
+  `data-palette` attribute, or `data-palette="default"`, which the init snippet writes
+  when nothing is saved) now renders Kenaz's warm near-black ground, warm ivory text
   and warm borders, with an amber-gold accent at the arithmetic midpoint of Kenaz's
   torchlight amber and Gold's brass-gold (`222 166 72`), and Sora display type
-  (inherited from `:root` — no typography override). In 2.1.0 (the last release) this
+  (inherited from `:root` with no typography override). In 2.1.0 (the last release) this
   state rendered the true-black / cool-blue-grey / Sora identity carried in `colors.css`'s
   plain `:root` blocks.
-- **Those 2.1.0 values are not gone** — the plain `:root` blocks in `colors.css` and
+- **Those 2.1.0 values are not gone.** The plain `:root` blocks in `colors.css` and
   `typography.css` still declare them, unedited. `gold`, `wend`, `tidsro` and `kenaz`
   never carried their own surfaces or `--font-display`, so they've always derived those
   from `:root` directly; leaving it untouched and layering the blend on as a
   higher-priority-but-mutually-exclusive `[data-palette="default"], html:not([data-palette])`
   block means those four palettes keep resolving exactly the colors and type they did
   before.
-- **New palette: `classic`** (`data-palette="classic"`) — preserves the pre-3.0.0
+- **New palette: `classic`** (`data-palette="classic"`). It preserves the pre-3.0.0
   default identity as an opt-in: true-black surfaces, cool blue-grey accent, Sora
   display over Figtree body, every value copied byte-for-byte from the (unedited)
   plain `:root` blocks. For any unpinned consumer that wants to keep the 2.1.0 look
   on their next sync instead of adopting the new default.
-- **New palette: `hugin`** (`data-palette="hugin"`) — hardened ember for the Hugin
+- **New palette: `hugin`** (`data-palette="hugin"`). Hardened ember for the Hugin
   app: deeper ground, wider surface steps, brighter muted text and stronger borders
   than the shared OLED foundation (`daily`/`ignite`), plus a hotter ember accent.
-  Declares its own `--text`/`--border` ramp rather than sharing `_oled.css`'s —
-  it isn't in that file's selector list. Separation over cozy: less blending between
+  Declares its own `--text`/`--border` ramp rather than sharing `_oled.css`'s.
+  It isn't in that file's selector list. Separation over cozy: less blending between
   background and text, per spec item 1 ("current look is too soft/cozy"). `--border`
   sits at `#3b3227` rather than the round `#3a3126` to clear the 1.5:1 WCAG 1.4.11
   non-text floor kenaz.css documents (1.48:1 on `--surface-2` otherwise).
-- **Daily is unaffected** — still a standalone opt-in palette (`data-palette="daily"`),
+- **Daily is unaffected.** It is still a standalone opt-in palette (`data-palette="daily"`),
   same as `ignite`.
 - MAJOR bump because this changes what unpinned consumers render, the same reasoning
   2.0.0 used for its own identity change.
 
 ## 2.1.0 (2026-08-18)
 
-Two new opt-in brand palettes — no changes to tokens, components, or the default identity.
+Two new opt-in brand palettes. No changes to tokens, components, or the default identity.
 Re-extract to pick them up.
 
-- **Kenaz palette** (`data-palette="kenaz"`): the low-energy sibling to Ignite — warm
-  near-black surfaces over a true-black OLED page, torchlight amber accent. Border sits at
+- **Kenaz palette** (`data-palette="kenaz"`): the low-energy sibling to Ignite, with warm
+  near-black surfaces over a true-black OLED page and a torchlight amber accent. Border sits at
   `#322b22` to hold non-text contrast parity with the default palette (WCAG 1.4.11).
 - **Tidsro palette** (`data-palette="tidsro"`): the Tidsro WPF app's palette ported to web
-  tokens — neutral (hue-free) near-black surfaces starting at `#0a0a0a` so drop shadows still
-  read, brass-gold accent as the only saturated colour, reserved `--surface-0` true black for
-  non-casting overlays.
+  tokens. Neutral (hue-free) near-black surfaces start at `#0a0a0a` so drop shadows still
+  read. The brass-gold accent is the only saturated color, and `--surface-0` is reserved true
+  black for non-casting overlays.
 - Housekeeping: these palettes first landed on `main` without a version bump, which left the
-  scaffold bundles stamped 2.0.2 while canonical content moved — the extract tool then
+  scaffold bundles stamped 2.0.2 while canonical content moved. The extract tool then
   (correctly) refused to sync, reading the same-version diff as local edits. This release
   stamps them properly; the rule stands that any canonical content change bumps `VERSION`.
 
 ## 2.0.2 (2026-08-13)
 
-Accessibility patch — no new tokens or components. Re-extract to pick up the fix.
+Accessibility patch with no new tokens or components. Re-extract to pick up the fix.
 
 - **Controls return to a 44px floor.** `.btn`, `.input`/`.textarea`/`.select` and `.tab` go back
   to `min-height: 2.75rem` from the `2.625rem` (42px) that 2.0.0's shape pass introduced as
-  "42px controls". WCAG 2.5.8 (AA) only requires 24×24, so 42px was never a conformance failure
-  — but 44×44 is the house standard, taken from 2.5.5 Enhanced, and it is the number consumers
+  "42px controls". WCAG 2.5.8 (AA) only requires 24×24, so 42px was never a conformance failure.
+  But 44×44 is the house standard, taken from 2.5.5 Enhanced, and it is the number consumers
   write their own a11y checks against. Found when Wend synced 1.2.0 → 2.0.1 and its 44px rule
   met a 42px bundle with nothing in between to object.
 - **Two tests now hold the floor**, because the 2.0.0 change was deliberate and documented and
-  still wrong for consumers — so the guard has to be a test rather than a habit. One asserts the
+  still wrong for consumers. The guard has to be a test rather than a habit. One asserts the
   shortest `min-height` on each of the three control components; the other asserts no file in
   the bundle sets a root `font-size`, since that would rescale every rem-based floor without
   touching a single `min-height` value.
@@ -363,12 +363,12 @@ Accessibility patch — no new tokens or components. Re-extract to pick up the f
 
 ## 2.0.1 (2026-08-11)
 
-Correctness patch — no new tokens or components. Re-extract to pick up the fixes.
+Correctness patch with no new tokens or components. Re-extract to pick up the fixes.
 
 - **`[hidden]` now always hides** (#6): one `!important` guard in `base/reset.css`. An
   author `display` beats the UA `[hidden]` rule, so button, badge, input, nav and toast
   rendered visible and keyboard-focusable while hidden. The local `.tab-panel[hidden]`
-  patch in tabs is removed — the root rule covers it.
+  patch in tabs is removed. The root rule covers it.
 - **Daily palette body is Figtree** (#9): the stack named Inter, which is not bundled, and
   silently fell back to system-ui. A test now asserts every palette's lead typeface has a
   bundled `@font-face`.
@@ -382,7 +382,7 @@ Correctness patch — no new tokens or components. Re-extract to pick up the fix
 
 ## 2.0.0 (2026-07-14)
 
-The identity release. Visual break from 1.x — re-extract rather than cherry-pick.
+The identity release. Visual break from 1.x. Re-extract rather than cherry-pick.
 
 - **Type identity:** Sora 600 display + Figtree body, self-hosted OFL woff2 (latin incl.
   æøå). Replaces Inter and kills the Inter→Segoe silent-fallback bug.

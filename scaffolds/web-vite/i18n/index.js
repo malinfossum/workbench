@@ -1,4 +1,4 @@
-/* workbench-lib: i18n v2.1.0 — extracted; edit in the workbench, not here */
+/* workbench-lib: i18n v2.1.0, extracted; edit in the workbench, not here */
 /* ======================================================================
    i18n — translate UI strings from flat key → string bundles.
 

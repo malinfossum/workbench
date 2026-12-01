@@ -5,7 +5,7 @@
      <span class="tip tip-above" aria-hidden="true"><span class="tip-bubble">Light</span></span>
    Position: below by default. .tip-above for controls near the bottom of the
    screen (a footer). .tip-start and .tip-end align to the control's start or end
-   edge instead of its centre, for the first and last control at a page edge, so a
+   edge instead of its center, for the first and last control at a page edge, so a
    bubble never leaves the viewport. That is the fallback placement; browsers with
    anchor positioning use the @supports block at the end of this file instead.
    Hover shows a tip on pointer devices only, so a tap on a phone never leaves one

@@ -166,6 +166,9 @@ test("version header round-trips through the anchor CSS", () => {
   const lines = readFileSync(join(target, "tokens", "index.css"), "utf8").split("\n");
   assert.equal(lines.filter((l) => l.includes("workbench-lib")).length, 1);
   assert.equal(readRecordedVersion(target, anchor), "1.4.0");
+  // copies extracted before the comma stamp still carry the em dash form
+  writeFileSync(join(target, "tokens", "index.css"), "/* workbench-lib: design-system v1.2.0 — extracted; edit in the workbench, not here */\n.a{}");
+  assert.equal(readRecordedVersion(target, anchor), "1.2.0");
   rmSync(target, { recursive: true, force: true });
 });
 
@@ -193,7 +196,7 @@ test("extract stamps a JS library through its manifest anchor and stays in sync"
   const first = extract({ libraryName: "i18n", workbenchRoot: root, targetDir: target });
   assert.equal(first.status, "copied-fresh");
   const copied = readFileSync(join(target, "i18n", "index.js"), "utf8");
-  assert.match(copied, /^\/\* workbench-lib: i18n v1\.0\.0 /);
+  assert.match(copied, /^\/\* workbench-lib: i18n v1\.0\.0, extracted; /);
   assert.match(copied, /export const x = 1/);
   const check = extract({ libraryName: "i18n", workbenchRoot: root, targetDir: target, check: true });
   assert.equal(check.status, "current");

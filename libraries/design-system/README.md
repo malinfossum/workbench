@@ -30,7 +30,7 @@ Then open <http://localhost:8099/gallery/>, or `/sandbox/` for the scratch page.
 - `tokens/`: colors, spacing, typography, radius, shadows, motion, layers (the values), plus `palettes/` (opt-in brand palettes) and `tailwind.css` (the Tailwind bridge, not part of `index.css`)
 - `base/`: `reset.css` and `base.css` (HTML defaults, focus rings, reduced motion, forced colors, skip link)
 - `primitives/`: layout helpers (`stack`, `cluster`, `grid`, `sidebar`, `split`, `center`, `container`) and the layout-contract primitives (`control-row`, `switcher`, `row-list`, `card-grid`)
-- `components/`: `button`, `card`, `input`, `nav`, `modal`, `alert`, `badge`, `progress`, `stat`, `table`, `toast`, `tabs`, `skeleton`, `icon`, `picker`, `theme-pill`, `tooltip` (CSS) + `icons.js` (the SVG set) + `brand-icons.js` (filled brand marks) + `picker.js` and `tooltip.js` (behaviour)
+- `components/`: `button`, `card`, `input`, `nav`, `modal`, `alert`, `badge`, `progress`, `stat`, `table`, `toast`, `tabs`, `skeleton`, `icon`, `picker`, `theme-pill`, `tooltip` (CSS) + `icons.js` (the SVG set) + `brand-icons.js` (filled brand marks) + `picker.js` and `tooltip.js` (behavior)
 - `compositions/`: page patterns (`app-shell`, `dashboard`, `settings`, `hero`, `empty-state`, `site-footer`)
 - `utilities/`: single-purpose helpers
 - `theme/`: `theme-toggle.js`, `palette-switch.js`, `preferences.js` (stored preferences and the theme model) and `theme-init-snippet.html` (inline `<head>` snippet)
@@ -43,7 +43,7 @@ Then open <http://localhost:8099/gallery/>, or `/sandbox/` for the scratch page.
 ## Icons
 
 `components/icons.js` is an ES module: `icon(name, { size = 20, strokeWidth })` returns an
-inline SVG string on a 24-unit grid with `stroke: currentColor`, so an icon takes the colour
+inline SVG string on a 24-unit grid with `stroke: currentColor`, so an icon takes the color
 of the control it sits in and follows the theme. Every icon is decorative (`aria-hidden`,
 `focusable="false"`). The control carries the name: visible text beside the icon, or an
 `aria-label` on an icon-only `.btn.icon-btn`. Stroke thins from 1.75 to 1.25 at 40px and up,
@@ -59,7 +59,7 @@ import { icon } from "./design-system/components/icons.js";
 ## Brand marks
 
 `components/brand-icons.js` is the one place a filled icon is allowed: `brandIcon(name, { size = 20 })`
-returns a brand's own mark, unaltered, coloured through `currentColor`, decorative like every icon.
+returns a brand's own mark, unaltered, colored through `currentColor`, decorative like every icon.
 It ships `github` only; a project that needs another mark adds it here with the same comment block
 (source, licence, logo guidelines, checked date). An unknown name returns `""`. `BRAND_NAMES` lists the set.
 
@@ -132,7 +132,7 @@ the field's `.help`, or show a preview.
 ## Toggle buttons
 
 A `.btn` with `aria-pressed="true"` gets the on look: an accent wash and a doubled accent
-edge, so the state shows by shape as well as colour, and `Highlight` in forced-colors mode.
+edge, so the state shows by shape as well as color, and `Highlight` in forced-colors mode.
 Use it for a set of options where one is active, such as a language switcher. Screen
 readers announce the state from `aria-pressed` itself, so keep the attribute in sync.
 
@@ -175,7 +175,7 @@ add a `.picker-flag` image and a `.picker-code` column. The markup works without
 `components/picker.js` (a classic script, loaded like `theme-toggle.js`) adds the keyboard
 and focus rules for every `details[data-picker]` on the page: open on the active row,
 arrows wrap, Home and End, Escape refocuses the trigger, outside pointer-down and Tab out
-close, one picker open at a time. Full anatomy and behaviour: the locale standard spec.
+close, one picker open at a time. Full anatomy and behavior: the locale standard spec.
 
 ```html
 <details class="picker" data-picker="theme">
@@ -215,7 +215,7 @@ attribute and no role is a visible echo, which is how the gallery shows the line
 `watchStorage()` and `initTheme()`. Every helper catches storage errors, so Safari private
 mode behaves as System and the model still holds the choice for the open page.
 
-**Brand palettes** use a separate `data-palette` axis. Set `data-palette="gold"`, `"wend"`, `"daily"`, `"ignite"`, `"kenaz"`, `"tidsro"`, `"hugin"` or `"classic"` on `<html>` to recolour the accent (and, for full brands, the surfaces and gradient), with every derived token following automatically. The OLED palettes (`daily`, `ignite`, `hugin`) go further and also carry **type**: switching one swaps fonts and heading treatment along with colour, so the whole feel changes. `palette-switch.js` sets it on `[data-palette-set]` clicks; the init snippet restores the saved palette. **No attribute (or `data-palette="default"`) renders the house amber-gold**. Since 3.0.0 the default identity is a warm near-black ground with a `222 166 72` accent; Sora stays the display face, inherited from `:root` with no typography override. It was blended out of the Kenaz and Gold palettes as they stood in 3.0.0; `kenaz` has since moved to its Lantern brand colours, so the default is now its own identity rather than a mirror of a shipped palette. See the "Default identity" comment block in `tokens/colors.css` for the exact mechanism. Daily (`data-palette="daily"`) is a standalone opt-in palette again, not the default's source. `classic` opts back into the pre-3.0.0 default byte-for-byte, for a consumer that wants to keep it; `kenaz` (3.1.0) carries the same values as a living brand rather than a frozen pin. Each palette ships dark + a contrast-tuned light variant. See `docs/oled-palettes.md`.
+**Brand palettes** use a separate `data-palette` axis. Set `data-palette="gold"`, `"wend"`, `"daily"`, `"ignite"`, `"kenaz"`, `"tidsro"`, `"hugin"` or `"classic"` on `<html>` to recolor the accent (and, for full brands, the surfaces and gradient), with every derived token following automatically. The OLED palettes (`daily`, `ignite`, `hugin`) go further and also carry **type**: switching one swaps fonts and heading treatment along with color, so the whole feel changes. `palette-switch.js` sets it on `[data-palette-set]` clicks; the init snippet restores the saved palette. **No attribute (or `data-palette="default"`) renders the house amber-gold**. Since 3.0.0 the default identity is a warm near-black ground with a `222 166 72` accent; Sora stays the display face, inherited from `:root` with no typography override. It was blended out of the Kenaz and Gold palettes as they stood in 3.0.0; `kenaz` has since moved to its Lantern brand colors, so the default is now its own identity rather than a mirror of a shipped palette. See the "Default identity" comment block in `tokens/colors.css` for the exact mechanism. Daily (`data-palette="daily"`) is a standalone opt-in palette again, not the default's source. `classic` opts back into the pre-3.0.0 default byte-for-byte, for a consumer that wants to keep it; `kenaz` (3.1.0) carries the same values as a living brand rather than a frozen pin. Each palette ships dark + a contrast-tuned light variant. See `docs/oled-palettes.md`.
 
 ## Type skins
 
@@ -223,7 +223,7 @@ The default identity (3.0.0+) is Sora display over a Figtree body, inherited str
 `:root`. It's the same pairing `gold`, `wend`, `tidsro` and `kenaz` resolve to, since none of them
 set their own `--font-display` either. Only `daily` carries its own type (Space Grotesk); it's
 a standalone opt-in palette, not the default's source. `data-palette="classic"` opts back into
-the pre-3.0 default wholesale: same type as today's default, different colour. Three opt-in
+the pre-3.0 default wholesale: same type as today's default, different color. Three opt-in
 type skins swap the display face (and for nordic, the body) without touching color, and compose
 with any palette including the default:
 
@@ -239,7 +239,7 @@ Opt in with `<html data-typeskin="fraunces">`. Skins compose with color palettes
 ## Tailwind and shadcn
 
 `tokens/tailwind.css` (3.9.0) maps Tailwind's theme namespace onto the DS tokens so shadcn/ui
-components paint with the DS colours, fonts and focus ring in both themes and every palette.
+components paint with the DS colors, fonts and focus ring in both themes and every palette.
 It is one `@theme inline` block: `--color-background` is `var(--page-bg)`, `--color-primary`
 and `--color-primary-foreground` are the solid-button pair, `--color-input` is the SC 1.4.11
 control boundary, `--color-ring` is `--accent-strong`, and `--shadow-ring` is `--shadow-focus`
@@ -262,7 +262,7 @@ edits and the components live in `docs/specs/2026-10-08-shadcn-web-react-ts.md`.
 
 Layout is decided per group, never per item. Each of these primitives makes the decision once for the whole group, and its class is also a test contract that `libraries/layout-audit` checks in a browser.
 
-| Primitive | Behaviour | Contract |
+| Primitive | Behavior | Contract |
 |---|---|---|
 | `--control-height` | `2.75rem` (44 px), every control's `min-block-size` | Every control inside a primitive is at least 44 px tall |
 | `.control-row` | Flex row with `align-items: stretch` | Per visual row: one height, one bottom edge |
