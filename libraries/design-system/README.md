@@ -73,10 +73,13 @@ ships and a tooltip with the same name for mouse users. The rule and its example
 ## Tooltip
 
 Inside any control that carries `tip-host`: `<span class="tip" aria-hidden="true"><span class="tip-bubble">Name</span></span>`.
-Below by default; `tip-above` for controls near the bottom of the screen; `tip-start` and `tip-end`
-align to the control's edge for the first and last control at a page edge, so a bubble never leaves
-the viewport. Tips show on hover and `:focus-visible`, only on pointer devices (`(hover: hover) and
-(pointer: fine)`), at once and with no motion. Wrap the controls in a `[data-tips]` container and load
+Below by default; `tip-above` for controls near the bottom of the screen. In browsers with anchor
+positioning (Chrome 131, Firefox 147, Safari 26) the tip is placed against the viewport: it flips to
+the other side when there is no room and shifts inward at a screen edge, so `tip-above` only sets the
+preferred side. Older browsers keep the fallback, where `tip-start` and `tip-end` align the bubble to
+the control's edge for the first and last control at a page edge. Keep both classes in the markup.
+Tips show on `:focus-visible` on every device and on hover only on pointer devices (`(hover: hover)
+and (pointer: fine)`), at once and with no motion. Wrap the controls in a `[data-tips]` container and load
 `components/tooltip.js` (a classic script): Escape hides the container's tips until the pointer or
 focus returns to a host (WCAG 1.4.13).
 

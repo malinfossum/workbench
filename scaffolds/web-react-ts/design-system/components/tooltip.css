@@ -76,3 +76,32 @@
 		border: 1px solid CanvasText;
 	}
 }
+/* Anchor positioning (Chrome 131, Firefox 147, Safari 26). The tip leaves its
+   host's box and is placed against the viewport, so the browser flips it to the
+   other side when there is no room and shifts it inward at a screen edge. The
+   rules above stay as the fallback for older browsers, where tip-above,
+   tip-start and tip-end still do the placing. Here tip-above only sets the
+   preferred side. anchor-scope keeps each tip on its own host, since every host
+   uses the same anchor name. The gap is padding on both block sides, so the
+   pointer can still cross onto the bubble after a flip (WCAG 1.4.13). */
+@supports (anchor-scope: all) and (position-area: block-end) {
+	.tip-host {
+		anchor-name: --tip-host;
+		anchor-scope: --tip-host;
+	}
+	.tip,
+	.tip-above,
+	.tip-start,
+	.tip-end {
+		position: fixed;
+		position-anchor: --tip-host;
+		position-area: block-end;
+		position-try-fallbacks: flip-block;
+		inset: auto;
+		translate: none;
+		padding-block: var(--space-2);
+	}
+	.tip-above {
+		position-area: block-start;
+	}
+}

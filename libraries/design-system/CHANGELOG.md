@@ -3,6 +3,14 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
+## 3.13.0 — 2026-12-01
+
+`components/tooltip.css` uses CSS anchor positioning where the browser supports it (Chrome 131, Firefox 147, Safari 26), behind `@supports`. The tip is `position: fixed` and anchored to its own host (`anchor-scope`), so the browser flips it to the side with room and shifts it inward at a screen edge. It also escapes any `overflow: hidden` ancestor. The fallback rules are unchanged, so older browsers place tips as before. No markup change: keep `tip-above`, `tip-start` and `tip-end`. With anchor positioning `tip-above` only sets the preferred side, and the edge classes no longer pull the bubble off center when it fits. The hover gap is now padding on both block sides, so the bubble stays reachable after a flip (WCAG 1.4.13).
+
+One behavior change to check: a consumer that puts a tooltip host inside a `transform`, `filter` or `contain` ancestor gets that ancestor as the tip's containing block, so flipping is measured against it instead of the viewport.
+
+Measured in Chromium at 320, 768, 1024, 1280, 1600 and 1920 px: every footer tip sits centered on its control with an 8 px gap and inside the viewport. Hosts pinned to the four screen corners flip and shift inside at 320 and 1280 px. Pinned in `tools/design-system.test.mjs`.
+
 ## 3.12.1 — 2026-11-18
 
 A layout fix in `components/tabs.css`: `.tab-list` now wraps (`flex-wrap: wrap`). A strip too wide for the viewport becomes two rows instead of pushing the page sideways; measured in the gallery, the three-tab specimen at 320 px and 200 % text went from 288 px of overflow to none. The known-gap line in `docs/component-rules.md` § Tabs is replaced by the rule. Pinned in `tools/design-system-layout.test.mjs`.
