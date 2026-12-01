@@ -78,6 +78,8 @@ positioning (Chrome 131, Firefox 147, Safari 26) the tip is placed against the v
 the other side when there is no room and shifts inward at a screen edge, so `tip-above` only sets the
 preferred side. Older browsers keep the fallback, where `tip-start` and `tip-end` align the bubble to
 the control's edge for the first and last control at a page edge. Keep both classes in the markup.
+A host never carries a transform, `translate`, `scale`, `filter` or `contain`, in any state: that
+puts its tip on the control. The same on an ancestor keeps the tip inside that ancestor (a dialog).
 Tips show on `:focus-visible` on every device and on hover only on pointer devices (`(hover: hover)
 and (pointer: fine)`), at once and with no motion. Wrap the controls in a `[data-tips]` container and load
 `components/tooltip.js` (a classic script): Escape hides the container's tips until the pointer or

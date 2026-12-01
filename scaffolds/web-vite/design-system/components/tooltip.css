@@ -84,11 +84,14 @@
    tip-start and tip-end still do the placing. Here tip-above only sets the
    preferred side. anchor-scope keeps each tip on its own host, since every host
    uses the same anchor name. The gap is padding on both block sides, so the
-   pointer can still cross onto the bubble after a flip (WCAG 1.4.13).
-   A transform, filter or contain on the host or an ancestor makes that element
-   the tip's frame instead of the viewport, and the tip is kept inside it. Inside
-   a dialog that only means the tip flips within the dialog. On the host itself
-   it means the tip lands on the control, so a host drops its press scale here. */
+   pointer can still cross onto the bubble after a flip (WCAG 1.4.13). The tip
+   hides when its host scrolls out of view, so it never floats over a panel edge.
+   An ancestor with transform, translate, scale, rotate, perspective, filter,
+   backdrop-filter, contain: layout or paint, or will-change on one of those
+   becomes the tip's frame instead of the viewport, and the tip is kept inside
+   it. Inside a dialog that only means the tip flips within the dialog. On the
+   host itself it puts the tip on the control, so a host never carries one of
+   those, in any state; .btn's press scale is switched off below. */
 /* deferred: the far-side padding is an 8 px strip past the bubble that still
    hovers and clicks the host; give the bubble a host-side margin through
    @container anchored(fallback: flip-block) once Firefox and Safari ship it. */
@@ -97,8 +100,8 @@
 		anchor-name: --tip-host;
 		anchor-scope: --tip-host;
 	}
-	/* (0,3,0) beats .btn:active (0,2,0), whose scale would trap the tip. */
-	.tip-host.tip-host:active {
+	/* (0,3,0) beats the press scale on .btn:active (0,2,0). */
+	.btn.tip-host:active {
 		transform: none;
 	}
 	.tip,
@@ -109,6 +112,7 @@
 		position-anchor: --tip-host;
 		position-area: block-end;
 		position-try-fallbacks: flip-block;
+		position-visibility: anchors-visible;
 		inset: auto;
 		translate: none;
 		padding-block: var(--space-2);

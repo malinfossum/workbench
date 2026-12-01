@@ -735,7 +735,7 @@ test("VERSION is 3.13.0 and README documents the identity, the icon set, the fil
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);
 	}
-	assert.match(read("CHANGELOG.md"), /^## 3\.11\.0 — /m, "CHANGELOG must carry the 3.11.0 entry");
+	assert.match(read("CHANGELOG.md"), /^## 3\.11\.0 \(2026-11-09\)$/m, "CHANGELOG must carry the 3.11.0 entry");
 	const rules = read("docs/component-rules.md");
 	assert.match(rules, /## Icons or text/);
 	assert.match(rules, /A safety, legal or trust link is always text/);
@@ -841,7 +841,8 @@ test("tooltip: anchor positioning behind @supports, scoped per host, flips, keep
 	}
 	assert.match(block, /\.tip-above \{[^}]*position-area: block-start;/s, "tip-above sets the preferred side");
 	// A transform on the host makes it the fixed tip's containing block, which puts the tip on the control.
-	assert.match(block, /\.tip-host\.tip-host:active \{[^}]*transform: none;/s, "a pressed host drops .btn's press scale");
+	assert.match(block, /\.btn\.tip-host:active \{[^}]*transform: none;/s, "a pressed .btn host drops its press scale");
+	assert.ok(block.includes("position-visibility: anchors-visible;"), "a tip hides when its host scrolls out of view");
 });
 
 test("theme pill: inset outline, 44 px round buttons, pressed ring in --text, Highlight fill in forced colours", () => {
