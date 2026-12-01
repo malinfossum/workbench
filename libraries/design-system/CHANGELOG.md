@@ -7,9 +7,13 @@ re-run `node tools/extract.mjs design-system <target>` to catch up.
 
 `components/tooltip.css` uses CSS anchor positioning where the browser supports it (Chrome 131, Firefox 147, Safari 26), behind `@supports`. The tip is `position: fixed` and anchored to its own host (`anchor-scope`), so the browser flips it to the side with room and shifts it inward at a screen edge. It also escapes any `overflow: hidden` ancestor. The fallback rules are unchanged, so older browsers place tips as before. No markup change: keep `tip-above`, `tip-start` and `tip-end`. With anchor positioning `tip-above` only sets the preferred side, and the edge classes no longer pull the bubble off center when it fits. The hover gap is now padding on both block sides, so the bubble stays reachable after a flip (WCAG 1.4.13).
 
-One behavior change to check: a consumer that puts a tooltip host inside a `transform`, `filter` or `contain` ancestor gets that ancestor as the tip's containing block, so flipping is measured against it instead of the viewport.
+Behavior changes to check:
 
-Measured in Chromium at 320, 768, 1024, 1280, 1600 and 1920 px: every footer tip sits centered on its control with an 8 px gap and inside the viewport. Hosts pinned to the four screen corners flip and shift inside at 320 and 1280 px. Pinned in `tools/design-system.test.mjs`.
+- **Transformed ancestors:** a `transform`, `filter` or `contain` on an ancestor of a tooltip host makes that ancestor the tip's frame, and the tip is kept inside it. In a dialog that means the tip flips within the dialog instead of the viewport.
+- **Pressed `.btn` hosts:** a `.btn` that is also a `tip-host` no longer scales down while pressed in these browsers. The scale would make the button the tip's frame and put the tip on top of it.
+- **Hover strip:** the far-side padding leaves an 8 px transparent strip past the bubble that still counts as the host while the tip shows. A `deferred:` note in the CSS names the fix (anchored container queries, Chrome only today).
+
+`libraries/layout-audit/selftest/gallery-tooltip.mjs` checks placement in a real browser (manual, like `gallery-footer.mjs`). In Chromium at 320, 375, 768, 1024, 1280, 1600 and 1920 px every footer tip sits centered above its control with an 8 px gap, inside the viewport. Hosts pinned to the four screen corners flip to the side with room and stay inside. A pressed `.btn` host keeps its tip off the control, and a host in an `overflow: hidden` box shows its tip outside it. `tools/design-system.test.mjs` pins the declarations.
 
 ## 3.12.1 — 2026-11-18
 

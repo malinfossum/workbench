@@ -6,7 +6,8 @@
    Position: below by default. .tip-above for controls near the bottom of the
    screen (a footer). .tip-start and .tip-end align to the control's start or end
    edge instead of its centre, for the first and last control at a page edge, so a
-   bubble never leaves the viewport.
+   bubble never leaves the viewport. That is the fallback placement; browsers with
+   anchor positioning use the @supports block at the end of this file instead.
    Hover shows a tip on pointer devices only, so a tap on a phone never leaves one
    behind. Focus shows a tip on every device: a tap never gives a button
    :focus-visible, and a keyboard on a tablet deserves the name too. A tip appears
@@ -83,11 +84,22 @@
    tip-start and tip-end still do the placing. Here tip-above only sets the
    preferred side. anchor-scope keeps each tip on its own host, since every host
    uses the same anchor name. The gap is padding on both block sides, so the
-   pointer can still cross onto the bubble after a flip (WCAG 1.4.13). */
+   pointer can still cross onto the bubble after a flip (WCAG 1.4.13).
+   A transform, filter or contain on the host or an ancestor makes that element
+   the tip's frame instead of the viewport, and the tip is kept inside it. Inside
+   a dialog that only means the tip flips within the dialog. On the host itself
+   it means the tip lands on the control, so a host drops its press scale here. */
+/* deferred: the far-side padding is an 8 px strip past the bubble that still
+   hovers and clicks the host; give the bubble a host-side margin through
+   @container anchored(fallback: flip-block) once Firefox and Safari ship it. */
 @supports (anchor-scope: all) and (position-area: block-end) {
 	.tip-host {
 		anchor-name: --tip-host;
 		anchor-scope: --tip-host;
+	}
+	/* (0,3,0) beats .btn:active (0,2,0), whose scale would trap the tip. */
+	.tip-host.tip-host:active {
+		transform: none;
 	}
 	.tip,
 	.tip-above,

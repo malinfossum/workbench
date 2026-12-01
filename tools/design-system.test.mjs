@@ -840,6 +840,8 @@ test("tooltip: anchor positioning behind @supports, scoped per host, flips, keep
 		assert.ok(block.includes(decl), `anchor block must set ${decl}`);
 	}
 	assert.match(block, /\.tip-above \{[^}]*position-area: block-start;/s, "tip-above sets the preferred side");
+	// A transform on the host makes it the fixed tip's containing block, which puts the tip on the control.
+	assert.match(block, /\.tip-host\.tip-host:active \{[^}]*transform: none;/s, "a pressed host drops .btn's press scale");
 });
 
 test("theme pill: inset outline, 44 px round buttons, pressed ring in --text, Highlight fill in forced colours", () => {
