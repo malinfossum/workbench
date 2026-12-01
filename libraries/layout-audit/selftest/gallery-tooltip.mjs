@@ -53,7 +53,7 @@ async function openGallery(width) {
 }
 
 await openGallery(1280);
-const anchored = await page.evaluate(() => CSS.supports("anchor-scope: all") && CSS.supports("position-area: block-end"));
+const anchored = await page.evaluate(() => ["anchor-scope: all", "position-area: block-end", "position-visibility: anchors-visible"].every((d) => CSS.supports(d)));
 report(anchored, "this browser runs the anchor-positioning block");
 
 for (const width of TIP_WIDTHS) {
@@ -136,7 +136,7 @@ await page.evaluate((height) => {
 const inList = page.locator("#in-list");
 await inList.hover();
 const listed = await placement(inList);
-report(listed.side === "above" && listed.inside, `a host in a tall .row-list flips against the viewport, not the list (got ${listed.side}, inside ${listed.inside})`);
+report(listed.shown && listed.side === "above" && listed.inside, `a host in a tall .row-list flips against the viewport, not the list (got ${listed.side}, inside ${listed.inside})`);
 
 // A tip whose host scrolls out of an overflow: auto panel hides instead of floating over the page.
 await openGallery(1280);

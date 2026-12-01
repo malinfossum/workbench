@@ -105,7 +105,9 @@
 /* The first mark pulls back by half of (44 minus 20) px, so its glyph lines up
    with the text above while the target stays whole. Its tip-start bubble starts
    at the same point, 0.75rem left of the text column, so the footer needs at
-   least that much inline padding around it; .container gives 1rem or more. */
+   least that much inline padding around it; .container gives 1rem or more.
+   That is the fallback placement; with anchor positioning the bubble centers
+   on the mark and shifts inward at the screen edge (components/tooltip.css). */
 .site-footer-bar > .site-footer-mark:first-child {
 	margin-inline-start: -0.75rem;
 }

@@ -830,7 +830,7 @@ test("tooltip: pointer devices only, hidden by data-tips after the show rule, bo
 
 test("tooltip: anchor positioning behind @supports, scoped per host, flips, keeps the hover gap on both sides", () => {
 	const css = read("components/tooltip.css");
-	const supportsAt = css.indexOf("@supports (anchor-scope: all) and (position-area: block-end) {");
+	const supportsAt = css.indexOf("@supports (anchor-scope: all) and (position-area: block-end) and (position-visibility: anchors-visible) {");
 	assert.ok(supportsAt > 0, "anchor positioning is gated on @supports, so older browsers keep the fallback rules");
 	assert.ok(supportsAt > css.indexOf(".tip-end {") && supportsAt > css.indexOf(".tip {"), "the anchor block comes after the fallback rules it overrides at equal specificity");
 	const block = css.slice(supportsAt);
