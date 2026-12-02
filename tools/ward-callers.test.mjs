@@ -34,6 +34,7 @@ const noWardDependabot = existsSync(join(WARD, "templates", "dependabot.yml"))
 
 test("CI has the sibling Ward checkout, so the Ward tests below run", { skip: !process.env.CI }, () => {
   assert.ok(existsSync(wardTemplate), `no Ward checkout at ${WARD}`);
+  assert.equal(noWardDependabot, false, noWardDependabot);
 });
 
 for (const s of SCAFFOLDS) {
