@@ -28,7 +28,8 @@ const pinOf = (text) => {
 const wardTemplate = join(WARD, "templates", "ward.yml");
 const noWard = existsSync(wardTemplate) ? false : "no sibling Ward checkout at ../ward";
 const wardModule = (file) => import(pathToFileURL(join(WARD, "tools", file)));
-const noWardDependabot = existsSync(join(WARD, "templates", "dependabot.yml"))
+const wardDependabot = join(WARD, "templates", "dependabot.yml");
+const noWardDependabot = existsSync(wardDependabot)
   ? false
   : "no templates/dependabot.yml in the sibling Ward checkout";
 
@@ -122,15 +123,11 @@ test("scaffold callers are Ward's template rendered with the scaffold's inputs",
 const EXTRA_ECOSYSTEMS = { "csharp-console": [{ ecosystem: "nuget", directory: "/" }] };
 
 test("scaffold dependabot.yml files are Ward's template rendered for the scaffold's stacks", { skip: noWardDependabot }, async () => {
-  const { listTree, planInputs, renderDependabot } = await wardModule("apply.mjs");
-  const { loadStacks } = await wardModule("stacks.mjs");
-  const stacks = loadStacks();
-  const template = read(WARD, "templates", "dependabot.yml");
+  const { planFiles, renderDependabot } = await wardModule("apply.mjs");
+  const template = read(wardDependabot);
   for (const s of SCAFFOLDS) {
-    const dir = scaffold(s);
-    const paths = listTree(dir, stacks);
-    const csproj = Object.fromEntries(paths.filter((p) => p.endsWith(".csproj")).map((p) => [p, read(dir, p)]));
-    const { ecosystems } = planInputs(paths, csproj, stacks);
+    // planFiles only reads; its ecosystems are what the skill renders from.
+    const { ecosystems } = planFiles(scaffold(s));
     assert.equal(
       read(scaffold(s, ".github", "dependabot.yml")),
       renderDependabot(template, [...ecosystems, ...(EXTRA_ECOSYSTEMS[s] ?? [])]),
