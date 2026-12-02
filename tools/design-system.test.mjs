@@ -510,10 +510,10 @@ test("icons: every icon is a decorative currentColor inline SVG on the 24 grid",
 	assert.ok(ICON_NAMES.length >= 13, `expected the 13 promoted icons, got ${ICON_NAMES.length}`);
 	for (const name of ICON_NAMES) {
 		const svg = icon(name);
-		assert.match(svg, /^<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" /, `${name}: default box is 20px on the 24 grid, inheriting colour`);
+		assert.match(svg, /^<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" /, `${name}: default box is 20px on the 24 grid, inheriting color`);
 		assert.ok(svg.includes('aria-hidden="true"'), `${name}: must be decorative`);
 		assert.ok(svg.includes('focusable="false"'), `${name}: must not be a tab stop`);
-		assert.ok(!/(?:stroke|fill)="(?!currentColor|none)/.test(svg), `${name}: no hard-coded colour — every icon follows the control it sits in`);
+		assert.ok(!/(?:stroke|fill)="(?!currentColor|none)/.test(svg), `${name}: no hard-coded color — every icon follows the control it sits in`);
 	}
 	// A typo renders nothing rather than throwing inside a view template.
 	assert.equal(icon("no-such-icon"), "");
@@ -526,7 +526,7 @@ test("icons: every icon is a decorative currentColor inline SVG on the 24 grid",
 test("icons: the .icon rule is bundled and buttons space an icon from their label", () => {
 	assert.match(read("components/index.css"), /@import "\.\/icon\.css";/, "icon.css must be imported by components/index.css");
 	// Block, not inline: an inline SVG sits on the text baseline and a line-height can
-	// push it off the control's centre. No shrink: the icon keeps its box when the label wraps.
+	// push it off the control's center. No shrink: the icon keeps its box when the label wraps.
 	assert.match(read("components/icon.css"), /\.icon \{[^}]*display: block;[^}]*flex-shrink: 0;/s);
 	// Flex containers drop whitespace-only text nodes, so without a gap an icon and its
 	// label touch.
@@ -795,7 +795,7 @@ test("shipped CSS never uses @import url(): Tailwind's bundler leaves that form 
 	assert.deepEqual(offenders, []);
 });
 
-test("tooltip: pointer devices only, hidden by data-tips after the show rule, bordered in forced colours, no motion, dismissal script is delegated", () => {
+test("tooltip: pointer devices only, hidden by data-tips after the show rule, bordered in forced colors, no motion, dismissal script is delegated", () => {
 	const css = read("components/tooltip.css");
 	assert.match(read("components/index.css"), /@import "\.\/tooltip\.css";/, "tooltip.css must be imported by components/index.css");
 	assert.match(css, /\.tip-host \{[^}]*position: relative;/s);
@@ -845,7 +845,7 @@ test("tooltip: anchor positioning behind @supports, scoped per host, flips, keep
 	assert.ok(block.includes("position-visibility: anchors-visible;"), "a tip hides when its host scrolls out of view");
 });
 
-test("theme pill: inset outline, 44 px round buttons, pressed ring in --text, Highlight fill in forced colours", () => {
+test("theme pill: inset outline, 44 px round buttons, pressed ring in --text, Highlight fill in forced colors", () => {
 	const css = read("components/theme-pill.css");
 	assert.match(read("components/index.css"), /@import "\.\/theme-pill\.css";/, "theme-pill.css must be imported by components/index.css");
 	assert.match(css, /\.theme-pill \{[^}]*display: inline-flex;[^}]*border-radius: var\(--radius-pill\);[^}]*box-shadow: inset 0 0 0 1px var\(--border\);/s);

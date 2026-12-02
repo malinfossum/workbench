@@ -80,7 +80,7 @@ export function anchorRel(manifest) {
 }
 
 const HEADER_LINE_RE = /^\/\* workbench-lib:.*\*\/\r?\n?/;
-const HEADER_READ_RE = /^\/\* workbench-lib:\s*\S+\s+v(\S+?)\s*(?:—|-).*\*\//;
+const HEADER_READ_RE = /^\/\* workbench-lib:\s*\S+\s+v(\S+?)\s*(?:,|—|-).*\*\//;
 
 export function readRecordedVersion(targetLibDir, anchor) {
   const file = join(targetLibDir, anchor);
@@ -92,7 +92,7 @@ export function readRecordedVersion(targetLibDir, anchor) {
 
 export function writeVersionHeader(targetLibDir, anchor, libraryName, version) {
   const file = join(targetLibDir, anchor);
-  const header = `/* workbench-lib: ${libraryName} v${version} — extracted; edit in the workbench, not here */`;
+  const header = `/* workbench-lib: ${libraryName} v${version}, extracted; edit in the workbench, not here */`;
   const existing = existsSync(file) ? readFileSync(file, "utf8") : "";
   writeFileSync(file, `${header}\n${existing.replace(HEADER_LINE_RE, "")}`);
 }
