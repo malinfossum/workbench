@@ -40,14 +40,19 @@ updates:
     directory: /scaffolds/csharp-api
     schedule:
       interval: weekly
+    cooldown:
+      semver-major-days: 21
     groups:
       nuget-minor-patch:
         patterns: ["*"]
         update-types: [minor, patch]
-    # Microsoft.AspNetCore.OpenApi 10.x requires Microsoft.OpenApi below 3.0.0, so a 3.x
-    # bump fails restore with NU1608. Recheck when Microsoft.AspNetCore.OpenApi moves to 11.
+    # The scaffold's own rules from Ward's template: .NET majors come with the next
+    # runtime. Microsoft.* also holds back Microsoft.OpenApi 3.x, which fails restore
+    # with NU1608 under Microsoft.AspNetCore.OpenApi 10.x.
     ignore:
-      - dependency-name: "Microsoft.OpenApi"
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm # package.json: jsdom for the design system's behaviour tests

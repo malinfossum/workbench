@@ -2,6 +2,8 @@
 // Every scaffold ships the Ward caller. Workbench's Dependabot scans only the
 // root workflows, so nothing but this test would ever move the scaffold pins:
 // they must match what Ward's own template pins, read from the sibling checkout.
+// CI checks Ward out beside Workbench at the release the root caller pins, so a
+// Dependabot bump of that pin fails here until the scaffolds are re-rendered.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -23,6 +25,11 @@ const pinOf = (text) => {
 };
 const wardTemplate = join(WARD, "templates", "ward.yml");
 const noWard = existsSync(wardTemplate) ? false : "no sibling Ward checkout at ../ward";
+const wardModule = (file) => import(pathToFileURL(join(WARD, "tools", file)));
+
+test("CI has the sibling Ward checkout, so the Ward tests below run", { skip: !process.env.CI }, () => {
+  assert.ok(existsSync(wardTemplate), `no Ward checkout at ${WARD}`);
+});
 
 for (const s of SCAFFOLDS) {
   test(`scaffolds/${s} ships ward.yml, repo-hygiene.yml and dependabot.yml, and no ci.yml`, () => {
@@ -91,7 +98,7 @@ const withoutNotes = (lines) => {
 };
 
 test("scaffold callers are Ward's template rendered with the scaffold's inputs", { skip: noWard }, async () => {
-  const { renderCaller } = await import(pathToFileURL(join(WARD, "tools", "apply.mjs")));
+  const { renderCaller } = await wardModule("apply.mjs");
   const template = read(wardTemplate);
   for (const s of SCAFFOLDS) {
     const lines = callerLines(s);
@@ -99,6 +106,29 @@ test("scaffold callers are Ward's template rendered with the scaffold's inputs",
       withoutNotes(lines).join("\n"),
       renderCaller(template, inputsOf(lines)),
       `scaffolds/${s}/.github/workflows/ward.yml drifted from Ward's template`,
+    );
+  }
+});
+
+// The Dependabot config is what Ward's skill writes for the scaffold's stacks.
+// csharp-console ships no .csproj (its init.sh runs inside a fresh
+// `dotnet new console` folder), so its nuget block is added by hand here.
+const EXTRA_ECOSYSTEMS = { "csharp-console": [{ ecosystem: "nuget", directory: "/" }] };
+
+test("scaffold dependabot.yml files are Ward's template rendered for the scaffold's stacks", { skip: noWard }, async () => {
+  const { listTree, planInputs, renderDependabot } = await wardModule("apply.mjs");
+  const { loadStacks } = await wardModule("stacks.mjs");
+  const stacks = loadStacks();
+  const template = read(WARD, "templates", "dependabot.yml");
+  for (const s of SCAFFOLDS) {
+    const dir = scaffold(s);
+    const paths = listTree(dir, stacks);
+    const csproj = Object.fromEntries(paths.filter((p) => p.endsWith(".csproj")).map((p) => [p, read(dir, p)]));
+    const { ecosystems } = planInputs(paths, csproj, stacks);
+    assert.equal(
+      read(scaffold(s, ".github", "dependabot.yml")),
+      renderDependabot(template, [...ecosystems, ...(EXTRA_ECOSYSTEMS[s] ?? [])]),
+      `scaffolds/${s}/.github/dependabot.yml drifted from Ward's template`,
     );
   }
 });
