@@ -29,7 +29,7 @@ jobs:
         id: ward
         shell: bash
         run: |
-          sha=$(sed -n 's/.*dependabot-automerge\.yml@\([0-9a-f]\{40\}\).*/\1/p' .github/workflows/ward.yml)
+          sha=$(sed -n '/^ *uses: .*dependabot-automerge\.yml@/{s/.*@\([0-9a-f]\{40\}\).*/\1/p;q}' .github/workflows/ward.yml)
           test -n "$sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7

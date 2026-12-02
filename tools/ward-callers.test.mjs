@@ -3,7 +3,9 @@
 // root workflows, so nothing but this test would ever move the scaffold pins:
 // they must match what Ward's own template pins, read from the sibling checkout.
 // CI checks Ward out beside Workbench at the release the root caller pins, so a
-// Dependabot bump of that pin fails here until the scaffolds are re-rendered.
+// Dependabot bump of that pin fails here when the new release's templates differ
+// from the scaffolds. The scaffold pins trail the root by one release by design:
+// Ward's template pins the release before it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -26,6 +28,9 @@ const pinOf = (text) => {
 const wardTemplate = join(WARD, "templates", "ward.yml");
 const noWard = existsSync(wardTemplate) ? false : "no sibling Ward checkout at ../ward";
 const wardModule = (file) => import(pathToFileURL(join(WARD, "tools", file)));
+const noWardDependabot = existsSync(join(WARD, "templates", "dependabot.yml"))
+  ? false
+  : "no templates/dependabot.yml in the sibling Ward checkout";
 
 test("CI has the sibling Ward checkout, so the Ward tests below run", { skip: !process.env.CI }, () => {
   assert.ok(existsSync(wardTemplate), `no Ward checkout at ${WARD}`);
@@ -115,7 +120,7 @@ test("scaffold callers are Ward's template rendered with the scaffold's inputs",
 // `dotnet new console` folder), so its nuget block is added by hand here.
 const EXTRA_ECOSYSTEMS = { "csharp-console": [{ ecosystem: "nuget", directory: "/" }] };
 
-test("scaffold dependabot.yml files are Ward's template rendered for the scaffold's stacks", { skip: noWard }, async () => {
+test("scaffold dependabot.yml files are Ward's template rendered for the scaffold's stacks", { skip: noWardDependabot }, async () => {
   const { listTree, planInputs, renderDependabot } = await wardModule("apply.mjs");
   const { loadStacks } = await wardModule("stacks.mjs");
   const stacks = loadStacks();
