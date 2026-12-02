@@ -3,11 +3,25 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
-## 3.12.1 — 2026-11-18
+## 3.13.0 (2026-12-01)
+
+`components/tooltip.css` uses CSS anchor positioning where the browser supports it (Chrome 131, Firefox 147, Safari 26.2), behind `@supports`. The gate also requires `position-visibility`, so Safari 26.0 and 26.1 keep the fallback. The tip is `position: fixed` and anchored to its own host (`anchor-scope`), so the browser flips it to the side with room and shifts it inward at a screen edge. It also escapes any `overflow: hidden` ancestor, and it hides when its host scrolls out of view (`position-visibility: anchors-visible`). The fallback rules are unchanged, so older browsers place tips as before. No markup change: keep `tip-above`, `tip-start` and `tip-end`. With anchor positioning `tip-above` only sets the preferred side, and the edge classes no longer pull the bubble off center when it fits. The hover gap is now padding on both block sides, so the bubble stays reachable after a flip (WCAG 1.4.13).
+
+Behavior changes to check:
+
+- **Transformed ancestors:** an ancestor with `transform`, `translate`, `scale`, `rotate`, `perspective`, `filter`, `backdrop-filter`, `contain: layout` or `paint`, or `will-change` on one of those becomes the tip's frame, and the tip is kept inside it. In a dialog that means the tip flips within the dialog instead of the viewport. `container-type` does not: a host in a tall `.row-list` still flips against the viewport (measured).
+- **Hosts carry no transform:** on the host itself, any of those properties, in any state, puts the tip on the control. A `.btn` that is also a `tip-host` therefore no longer scales down while pressed in these browsers.
+- **Hover strip:** the far-side padding leaves an 8 px transparent strip past the bubble that still counts as the host while the tip shows. A `deferred:` note in the CSS names the fix (anchored container queries, Chrome only today).
+
+`libraries/layout-audit/selftest/gallery-tooltip.mjs` checks placement in a real browser (manual, like `gallery-footer.mjs`). In Chromium at 320, 375, 768, 1024, 1280, 1600 and 1920 px every footer tip sits centered above its control with an 8 px gap, inside the viewport. Hosts pinned to the four screen corners flip to the side with room and stay inside. A pressed `.btn` host keeps its tip off the control. A host in an `overflow: hidden` box shows its tip outside it, a host in a tall `.row-list` flips against the viewport, and a focused host scrolled out of an `overflow: auto` panel hides its tip. `tools/design-system.test.mjs` pins the declarations.
+
+All 26 headings in this file now read `## X.Y.Z (date)` instead of using an em dash.
+
+## 3.12.1 (2026-11-18)
 
 A layout fix in `components/tabs.css`: `.tab-list` now wraps (`flex-wrap: wrap`). A strip too wide for the viewport becomes two rows instead of pushing the page sideways; measured in the gallery, the three-tab specimen at 320 px and 200 % text went from 288 px of overflow to none. The known-gap line in `docs/component-rules.md` § Tabs is replaced by the rule. Pinned in `tools/design-system-layout.test.mjs`.
 
-## 3.12.0 — 2026-11-18
+## 3.12.0 (2026-11-18)
 
 Rules and hygiene. No visual change in a left-to-right page.
 
@@ -15,11 +29,11 @@ Rules and hygiene. No visual change in a left-to-right page.
 - **New `tools/check-tokens.mjs`** (`npm run tokens`, and a test in the CI suite): flags raw colors, physical properties and `:focus` without `:focus-visible` in components, compositions and primitives. `/* token-check: allow <reason> */` exempts one line.
 - **Logical properties:** `nav.css`, `skeleton.css`, `table.css` and `tabs.css` swap `border-bottom`, `margin-top` and `text-align: left` for `border-block-end`, `margin-block-start` and `text-align: start`. The toast's darker shadow stays raw on purpose (allow comment); it has no light-theme value yet.
 
-## 3.11.1 — 2026-11-09
+## 3.11.1 (2026-11-09)
 
 A fix in `theme/theme-toggle.js`: when storage refuses the write and an older valid key is still stored (a quota error), the pill now presses the session choice the page shows, not the stale key. Pinned in `tools/design-system-dom.test.mjs`. Gallery only, not extracted: the sidebar shell is gated on `@container (min-width: 48rem)` on `body` instead of a 768 px media query, so 200 % text stacks it instead of overflowing the page.
 
-## 3.11.0 — 2026-11-09
+## 3.11.0 (2026-11-09)
 
 The site footer pattern (`docs/specs/2026-10-17-site-footer.md`). Additive. One behaviour change to check: `theme-toggle.js` now writes `aria-pressed` on every `button[data-theme-set][aria-pressed]`, so a consumer with its own pressed logic on such buttons has two writers and should drop its own.
 
@@ -32,7 +46,7 @@ The site footer pattern (`docs/specs/2026-10-17-site-footer.md`). Additive. One 
 - **Rules:** `docs/component-rules.md` § Icons or text (an icon where the meaning is universal, short text where it is not; a safety, legal or trust link is always text), and the brand-mark exception under § Icons.
 - Static tests pin every file; `tools/design-system-dom.test.mjs` runs the two scripts in jsdom.
 
-## 3.10.0 — 2026-11-04
+## 3.10.0 (2026-11-04)
 
 Layout by construction (loadout spec `2026-10-15-layout-by-construction-design.md`). Additive classes, but the collapse fixes move existing layouts, so syncing a project to 3.10.0 is an adoption.
 
@@ -51,7 +65,7 @@ Layout by construction (loadout spec `2026-10-15-layout-by-construction-design.m
 - **Labels:** `dt` and `[data-align="label"]` use `--text` at the new `--weight-label` (600); `dd` is muted, and `blockquote` and `figcaption` join `p`, `li` and `dd` in the muted text colour.
 - Static tests in `tools/design-system-layout.test.mjs` pin the token, the primitives, no `max-width`, no `order` or reverse, no bare rem `minmax()` and rem terms in `clamp()`.
 
-## 3.9.1 — 2026-10-08
+## 3.9.1 (2026-10-08)
 
 - **Every `@import url("x.css")` in the shipped CSS is now `@import "x.css"`.** Browsers treat
   the two the same. Tailwind v4's bundler does not: it inlines the quoted form and leaves the
@@ -60,7 +74,7 @@ Layout by construction (loadout spec `2026-10-15-layout-by-construction-design.m
   React scaffold (phase 2 of the shadcn spec). A DS test now fails on any `url()` import in
   `tokens/`, `base/`, `primitives/`, `components/`, `compositions/`, `utilities/` or `theme/`.
 
-## 3.9.0 — 2026-10-08
+## 3.9.0 (2026-10-08)
 
 The Tailwind bridge from the shadcn spec (`docs/specs/2026-10-08-shadcn-web-react-ts.md`).
 Additive; nothing existing changes.
@@ -80,7 +94,7 @@ Additive; nothing existing changes.
 - A test checks that every `var()` in the bridge exists in `tokens/`, that `index.css` leaves
   it out, and that the dark variant targets `data-theme`.
 
-## 3.8.0 — 2026-10-01
+## 3.8.0 (2026-10-01)
 
 Preference pickers and the theme model from the locale standard
 (`docs/specs/2026-10-01-locale-standard.md`). Additive, with one deprecation.
@@ -116,7 +130,7 @@ Preference pickers and the theme model from the locale standard
 - Gallery: a **Pickers** panel with all three pickers in a demo header; its theme rows
   drive the gallery's own theme.
 
-## 3.7.1 — 2026-09-25
+## 3.7.1 (2026-09-25)
 
 Fields now match the 44px button height. Fix: one rule in `components/input.css`.
 
@@ -130,7 +144,7 @@ Fields now match the 44px button height. Fix: one rule in `components/input.css`
 - Consumers that pinned `block-size: 2.75rem` on fields to work around this (Hugin) can
   drop the override after syncing.
 
-## 3.7.0 — 2026-09-23
+## 3.7.0 (2026-09-23)
 
 Pressed state for toggle buttons. Additive: one rule in `components/button.css`.
 
@@ -140,7 +154,7 @@ Pressed state for toggle buttons. Additive: one rule in `components/button.css`.
   language switchers marked the active language only in the accessibility tree.
 - Gallery: the **Buttons** panel gains a toggle-group specimen.
 
-## 3.6.0 — 2026-09-21
+## 3.6.0 (2026-09-21)
 
 File-picker pattern, promoted from Spindle. Additive: two classes in `components/input.css`,
 nothing existing changes.
@@ -155,7 +169,7 @@ nothing existing changes.
 - Gallery: the **Inputs** panel gains a file-picker specimen that echoes the chosen name.
 - Tests pin the off-screen technique, the moved focus ring and the README/CHANGELOG entry.
 
-## 3.5.0 — 2026-09-18
+## 3.5.0 (2026-09-18)
 
 Icon set — the system's first icon layer, promoted from Spindle where it replaced emoji.
 Additive; the only visible change on existing surfaces is a `gap` inside `.btn`
@@ -176,7 +190,7 @@ Additive; the only visible change on existing surfaces is a `gap` inside `.btn`
 - Gallery: new **Icons** panel (the set, the size ramp, in-button usage).
 - Tests pin the decorative attributes, currentColor, the stroke ramp and the bundling.
 
-## 3.4.0 — 2026-08-31
+## 3.4.0 (2026-08-31)
 
 Light-mode redesign — crisp near-neutral ground. Visible change on every light-mode
 surface in every palette (they all share the one light block) — re-extract.
@@ -202,7 +216,7 @@ surface in every palette (they all share the one light block) — re-extract.
   carries lighter ink and tighter blurs; `--shadow-focus` stays derived.
 - Light accents untouched (pinned by the classic freeze test); dark mode untouched.
 
-## 3.3.0 — 2026-08-31
+## 3.3.0 (2026-08-31)
 
 Hugin palette v3 "ember on slate" — a redesign of the hugin ground. Visible change on
 every surface under `data-palette="hugin"` — re-extract.
@@ -221,7 +235,7 @@ every surface under `data-palette="hugin"` — re-extract.
   default 700 rendered synthesized).
 - Light-mode ember values and all component wiring unchanged.
 
-## 3.2.0 — 2026-08-28
+## 3.2.0 (2026-08-28)
 
 Accessibility fix ([#16](https://github.com/malinfossum/workbench/issues/16)): control
 boundaries now clear WCAG 2.2 SC 1.4.11's 3:1. Visible change on every input and
@@ -250,7 +264,7 @@ bordered button in every theme — re-extract.
 - **`--border` / `--border-strong` values are untouched** — same route as the 42px
   control floor in 2.0.2: fixed here, synced out, no consumer-local overrides.
 
-## 3.1.0 — 2026-08-25
+## 3.1.0 (2026-08-25)
 
 Kenaz's palette is replaced. No change to the default identity, any other palette,
 tokens, or components — re-extract only if you consume `kenaz`.
@@ -274,7 +288,7 @@ tokens, or components — re-extract only if you consume `kenaz`.
   3.0.0, so no unpinned consumer changes. Consumers that opted into `data-palette="kenaz"`
   do get a full visual replacement — today that is the Kenaz app, deliberately.
 
-## 3.0.0 — 2026-08-24
+## 3.0.0 (2026-08-24)
 
 Identity pivot. Visual break for anyone on the default look — re-extract rather than
 cherry-pick.
@@ -312,7 +326,7 @@ cherry-pick.
 - MAJOR bump because this changes what unpinned consumers render, the same reasoning
   2.0.0 used for its own identity change.
 
-## 2.1.0 — 2026-08-18
+## 2.1.0 (2026-08-18)
 
 Two new opt-in brand palettes — no changes to tokens, components, or the default identity.
 Re-extract to pick them up.
@@ -329,7 +343,7 @@ Re-extract to pick them up.
   (correctly) refused to sync, reading the same-version diff as local edits. This release
   stamps them properly; the rule stands that any canonical content change bumps `VERSION`.
 
-## 2.0.2 — 2026-08-13
+## 2.0.2 (2026-08-13)
 
 Accessibility patch — no new tokens or components. Re-extract to pick up the fix.
 
@@ -347,7 +361,7 @@ Accessibility patch — no new tokens or components. Re-extract to pick up the f
 - **Not changed:** `.nav-link` stays at `2.5rem` (40px). It predates the shape pass rather than
   coming from it, so it is its own decision rather than part of this fix. Flagged, not folded in.
 
-## 2.0.1 — 2026-08-11
+## 2.0.1 (2026-08-11)
 
 Correctness patch — no new tokens or components. Re-extract to pick up the fixes.
 
@@ -366,7 +380,7 @@ Correctness patch — no new tokens or components. Re-extract to pick up the fix
   the `VERSION` file is copied into consumers, so this file's "compare your version"
   instruction works from the vendored tree alone.
 
-## 2.0.0 — 2026-07-14
+## 2.0.0 (2026-07-14)
 
 The identity release. Visual break from 1.x — re-extract rather than cherry-pick.
 
@@ -382,20 +396,20 @@ The identity release. Visual break from 1.x — re-extract rather than cherry-pi
 - Mid-tone palette accents (e.g. daily's ember) override the button fill only; accent
   identity is untouched.
 
-## 1.3.0 — 2026-06-23
+## 1.3.0 (2026-06-23)
 
 - OLED palettes: `daily`, `ignite`.
 
-## 1.2.0 — 2026-06-18
+## 1.2.0 (2026-06-18)
 
 - Brand palette layer: `gold`, `wend`. Display font slot introduced.
 
-## 1.1.0 — 2026-06-10
+## 1.1.0 (2026-06-10)
 
 - MVC gallery and sandbox.
 - Channel-token cascade.
 - New components: toast, tabs, skeleton.
 
-## 1.0.0 — 2026-04-27
+## 1.0.0 (2026-04-27)
 
 - Initial release: tokens, primitives, components, compositions, utilities, theme.

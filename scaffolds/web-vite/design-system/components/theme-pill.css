@@ -9,7 +9,8 @@
          ${icon("sun")}<span class="sr-only">Light</span>
          <span class="tip tip-above" aria-hidden="true"><span class="tip-bubble">Light</span></span>
        </button>
-       …system (monitor), dark (moon, with tip-end)…
+       …system (monitor), dark (moon, with tip-end; tip-end is the fallback edge
+       placement, anchor positioning shifts the bubble on its own)…
      </div>
      <p class="sr-only" role="status" data-theme-status></p> */
 .theme-pill {
