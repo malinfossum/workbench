@@ -31,11 +31,18 @@ Token hygiene (no raw colors, logical properties, `:focus-visible` rings) is che
 - **Ratio:** icon 3:1; tooltip text 4.5:1 on the tooltip surface.
 
 ## Cards
-- **Do:** group related content. Default padding `--space-5`; content inside a `stack`; `.card-grid` for a row of cards.
-- **Don't:** make the whole card clickable with no link inside it, or use loud hover changes (keep hover calm).
+- **Do:** group related content. Default padding `--space-5`; content inside a `stack`; `.card-grid` for a row of cards. A rounded element inside a card or panel gets the outer radius minus the gap between them (padding plus border), never less than `--radius-xs`. Once the gap is as large as the outer radius, the two corners sit too far apart to compare, and the inner element keeps its own radius token. In a grid of image cards with no box, the row gap is twice the column gap (`row-gap: var(--space-7)` against `--space-5` columns), so each title reads as part of the image above it.
+- **Don't:** make the whole card clickable with no link inside it, or use loud hover changes (keep hover calm). Don't give a nested element the same radius as its card when the gap is small: the corners drift apart and look uneven.
 - **WCAG:** 1.3.1 Info and Relationships (a card title is a heading), 1.4.11 when the card edge is the only boundary.
 - **States:** rest, hover (`.card-hover`), focus inside, empty.
 - **Ratio:** text 4.5:1 on `--card-bg`; an edge that carries meaning 3:1.
+
+## Cards or rows
+- **Do:** pick the layout from what the user is doing on this view. Cards (`.card-grid`) when people choose by looking: photos, covers, thumbnails. Rows (`.row-list`, or a table for several columns) when they compare numbers or read names: prices, times, titles. One page can use both, such as album covers in a grid and the tracks below in rows.
+- **Don't:** put values people compare in a card grid. To find the lowest price the eye zigzags from card to card, while in rows the prices share one column.
+- **WCAG:** 1.3.1 (rows are a list or a table with headers), 1.3.2 Meaningful Sequence (reading order matches the visual order in either layout), 1.4.10 Reflow.
+- **States:** rest, hover when a row or card is a link, empty, loading; at 320 px and at 1920 px.
+- **Ratio:** text 4.5:1 on its surface; row dividers are decorative.
 
 ## Forms
 - **Do:** one field group = label + control + help text, labels always visible, roomy padding. Help text is optional, not decorative. File inputs use `.file-input-hidden` + `<label class="btn file-input-label">`, and the picker reflects the chosen file (name in `.help`, or a preview): the native filename text is gone with the control. `autocomplete` on known fields.
