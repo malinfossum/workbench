@@ -8,7 +8,8 @@
 // Ward's template pins the release before it.
 // The Ward files are always read from the pinned commit, never from the ../ward
 // working tree, which locally is usually on another branch or has edits. Each
-// run exports them to a fresh private temp folder, removed when the run ends.
+// run exports them to a fresh private temp folder, removed when the process
+// exits normally (a killed run leaves its ward-pinned-* folder behind).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -21,8 +22,9 @@ const WORKBENCH = resolve(import.meta.dirname, "..");
 const SCAFFOLDS = ["csharp-api", "csharp-console", "csharp-layered", "csharp-wpf", "web-react-ts", "web-vite"];
 const CSHARP = SCAFFOLDS.filter((s) => s.startsWith("csharp-"));
 const PIN = /dependabot-automerge\.yml@([0-9a-f]{40}) # (v[\d.]+)/;
-// What Ward's tools read: their own modules, the templates and stacks.json.
-const WARD_PATHS = ["tools", "templates", "stacks.json"];
+// What Ward's tools read: their own modules, the templates and stacks.json,
+// plus package.json in case a tool imports it.
+const WARD_PATHS = ["tools", "templates", "stacks.json", "package.json"];
 // A git hook sets GIT_DIR and its kin, and git obeys them over -C. This is
 // Ward's own list (tools/git.mjs LOCAL_ENV): `git rev-parse --local-env-vars`
 // without GIT_CONFIG and its kin, which carry config set on purpose.
@@ -54,51 +56,72 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !L
 const git = (cwd, args, input) =>
   execFileSync("git", ["-C", cwd, ...args], { env, input, maxBuffer: 64 * 1024 * 1024, stdio: "pipe" });
 
-// ci.yml's sed: the first uses: line naming dependabot-automerge.yml, and the
-// 40-hex commit pinned on it. That line without a commit means no pin.
+// ci.yml's sed: the first uses: line naming dependabot-automerge.yml@, and the
+// last @ on it followed by 40 hex characters. That line without one means no pin.
 const rootPin = () => {
   const line = read(WORKBENCH, ".github", "workflows", "ward.yml")
     .split("\n")
-    .find((l) => /^\s*uses: .*dependabot-automerge\.yml@/.test(l));
-  return line?.match(/dependabot-automerge\.yml@([0-9a-f]{40})\b/)?.[1];
+    .find((l) => /^ *uses: .*dependabot-automerge\.yml@/.test(l));
+  return line?.match(/.*@([0-9a-f]{40})/)?.[1];
 };
 
-// ../ward beside this checkout, or beside the main checkout when this is a
-// linked worktree (.claude/worktrees/<name>), whichever exists first.
-const wardCheckout = () => {
+// ../ward beside this checkout, then beside the main checkout when this is a
+// linked worktree (.claude/worktrees/<name>).
+const wardCandidates = () => {
   const candidates = [resolve(WORKBENCH, "..", "ward")];
   try {
     const common = resolve(WORKBENCH, git(WORKBENCH, ["rev-parse", "--git-common-dir"]).toString().trim());
     candidates.push(resolve(dirname(common), "..", "ward"));
   } catch {}
-  return candidates.find((dir) => existsSync(dir)) ?? candidates[0];
+  return [...new Set(candidates)];
 };
 
-// Ward at the release the root caller pins: { dir } to test against, or { skip }.
-const wardAtRootPin = () => {
-  const sha = rootPin();
-  if (!sha) return { skip: "no 40-hex dependabot-automerge pin on the root caller's first automerge uses: line" };
-  const checkout = wardCheckout();
-  if (!existsSync(checkout)) return { skip: `no sibling Ward checkout at ${checkout}` };
+// Why a candidate can't serve the pinned commit, or null when it can.
+const unusable = (checkout, sha) => {
+  if (!existsSync(checkout)) return `no sibling Ward checkout at ${checkout}`;
   try {
-    git(checkout, ["rev-parse", "--git-dir"]);
+    // An empty prefix means a repo of its own, not a folder inside another one.
+    if (git(checkout, ["rev-parse", "--show-prefix"]).toString().trim() !== "") {
+      return `${checkout} is not a git checkout of its own`;
+    }
   } catch (error) {
-    return { skip: `git could not read ${checkout}: ${reason(error)}` };
+    return `git could not read ${checkout}: ${reason(error)}`;
   }
   try {
     git(checkout, ["cat-file", "-e", `${sha}^{commit}`]);
   } catch (error) {
-    return { skip: `${checkout} has no commit ${sha} (run git -C ${checkout} fetch --tags): ${reason(error)}` };
+    return `${checkout} has no commit ${sha} (run git -C ${checkout} fetch --tags): ${reason(error)}`;
   }
   try {
     git(checkout, ["cat-file", "-e", `${sha}:templates/ward.yml`]);
   } catch (error) {
-    return { skip: `Ward ${sha} has no templates/ward.yml: ${reason(error)}` };
+    return `Ward ${sha} has no templates/ward.yml: ${reason(error)}`;
   }
+  return null;
+};
 
-  const dir = mkdtempSync(join(tmpdir(), "ward-pinned-"));
-  process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
+// Ward at the release the root caller pins: { dir } to test against, or { skip }.
+// Nothing here may throw: a crash would take the tests that need no Ward with it.
+const wardAtRootPin = () => {
+  let sha;
   try {
+    sha = rootPin();
+  } catch (error) {
+    return { skip: `could not read the root caller: ${reason(error)}` };
+  }
+  if (!sha) return { skip: "no 40-hex dependabot-automerge pin on the root caller's first automerge uses: line" };
+  const reasons = wardCandidates().map((candidate) => [candidate, unusable(candidate, sha)]);
+  const checkout = reasons.find(([, why]) => why === null)?.[0];
+  if (!checkout) return { skip: reasons[0][1] };
+
+  try {
+    const dir = mkdtempSync(join(tmpdir(), "ward-pinned-"));
+    // A scanner still holding a fresh file must not turn a green run red at exit.
+    process.on("exit", () => {
+      try {
+        rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+      } catch {}
+    });
     const files = git(checkout, ["ls-tree", "-r", "-z", "--name-only", sha, "--", ...WARD_PATHS])
       .toString()
       .split("\0")
@@ -116,10 +139,10 @@ const wardAtRootPin = () => {
       writeFileSync(join(dir, file), batch.subarray(start, end));
       at = end + 1;
     }
+    return { dir };
   } catch (error) {
     return { skip: `could not export Ward ${sha}: ${reason(error)}` };
   }
-  return { dir };
 };
 const ward = wardAtRootPin();
 const WARD = ward.dir ?? tmpdir();
@@ -133,6 +156,11 @@ const noWardDependabot =
 test("CI has the sibling Ward checkout, so the Ward tests below run", { skip: !process.env.CI }, () => {
   assert.equal(noWard, false, noWard);
   assert.equal(noWardDependabot, false, noWardDependabot);
+});
+
+test("the git variables this test drops are Ward's LOCAL_ENV list", { skip: noWard }, async () => {
+  const { LOCAL_ENV: wardList } = await wardModule("git.mjs");
+  assert.deepEqual(LOCAL_ENV, wardList);
 });
 
 for (const s of SCAFFOLDS) {
