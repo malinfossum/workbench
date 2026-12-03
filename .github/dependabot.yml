@@ -50,11 +50,14 @@ updates:
         update-types: [minor, patch]
     # The scaffold's own rules from Ward's template: .NET majors come with the next
     # runtime. Microsoft.* also holds back Microsoft.OpenApi 3.x, which fails restore
-    # with NU1608 under Microsoft.AspNetCore.OpenApi 10.x.
+    # with NU1608 under Microsoft.AspNetCore.OpenApi 10.x. dotnet-ef is the EF Core
+    # tool in the tool manifest, so it moves with EF Core.
     ignore:
       - dependency-name: "Microsoft.*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet-ef"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm # package.json: jsdom for the design system's behaviour tests
