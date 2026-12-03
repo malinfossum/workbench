@@ -6,25 +6,34 @@
 // Dependabot bump of that pin fails here when the new release's templates differ
 // from the scaffolds. The scaffold pins trail the root by one release by design:
 // Ward's template pins the release before it.
-// A local ../ward is usually on another branch, so when its HEAD is not the
-// pinned commit, the files Ward's tools need are exported at that commit to a
-// temp folder and the tests run against that, the same release CI checks out.
+// The Ward files are always read from the pinned commit, never from the ../ward
+// working tree, which locally is usually on another branch or has edits. They
+// are exported once per commit to a temp folder and reused from there.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const WORKBENCH = resolve(import.meta.dirname, "..");
-const WARD_CHECKOUT = resolve(WORKBENCH, "..", "ward");
 const SCAFFOLDS = ["csharp-api", "csharp-console", "csharp-layered", "csharp-wpf", "web-react-ts", "web-vite"];
 const CSHARP = SCAFFOLDS.filter((s) => s.startsWith("csharp-"));
 const PIN = /dependabot-automerge\.yml@([0-9a-f]{40}) # (v[\d.]+)/;
-// What Ward's tools read: their own modules, the templates, stacks.json, and
-// package.json for the ESM module type.
-const WARD_PATHS = ["tools", "templates", "stacks.json", "package.json"];
+// The rule ci.yml's sed uses to pick the Ward commit it checks out.
+const ROOT_PIN = /^\s*uses: .*dependabot-automerge\.yml@([0-9a-f]{40})/m;
+// What Ward's tools read: their own modules, the templates and stacks.json.
+const WARD_PATHS = ["tools", "templates", "stacks.json"];
 
 const read = (...parts) => readFileSync(join(...parts), "utf8").replaceAll("\r\n", "\n");
 const scaffold = (s, ...parts) => join(WORKBENCH, "scaffolds", s, ...parts);
@@ -33,30 +42,86 @@ const pinOf = (text) => {
   assert.ok(m, "no pinned dependabot-automerge line");
   return `${m[1]} # ${m[2]}`;
 };
+const reason = (error) => (error.stderr?.toString().trim() || error.message).split("\n")[0];
+
+// A git hook sets GIT_DIR and friends, which win over -C and would point every
+// call at Workbench. Ward's own tools/git.mjs drops them the same way.
+const scrubbedEnv = () => {
+  const env = { ...process.env };
+  const local = execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" });
+  for (const name of local.split(/\r?\n/).filter(Boolean)) delete env[name];
+  return env;
+};
 
 // Ward at the release the root caller pins: { dir } to test against, or { skip }.
 const wardAtRootPin = () => {
-  if (!existsSync(join(WARD_CHECKOUT, "templates", "ward.yml"))) return { skip: "no sibling Ward checkout at ../ward" };
-  const sha = read(WORKBENCH, ".github", "workflows", "ward.yml").match(PIN)?.[1];
-  if (!sha) return { skip: "no pinned dependabot-automerge line in the root caller" };
-  const git = (...args) => execFileSync("git", ["-C", WARD_CHECKOUT, ...args], { stdio: ["ignore", "pipe", "ignore"] });
+  const sha = read(WORKBENCH, ".github", "workflows", "ward.yml").match(ROOT_PIN)?.[1];
+  if (!sha) return { skip: "no pinned dependabot-automerge uses: line in the root caller" };
+  let git;
   try {
-    if (git("rev-parse", "HEAD").toString().trim() === sha) return { dir: WARD_CHECKOUT };
-    git("cat-file", "-e", `${sha}^{commit}`);
-  } catch {
-    return { skip: `../ward has no commit ${sha}; run git -C ../ward fetch --tags` };
+    const env = scrubbedEnv();
+    git = (cwd, args, input) =>
+      execFileSync("git", ["-C", cwd, ...args], { env, input, maxBuffer: 64 * 1024 * 1024, stdio: "pipe" });
+  } catch (error) {
+    return { skip: `git could not run: ${reason(error)}` };
   }
-  const dir = mkdtempSync(join(tmpdir(), "ward-pinned-"));
-  process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
-  const files = git("ls-tree", "-r", "--name-only", "-z", sha, "--", ...WARD_PATHS).toString().split("\0").filter(Boolean);
-  for (const file of files) {
-    mkdirSync(dirname(join(dir, file)), { recursive: true });
-    writeFileSync(join(dir, file), git("show", `${sha}:${file}`));
+  // Beside the main checkout, so a run from a worktree finds the same ../ward.
+  let checkout = resolve(WORKBENCH, "..", "ward");
+  try {
+    const common = git(WORKBENCH, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).toString().trim();
+    checkout = resolve(dirname(common), "..", "ward");
+  } catch {}
+  if (!existsSync(checkout)) return { skip: `no sibling Ward checkout at ${checkout}` };
+  try {
+    git(checkout, ["rev-parse", "--git-dir"]);
+  } catch (error) {
+    return { skip: `git could not read ${checkout}: ${reason(error)}` };
+  }
+  try {
+    git(checkout, ["cat-file", "-e", `${sha}:templates/ward.yml`]);
+  } catch {
+    return { skip: `${checkout} has no commit ${sha} with templates/ward.yml; run git -C ${checkout} fetch --tags` };
+  }
+
+  const dir = join(tmpdir(), `ward-${sha}`);
+  if (existsSync(join(dir, ".complete"))) return { dir };
+  let staging;
+  try {
+    const files = git(checkout, ["ls-tree", "-r", "-z", "--name-only", sha, "--", ...WARD_PATHS])
+      .toString()
+      .split("\0")
+      .filter((file) => file && !file.endsWith(".test.mjs"));
+    // One cat-file process for every file: "<oid> blob <size>\n<content>\n" each.
+    const batch = git(checkout, ["cat-file", "--batch"], files.map((file) => `${sha}:${file}\n`).join(""));
+    staging = mkdtempSync(join(tmpdir(), `ward-${sha.slice(0, 7)}-`));
+    let at = 0;
+    for (const file of files) {
+      const eol = batch.indexOf(10, at);
+      const [, type, size] = batch.subarray(at, eol).toString().split(" ");
+      if (type !== "blob") throw new Error(`${sha}:${file} is ${type ?? "unreadable"}`);
+      const start = eol + 1;
+      const end = start + Number(size);
+      mkdirSync(dirname(join(staging, file)), { recursive: true });
+      writeFileSync(join(staging, file), batch.subarray(start, end));
+      at = end + 1;
+    }
+    writeFileSync(join(staging, ".complete"), sha);
+    try {
+      renameSync(staging, dir);
+      staging = undefined;
+    } catch (error) {
+      // Another test run exported the same commit first.
+      if (!existsSync(join(dir, ".complete"))) throw error;
+      rmSync(staging, { recursive: true, force: true });
+    }
+  } catch (error) {
+    if (staging) rmSync(staging, { recursive: true, force: true });
+    return { skip: `could not export Ward ${sha}: ${reason(error)}` };
   }
   return { dir };
 };
 const ward = wardAtRootPin();
-const WARD = ward.dir ?? WARD_CHECKOUT;
+const WARD = ward.dir ?? tmpdir();
 const wardTemplate = join(WARD, "templates", "ward.yml");
 const noWard = ward.skip ?? false;
 const wardModule = (file) => import(pathToFileURL(join(WARD, "tools", file)));
