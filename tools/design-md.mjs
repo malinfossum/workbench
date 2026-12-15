@@ -319,8 +319,18 @@ export function parseColor(text) {
 		const [ca, pa] = side(first);
 		const [cb, pb] = side(second ?? "");
 		if (!ca || !cb) return null;
-		const p = pa ?? (pb === null ? 0.5 : 1 - pb);
-		return [0, 1, 2].map((k) => Math.round(ca[k] * p + cb[k] * (1 - p))).concat(ca[3] * p + cb[3] * (1 - p));
+		// CSS Color 5: a missing percentage is the rest of 100%. Two given percentages
+		// are normalized to their sum, and a sum under 100% scales the result's alpha.
+		let p1 = pa ?? (pb === null ? 0.5 : 1 - pb);
+		let p2 = pb ?? 1 - p1;
+		const sum = p1 + p2;
+		if (!(sum > 0)) return null;
+		p1 /= sum;
+		p2 /= sum;
+		// Interpolate premultiplied channels, so a mix toward transparent keeps its color.
+		const alpha = ca[3] * p1 + cb[3] * p2;
+		const channel = (k) => (alpha === 0 ? 0 : Math.round((ca[k] * ca[3] * p1 + cb[k] * cb[3] * p2) / alpha));
+		return [channel(0), channel(1), channel(2), alpha * Math.min(sum, 1)];
 	}
 	return null;
 }

@@ -169,6 +169,14 @@ test("color-mix in srgb computes like the browser, with black and a second perce
 	assert.equal(toHex(colorOf("color-mix(in srgb, var(--accent-strong) 84%, black)", map)), "#714c0f");
 });
 
+test("color-mix premultiplies alpha and scales by a percentage sum under 100%, like the browser", () => {
+	// A wash toward transparent keeps the color's own channels, not a blend with black.
+	assert.deepEqual(parseColor("color-mix(in srgb, #dea648 20%, transparent)"), [222, 166, 72, 0.2]);
+	// 40% + 40% normalizes to an even mix and multiplies the alpha by the 0.8 sum.
+	assert.deepEqual(parseColor("color-mix(in srgb, #000000 40%, #ffffff 40%)"), [128, 128, 128, 0.8]);
+	assert.equal(parseColor("color-mix(in srgb, #000000 0%, #ffffff 0%)"), null);
+});
+
 test("toHex is lowercase and adds alpha only below 1", () => {
 	assert.equal(toHex([222, 166, 72, 1]), "#dea648");
 	assert.equal(toHex([222, 166, 72, 0.16]), "#dea64829");
