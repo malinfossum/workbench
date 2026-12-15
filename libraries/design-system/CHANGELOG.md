@@ -11,19 +11,18 @@ re-run `node tools/extract.mjs design-system <target>` to catch up.
 
 `.label` now carries `--weight-label`.
 
-Retuned tokens, dark theme only. `--control-border` fell under 3:1 on cards or `--elevated-bg` in nine contexts, and daily's `--accent-strong` fell under 4.5:1 on `--elevated-bg`. Each value moved by the smallest step that clears the ratio:
+Retuned tokens, dark theme only. `--control-border` fell under 3:1 on cards or `--elevated-bg` in seven contexts, and daily's `--accent-strong` fell under 4.5:1 on `--elevated-bg`. Each value moved by the smallest step that clears the ratio:
 
 - **default dark:** `--control-border` `#6e5f48` to `#72634b`.
-- **daily dark:** `--control-border` `#6e6354` to `#7a6e5d`. `_oled.css` is one shared block, so daily and ignite now use the same value.
+- **daily dark:** `--control-border` `#6e6354` to `#7a6e5d`. `_oled.css` is one shared block, so daily takes ignite's larger step.
 - **daily dark:** `--accent-strong-rgb` `210 100 50` (`#d26432`) to `214 102 51` (`#d66633`).
 - **ignite dark:** `--control-border` `#6e6354` to `#7a6e5d`.
-- **gold dark:** `--control-border` `#516377` to `#56697e`. Gold now carries its own override instead of inheriting `:root`.
+- **`:root` dark:** `--control-border` `#516377` to `#56697e`. Gold and classic inherit it.
 - **wend dark:** `--control-border` `#536a8e` to `#5c759d`.
 - **kenaz dark:** `--control-border` `#516377` to `#56697e`.
 - **hugin dark:** `--control-border` `#5a656e` to `#616d76`.
-- **classic dark:** `--control-border` `#516377` to `#56697e`. Classic now carries its own override instead of inheriting `:root`.
 
-Plain `:root` keeps `#516377`, because no page renders it without a palette. Tidsro and every light theme were already green and are unchanged.
+Tidsro and every light theme were already green and are unchanged.
 
 ## 3.13.0 (2026-12-01)
 

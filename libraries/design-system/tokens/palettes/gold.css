@@ -7,10 +7,6 @@
 [data-palette="gold"] {
 	--accent-rgb: 227 179 65;
 	--accent-strong-rgb: 236 194 90;
-
-	/* Control boundary (SC 1.4.11, see colors.css) — the :root value reaches 2.75:1
-	   on --elevated-bg, so gold carries its own. */
-	--control-border: #56697e;
 }
 
 [data-theme="light"][data-palette="gold"] {

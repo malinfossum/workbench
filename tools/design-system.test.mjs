@@ -227,6 +227,7 @@ test("classic.css preserves the pre-3.0.0 default byte-for-byte (values, not who
 	]) {
 		assert.equal(classicDark[token], rootDark[token], `classic.css ${token} must match the plain :root value`);
 	}
+	assert.equal(classicDark["--control-border"], undefined, "classic.css inherits --control-border from :root");
 	for (const token of ["--accent-rgb", "--accent-strong-rgb"]) {
 		assert.equal(classicLight[token], rootLight[token], `classic.css light ${token} must match :root[data-theme="light"]`);
 	}
@@ -627,7 +628,7 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.13.0 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+test("VERSION is 3.14.0 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
 	assert.equal(read("VERSION").trim(), "3.14.0");
 	const readme = read("README.md");
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
