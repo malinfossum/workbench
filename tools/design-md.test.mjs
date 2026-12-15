@@ -3,19 +3,25 @@
 // Spec: docs/specs/2026-12-11-design-md.md.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { JSDOM } from "jsdom";
 import {
+	DEFAULTS,
+	DS,
+	SECTIONS,
 	aliasMismatches,
 	colorOf,
 	contextElement,
 	contrast,
 	declaredTokens,
+	generate,
 	loadTokens,
 	paletteContexts,
 	parseColor,
+	readText,
 	specificity,
 	substitute,
 	toHex,
@@ -233,4 +239,82 @@ test("every palette and theme clears the contrast pairs DESIGN.md promises", () 
 		}
 	}
 	assert.deepEqual(failures, []);
+});
+
+const MARKERS = ["tokens:surface-roles", "tokens:palettes", "tokens:element-notes", "tokens:typography", "tokens:typeskins", "tokens:spacing", "tokens:shadows", "tokens:radius", "tokens:motion", "include:docs/rules.md"];
+
+// A source with every section and every marker, on the real tokens.
+function miniSource({ markers = MARKERS, extra = [] } = {}) {
+	const dir = mkdtempSync(join(tmpdir(), "design-md-src-"));
+	mkdirSync(join(dir, "docs"));
+	writeFileSync(join(dir, "docs", "rules.md"), "# Rules\n\nIntro.\n\n## Buttons\n\n- **Do:** fill with `var(--accent-solid)`.\n");
+	const body = SECTIONS.flatMap((s, i) => [`## ${s}`, "", ...(i === 0 ? markers.map((m) => `<!-- ${m} -->`) : []), ""]);
+	writeFileSync(join(dir, "source.md"), ["<!-- design-md", "name: Test system", "description: A fixture.", "-->", "", ...body, ...extra].join("\n"));
+	return join(dir, "source.md");
+}
+const lastLine = (file) => readText(file).split("\n").length;
+
+test("front matter: the default identity in dark, in the format's keys", () => {
+	const lines = generate({ source: miniSource() }).split("\n");
+	assert.equal(lines[0], "---");
+	assert.equal(lines[1], "# Generated from design-md.source.md. Edit that file and run npm run design-md.");
+	const end = lines.indexOf("---", 1);
+	const yaml = lines.slice(1, end);
+	assert.deepEqual(yaml.filter((l) => /^[a-z]+:/.test(l)).map((l) => l.split(":")[0]), ["version", "name", "description", "colors", "typography", "rounded", "spacing", "motion"]);
+	assert.ok(yaml.includes('  accent: "#dea648"'));
+	assert.ok(yaml.includes('  line: "#ffffff0f"'));
+	assert.ok(!yaml.some((l) => /-rgb:/.test(l)), "channel tokens are inputs, not colors");
+	assert.ok(yaml.includes("    fontFamily: '\"Sora\", \"Figtree\", sans-serif'"));
+	assert.ok(yaml.includes('    fontSize: "clamp(2.5rem, 1.75rem + 3vw, 3.75rem)"'));
+	assert.ok(yaml.includes("    fontWeight: 600"));
+	assert.ok(yaml.includes('  radius-md: "0.5rem"'));
+	assert.ok(yaml.includes('  duration-base: "180ms"'));
+});
+
+test("body: every marker is replaced, the palette table has 18 rows, the include drops its H1 and steps headings down", () => {
+	const text = generate({ source: miniSource() });
+	assert.ok(!text.includes("<!-- tokens:") && !text.includes("<!-- include:"));
+	const paletteRows = text.split("\n").filter((l) => /^\| `[a-z]+` \| (dark|light) \|/.test(l));
+	assert.equal(paletteRows.length, 18);
+	assert.match(paletteRows[0], /^\| `default` \| dark \| `#000000` \|/);
+	assert.ok(text.includes("### Buttons"));
+	assert.ok(!text.includes("# Rules"));
+	assert.match(text, /\| `--card-bg` \| `--surface-3` `#14110d` \| `--surface-2` `#ffffff` \|/);
+});
+
+test("a marker line with trailing spaces is still a marker", () => {
+	const src = miniSource({ markers: MARKERS.filter((m) => m !== "tokens:radius"), extra: ["<!-- tokens:radius -->   "] });
+	assert.match(generate({ source: src }), /\| `--radius-md` \| `0\.5rem` \|/);
+});
+
+test("source errors name the source line", () => {
+	const twice = miniSource({ extra: ["<!-- tokens:radius -->"] });
+	assert.throws(() => generate({ source: twice }), new RegExp(`source\\.md:${lastLine(twice)}: marker tokens:radius is used twice`));
+	const unknown = miniSource({ extra: ["<!-- tokens:nope -->"] });
+	assert.throws(() => generate({ source: unknown }), new RegExp(`source\\.md:${lastLine(unknown)}: unknown marker`));
+	assert.throws(() => generate({ source: miniSource({ markers: MARKERS.filter((m) => m !== "tokens:motion") }) }), /markers never used: motion/);
+	const badToken = miniSource({ extra: ["Paint with `--nope` or `var(--also-nope)`. Run `node tools/design-md.mjs --check`."] });
+	assert.throws(() => generate({ source: badToken }), new RegExp(`source\\.md:${lastLine(badToken)}: --nope is not a token`));
+});
+
+test("a token tree with no named palettes and no type skins still generates", () => {
+	const dir = mkdtempSync(join(tmpdir(), "design-md-own-"));
+	cpSync(join(DS, "tokens"), join(dir, "tokens"), { recursive: true });
+	writeFileSync(join(dir, "tokens", "palettes", "index.css"), "");
+	const text = generate({ entry: join(dir, "tokens", "index.css"), source: miniSource() });
+	assert.equal(text.split("\n").filter((l) => /^\| `[a-z]+` \| (dark|light) \|/.test(l)).length, 2);
+	assert.ok(text.includes("This project has no type skins."));
+	assert.ok(text.includes("No palette styles elements directly."));
+});
+
+test("the CLI writes, --check passes when current and exits 1 after a one-character change", () => {
+	const src = miniSource();
+	const out = join(dirname(src), "DESIGN.md");
+	const run = (...args) => spawnSync(process.execPath, ["tools/design-md.mjs", "--source", src, "--out", out, ...args], { cwd: join(DS, "..", ".."), encoding: "utf8" });
+	assert.equal(run().status, 0);
+	assert.equal(run("--check").status, 0);
+	writeFileSync(out, readFileSync(out, "utf8").replace('"#dea648"', '"#dea649"'));
+	const stale = run("--check");
+	assert.equal(stale.status, 1);
+	assert.match(stale.stderr, /stale\. Run npm run design-md/);
 });

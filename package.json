@@ -5,7 +5,8 @@
 	"scripts": {
 		"test": "node --test \"tools/*.test.mjs\"",
 		"links": "node tools/check-links.mjs",
-		"tokens": "node tools/check-tokens.mjs"
+		"tokens": "node tools/check-tokens.mjs",
+		"design-md": "node tools/design-md.mjs"
 	},
 	"devDependencies": {
 		"jsdom": "^31.0.1"

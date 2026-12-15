@@ -4,9 +4,9 @@
 //        [--primitives <dir>] [--source <design-md.source.md>] [--out <DESIGN.md>]
 // Spec: docs/specs/2026-12-11-design-md.md.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -363,3 +363,242 @@ export function paletteContexts(tokens) {
 	}
 	return out;
 }
+
+// ── Generator ──────────────────────────────────────────────────────────────
+
+export const SECTIONS = ["Overview", "Colors", "Typography", "Layout", "Elevation & Depth", "Shapes", "Motion", "Components", "Do's and Don'ts"];
+const SURFACE_ROLES = ["--page-bg", "--panel-bg", "--card-bg", "--elevated-bg", "--interactive-bg"];
+const PALETTE_COLUMNS = ["--page-bg", "--card-bg", "--text", "--text-muted", "--accent", "--accent-strong", "--accent-solid", "--on-accent", "--control-border", "--font-display"];
+const TYPESKIN_COLUMNS = ["--font-display", "--weight-display", "--tracking-display", "--tracking-heading"];
+const ROLE_ELEMENTS = [["display", "h1"], ["heading", "h2"], ["title", "h3"], ["body", "body"]];
+const ROLE_PROPS = { "font-family": "fontFamily", "font-weight": "fontWeight", "font-size": "fontSize", "line-height": "lineHeight", "letter-spacing": "letterSpacing" };
+const CLI_FLAGS = new Set(["--check", "--entry", "--base", "--primitives", "--source", "--out"]);
+// Names the prose uses as placeholders, never as tokens ("Write `var(--name)` in code").
+const PLACEHOLDERS = new Set(["--name"]);
+const MARKER = /^<!-- (tokens|include):([a-z0-9./-]+) -->$/;
+
+export function buildModel(opts = {}) {
+	const o = { ...DEFAULTS, ...opts };
+	const tokens = loadTokens(o.entry);
+	const contexts = paletteContexts(tokens);
+	return { o, tokens, contexts, dark: contexts[0].map, light: contexts[1].map, base: loadRules(o.base) };
+}
+
+// Custom properties first declared in one token file, in source order.
+const tokensFrom = (model, file) => [...model.tokens.order].filter(([, v]) => v.file === file).map(([name]) => name);
+
+// A token's computed value for display: hex when it is a color, else the substituted string.
+function display(map, name) {
+	const value = substitute(map.get(name), map);
+	const rgba = parseColor(value);
+	return rgba ? toHex(rgba) : value;
+}
+
+function elementDecls(rules, element) {
+	const out = {};
+	for (const rule of rules) if (rule.selectors.includes(element)) for (const [p, v] of rule.decls) out[p] = v;
+	return out;
+}
+
+// Type roles read from base.css. An unset property inherits from body, and body from html.
+export function typographyRoles(model) {
+	const body = { ...elementDecls(model.base, "html"), ...elementDecls(model.base, "body") };
+	const roles = {};
+	for (const [role, element] of ROLE_ELEMENTS) {
+		const decls = element === "body" ? body : { ...body, ...elementDecls(model.base, element) };
+		const props = element === "body" ? ["font-family", "font-size", "line-height"] : Object.keys(ROLE_PROPS);
+		roles[role] = {};
+		for (const p of props) {
+			if (decls[p] === undefined) throw new Error(`${rel(model.o.base)}: ${element} has no ${p}, not even inherited`);
+			roles[role][p] = decls[p];
+		}
+	}
+	roles.label = { "font-family": "var(--font-sans)", "font-weight": "var(--weight-label)", "font-size": "var(--text-sm)" };
+	return roles;
+}
+
+const yamlString = (s) => (s.includes('"') ? `'${s.replaceAll("'", "''")}'` : `"${s}"`);
+const yamlScalar = (s) => (/^-?\d+(\.\d+)?$/.test(s) ? s : yamlString(s));
+const yamlKey = (name) => name.replace(/^--/, "");
+
+function frontMatter(model, meta) {
+	const { dark } = model;
+	const lines = [
+		"---",
+		"# Generated from design-md.source.md. Edit that file and run npm run design-md.",
+		"version: alpha",
+		`name: ${yamlString(meta.name)}`,
+		`description: ${yamlString(meta.description)}`,
+		"colors:",
+	];
+	for (const name of tokensFrom(model, "colors.css")) {
+		if (name.endsWith("-rgb") || !dark.has(name)) continue;
+		const rgba = colorOf(dark.get(name), dark);
+		if (rgba) lines.push(`  ${yamlKey(name)}: "${toHex(rgba)}"`);
+	}
+	lines.push("typography:");
+	for (const [role, props] of Object.entries(typographyRoles(model))) {
+		lines.push(`  ${role}:`);
+		for (const [p, raw] of Object.entries(props)) lines.push(`    ${ROLE_PROPS[p]}: ${yamlScalar(substitute(raw, dark))}`);
+	}
+	for (const [section, file] of [["rounded", "radius.css"], ["spacing", "spacing.css"], ["motion", "motion.css"]]) {
+		lines.push(`${section}:`);
+		for (const name of tokensFrom(model, file)) lines.push(`  ${yamlKey(name)}: ${yamlScalar(substitute(dark.get(name), dark))}`);
+	}
+	lines.push("---");
+	return lines.join("\n");
+}
+
+const code = (s) => `\`${s}\``;
+const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+const tokenTable = (m, file) => table(["Token", "Value"], tokensFrom(m, file).map((n) => [code(n), code(display(m.dark, n))]));
+const aliasOf = (map, role) => map.get(role).match(/^var\((--[a-z0-9-]+)\)$/)?.[1] ?? map.get(role);
+
+function roleTable(m) {
+	const cell = (raw) => (raw === undefined ? "not set" : `${code(substitute(raw, m.dark))} (${code(raw.replace(/^var\((--[a-z0-9-]+)\)$/, "$1"))})`);
+	return table(["Role", ...Object.values(ROLE_PROPS)], Object.entries(typographyRoles(m)).map(([role, props]) => [role, ...Object.keys(ROLE_PROPS).map((p) => cell(props[p]))]));
+}
+
+const RENDERERS = {
+	"surface-roles": (m) =>
+		table(["Role", "Dark", "Light"], SURFACE_ROLES.map((role) => [code(role), ...[m.dark, m.light].map((map) => `${code(aliasOf(map, role))} ${code(display(map, role))}`)])),
+	palettes: (m) =>
+		table(["data-palette", "Theme", ...PALETTE_COLUMNS.map(code)], m.contexts.map((c) => [code(c.palette), c.theme, ...PALETTE_COLUMNS.map((n) => code(display(c.map, n)))])),
+	"element-notes": (m) =>
+		m.tokens.notes.length === 0
+			? "No palette styles elements directly."
+			: m.tokens.notes.map((n) => `- **${n.scope}:** ${n.selectors.map(code).join(", ")} sets ${n.decls.map(([p, v]) => code(`${p}: ${v}`)).join(", ")}.`).join("\n"),
+	typography: (m) => [tokenTable(m, "typography.css"), "", roleTable(m)].join("\n"),
+	typeskins: (m) => {
+		const skins = m.tokens.names.typeskins;
+		if (skins.length === 0) return "This project has no type skins.";
+		const rows = skins.map((skin) => {
+			const map = declaredTokens(m.tokens, { theme: null, palette: null, typeskin: skin });
+			return [code(skin), ...TYPESKIN_COLUMNS.map((n) => code(display(map, n)))];
+		});
+		return [table(["data-typeskin", ...TYPESKIN_COLUMNS.map(code)], rows), "", "Skins combine with any palette."].join("\n");
+	},
+	spacing: (m) => tokenTable(m, "spacing.css"),
+	shadows: (m) =>
+		[
+			table(["Token", "Dark", "Light"], tokensFrom(m, "shadows.css").map((n) => [code(n), code(display(m.dark, n)), code(display(m.light, n))])),
+			"",
+			"`--shadow-focus` is a halo beside the outline ring, never the only focus indicator. See Do's and Don'ts.",
+			"",
+			tokenTable(m, "layers.css"),
+		].join("\n"),
+	radius: (m) => tokenTable(m, "radius.css"),
+	motion: (m) => tokenTable(m, "motion.css"),
+};
+
+export function parseSource(text, file) {
+	const header = text.match(/^<!-- design-md\n([\s\S]*?)\n-->\n/);
+	if (!header) throw new Error(`${file}:1: the source must open with a <!-- design-md --> header`);
+	const meta = {};
+	for (const l of header[1].split("\n")) {
+		const i = l.indexOf(":");
+		if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim();
+	}
+	for (const k of ["name", "description"]) if (!meta[k]) throw new Error(`${file}:1: the header needs a ${k} line`);
+	const offset = header[0].split("\n").length - 1;
+	const lines = text.slice(header[0].length).split("\n").map((t, i) => ({ text: t, line: i + 1 + offset }));
+	return { meta, lines, file };
+}
+
+// Token names in backticks: a span that is exactly --name, or var(--name) inside a span.
+export function proseTokens(lines) {
+	const found = [];
+	for (const { text, line } of lines) {
+		for (const span of text.matchAll(/`([^`]+)`/g)) {
+			const names = /^--[a-z0-9-]+$/.test(span[1]) ? [span[1]] : [...span[1].matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]);
+			for (const name of names) if (!CLI_FLAGS.has(name) && !PLACEHOLDERS.has(name)) found.push({ name, line });
+		}
+	}
+	return found;
+}
+
+function knownTokens(model) {
+	const names = new Set(model.tokens.order.keys());
+	for (const f of readdirSync(model.o.primitives).filter((n) => n.endsWith(".css"))) {
+		for (const m of stripComments(readText(join(model.o.primitives, f))).matchAll(/(--[a-z0-9-]+)\s*:/g)) names.add(m[1]);
+	}
+	return names;
+}
+
+// An included doc loses its H1, and its headings step down one level.
+export function includeDoc(file) {
+	return readText(file).replace(/^# .*\n+/, "").replace(/^(#{2,5}) /gm, "#$1 ").trimEnd();
+}
+
+function renderBody(model, source) {
+	const known = knownTokens(model);
+	const problems = proseTokens(source.lines).filter((t) => !known.has(t.name)).map((t) => `${source.file}:${t.line}: ${t.name} is not a token in the token files or primitives`);
+	const seen = new Set();
+	const out = [];
+	for (const { text, line } of source.lines) {
+		if (!text.startsWith("<!--")) {
+			out.push(text);
+			continue;
+		}
+		const m = text.trim().match(MARKER);
+		if (!m) throw new Error(`${source.file}:${line}: unknown marker ${text.trim()}`);
+		const id = `${m[1]}:${m[2]}`;
+		if (seen.has(id)) throw new Error(`${source.file}:${line}: marker ${id} is used twice`);
+		seen.add(id);
+		if (m[1] === "include") {
+			const file = join(dirname(model.o.source), m[2]);
+			const lines = readText(file).split("\n").map((t, i) => ({ text: t, line: i + 1 }));
+			for (const t of proseTokens(lines)) if (!known.has(t.name)) problems.push(`${rel(file)}:${t.line}: ${t.name} is not a token in the token files or primitives`);
+			out.push(includeDoc(file));
+		} else if (RENDERERS[m[2]]) out.push(RENDERERS[m[2]](model));
+		else throw new Error(`${source.file}:${line}: unknown marker ${id}`);
+	}
+	if (problems.length) throw new Error(problems.join("\n"));
+	const missing = Object.keys(RENDERERS).filter((k) => !seen.has(`tokens:${k}`));
+	if (missing.length) throw new Error(`${source.file}: markers never used: ${missing.join(", ")}`);
+	return out.join("\n");
+}
+
+export function generate(opts = {}) {
+	const model = buildModel(opts);
+	const source = parseSource(readText(model.o.source), rel(model.o.source));
+	const body = renderBody(model, source).replace(/^\n*/, "\n");
+	return `${frontMatter(model, source.meta)}\n${body}`.replace(/\n*$/, "\n");
+}
+
+// ── CLI ────────────────────────────────────────────────────────────────────
+
+function main(argv) {
+	const opts = {};
+	let check = false;
+	let text;
+	try {
+		for (let i = 0; i < argv.length; i++) {
+			const a = argv[i];
+			if (a === "--check") check = true;
+			else if (CLI_FLAGS.has(a) && argv[i + 1]) opts[a.slice(2)] = resolve(argv[++i]);
+			else throw new Error(`unknown argument ${a}`);
+		}
+		text = generate(opts);
+	} catch (e) {
+		console.error(`design-md: ${e.message}`);
+		process.exit(2);
+	}
+	const out = opts.out ?? DEFAULTS.out;
+	if (check) {
+		let current = "";
+		try {
+			current = readText(out);
+		} catch {}
+		if (current !== text) {
+			console.error(`design-md: ${rel(out)} is stale. Run npm run design-md.`);
+			process.exit(1);
+		}
+		console.log(`design-md: ${rel(out)} is current`);
+		return;
+	}
+	writeFileSync(out, text);
+	console.log(`design-md: wrote ${rel(out)}`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
