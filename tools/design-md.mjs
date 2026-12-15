@@ -262,3 +262,104 @@ export function declaredIn(tokens, selector, file) {
 	const rule = tokens.rules.find((r) => basename(r.file) === file && r.selectors.includes(selector));
 	return rule ? Object.fromEntries(rule.decls) : {};
 }
+
+// Replace every var(--x[, fallback]) with the token's value, recursively.
+export function substitute(value, map, seen = new Set()) {
+	let out = "";
+	let i = 0;
+	for (;;) {
+		const at = value.indexOf("var(", i);
+		if (at === -1) return out + value.slice(i);
+		out += value.slice(i, at);
+		let depth = 0;
+		let end = at + 3;
+		for (; end < value.length; end++) {
+			if (value[end] === "(") depth++;
+			else if (value[end] === ")" && --depth === 0) break;
+		}
+		const [name, fallback] = splitFirstComma(value.slice(at + 4, end));
+		if (seen.has(name)) throw new Error(`var() cycle through ${name}`);
+		if (map.has(name)) out += substitute(map.get(name), map, new Set([...seen, name]));
+		else if (fallback !== undefined) out += substitute(fallback, map, seen);
+		else throw new Error(`${name} is not defined in this context`);
+		i = end + 1;
+	}
+}
+
+const NAMED = { black: [0, 0, 0, 1], white: [255, 255, 255, 1], transparent: [0, 0, 0, 0] };
+
+// A computed CSS color → [r, g, b, a] with channels 0–255 and alpha 0–1, or null.
+export function parseColor(text) {
+	const v = text.trim().toLowerCase();
+	if (v in NAMED) return [...NAMED[v]];
+	const hex = v.match(/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
+	if (hex) {
+		let h = hex[1];
+		if (h.length <= 4) h = [...h].map((ch) => ch + ch).join("");
+		const [r, g, b, a] = [0, 2, 4, 6].map((k) => Number.parseInt(h.slice(k, k + 2) || "ff", 16));
+		return [r, g, b, a / 255];
+	}
+	const fn = v.match(/^rgba?\((.*)\)$/);
+	if (fn) {
+		const [channels, slashAlpha] = fn[1].split("/").map((s) => s.trim());
+		const parts = channels.split(/[\s,]+/).filter(Boolean);
+		if (parts.length < 3) return null;
+		const alphaText = slashAlpha ?? parts[3];
+		const alpha = alphaText === undefined ? 1 : alphaText.endsWith("%") ? Number.parseFloat(alphaText) / 100 : Number.parseFloat(alphaText);
+		return [...parts.slice(0, 3).map(Number), alpha];
+	}
+	const mix = v.match(/^color-mix\(in srgb,\s*(.*)\)$/);
+	if (mix) {
+		const side = (s) => {
+			const m = s.match(/^(.*?)\s+(\d+(?:\.\d+)?)%$/);
+			return m ? [parseColor(m[1]), Number(m[2]) / 100] : [parseColor(s), null];
+		};
+		const [first, second] = splitFirstComma(mix[1]);
+		const [ca, pa] = side(first);
+		const [cb, pb] = side(second ?? "");
+		if (!ca || !cb) return null;
+		const p = pa ?? (pb === null ? 0.5 : 1 - pb);
+		return [0, 1, 2].map((k) => Math.round(ca[k] * p + cb[k] * (1 - p))).concat(ca[3] * p + cb[3] * (1 - p));
+	}
+	return null;
+}
+
+export const colorOf = (value, map = new Map()) => parseColor(substitute(value, map));
+
+export function tokenColor(map, name) {
+	if (!map.has(name)) throw new Error(`${name} is not defined in this context`);
+	const rgba = colorOf(map.get(name), map);
+	if (!rgba) throw new Error(`${name} is not a color: ${map.get(name)}`);
+	return rgba;
+}
+
+export function toHex([r, g, b, a = 1]) {
+	const hh = (n) => Math.round(n).toString(16).padStart(2, "0");
+	return `#${hh(r)}${hh(g)}${hh(b)}${a < 1 ? hh(a * 255) : ""}`;
+}
+
+export function luminance([r, g, b]) {
+	const lin = (ch) => {
+		const c = ch / 255;
+		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	};
+	return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+export function contrast(a, b) {
+	if ((a[3] ?? 1) < 1 || (b[3] ?? 1) < 1) throw new Error("contrast needs opaque colors");
+	const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+	return (hi + 0.05) / (lo + 0.05);
+}
+
+// The 2 × palettes contexts the tables and contrast tests use, palette-major, default first.
+export function paletteContexts(tokens) {
+	const out = [];
+	for (const palette of tokens.names.palettes) {
+		for (const theme of [null, "light"]) {
+			const ctx = { theme, palette: palette === "default" ? null : palette, typeskin: null };
+			out.push({ label: `${palette} ${theme ?? "dark"}`, palette, theme: theme ?? "dark", ctx, map: declaredTokens(tokens, ctx) });
+		}
+	}
+	return out;
+}

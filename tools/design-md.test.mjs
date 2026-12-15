@@ -9,10 +9,16 @@ import { dirname, join } from "node:path";
 import { JSDOM } from "jsdom";
 import {
 	aliasMismatches,
+	colorOf,
 	contextElement,
+	contrast,
 	declaredTokens,
 	loadTokens,
+	parseColor,
 	specificity,
+	substitute,
+	toHex,
+	tokenColor,
 } from "./design-md.mjs";
 
 // Writes files into a fresh temp dir and returns the path of its index.css.
@@ -116,4 +122,52 @@ test("palette and type-skin names come from the CSS, default first", () => {
 	const t = tokensOf(':root { --a: #000000; }\n[data-palette="q"] { --a: #111111; }\n[data-palette="default"] { --a: #222222; }\n[data-typeskin="s"] { --f: serif; }\n');
 	assert.deepEqual(t.names, { palettes: ["default", "q"], typeskins: ["s"] });
 	assert.deepEqual([...t.order.keys()], ["--a", "--f"]);
+});
+
+test("substitute follows var() chains and fallbacks, including fallbacks with commas", () => {
+	const map = new Map([
+		["--a", "var(--b)"],
+		["--b", "#123456"],
+		["--rgb", "222 166 72"],
+	]);
+	assert.equal(substitute("var(--a)", map), "#123456");
+	assert.equal(substitute("var(--missing, var(--b))", map), "#123456");
+	assert.equal(substitute('var(--missing, "A", sans-serif)', map), '"A", sans-serif');
+	assert.equal(substitute("rgb(var(--rgb) / 16%)", map), "rgb(222 166 72 / 16%)");
+	assert.throws(() => substitute("var(--missing)", map), /--missing is not defined/);
+	assert.throws(() => substitute("var(--x)", new Map([["--x", "var(--y)"], ["--y", "var(--x)"]])), /cycle/);
+});
+
+test("parseColor reads hex in every length and case, rgb() with channel alpha, and named black and white", () => {
+	assert.deepEqual(parseColor("#FFAA00"), [255, 170, 0, 1]);
+	assert.deepEqual(parseColor("#fa0"), [255, 170, 0, 1]);
+	assert.equal(toHex(parseColor("#ffaa0080")), "#ffaa0080");
+	assert.deepEqual(parseColor("rgb(222 166 72)"), [222, 166, 72, 1]);
+	assert.deepEqual(parseColor("rgb(222 166 72 / 16%)"), [222, 166, 72, 0.16]);
+	assert.deepEqual(parseColor("rgba(255, 255, 255, 0.06)"), [255, 255, 255, 0.06]);
+	assert.deepEqual(parseColor("black"), [0, 0, 0, 1]);
+	for (const notColor of ["222 166 72", "600", "0.25rem", "999px", '"Sora", sans-serif', "0 1px 2px rgba(0, 0, 0, 0.16)", "cubic-bezier(0.2, 0.8, 0.2, 1)"]) {
+		assert.equal(parseColor(notColor), null, notColor);
+	}
+});
+
+test("color-mix in srgb computes like the browser, with black and a second percentage", () => {
+	assert.deepEqual(parseColor("color-mix(in srgb, rgb(134 90 18) 84%, black)"), [113, 76, 15, 1]);
+	assert.deepEqual(parseColor("color-mix(in srgb, #000000 25%, #ffffff 75%)"), [191, 191, 191, 1]);
+	const map = new Map([["--accent-strong", "rgb(var(--s))"], ["--s", "134 90 18"]]);
+	assert.equal(toHex(colorOf("color-mix(in srgb, var(--accent-strong) 84%, black)", map)), "#714c0f");
+});
+
+test("toHex is lowercase and adds alpha only below 1", () => {
+	assert.equal(toHex([222, 166, 72, 1]), "#dea648");
+	assert.equal(toHex([222, 166, 72, 0.16]), "#dea64829");
+	assert.equal(toHex(colorOf("rgba(255, 255, 255, 0.06)")), "#ffffff0f");
+});
+
+test("tokenColor and contrast refuse what they cannot answer", () => {
+	const map = new Map([["--size", "1rem"], ["--wash", "rgb(0 0 0 / 50%)"], ["--ink", "#000000"]]);
+	assert.throws(() => tokenColor(map, "--nope"), /--nope is not defined/);
+	assert.throws(() => tokenColor(map, "--size"), /--size is not a color/);
+	assert.throws(() => contrast(tokenColor(map, "--wash"), tokenColor(map, "--ink")), /opaque/);
+	assert.equal(contrast([255, 255, 255], [0, 0, 0]).toFixed(1), "21.0");
 });
