@@ -12,7 +12,7 @@ One source-of-truth home for reusable libraries and copy-to-start scaffolds. Lib
 |---|---|
 | [`libraries/`](./libraries) | The source of truth. Versioned, reused as-is: `design-system/`, `storyboard/`, `i18n/` and `layout-audit/` |
 | [`scaffolds/`](./scaffolds) | Starters you copy once to begin a project, then own |
-| [`tools/`](./tools) | `extract.mjs`, `translate.mjs` plus the test suite CI runs (extract, translate, structure, scaffold drift, links). The repo-hygiene checker moved to [Ward](https://github.com/malinfossum/ward/blob/main/docs/repo-hygiene.md) |
+| [`tools/`](./tools) | `extract.mjs`, `translate.mjs`, `design-md.mjs` (`npm run design-md`) plus the test suite CI runs (extract, translate, structure, scaffold drift, links). The repo-hygiene checker moved to [Ward](https://github.com/malinfossum/ward/blob/main/docs/repo-hygiene.md) |
 | [`guide/`](./guide) | Setup guide. The dashboard's scaffold cards link into it |
 | [`docs/`](./docs) | Specs, plans, and workbench notes |
 | [`reference/`](./reference) | Read-only reference material |

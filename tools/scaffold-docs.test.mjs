@@ -146,7 +146,6 @@ test("csharp-console's init.sh finishes the setup when something named docs is i
   }
 });
 
-
 test("both web scaffolds ship the same DESIGN.md, and it points at the design system's", () => {
   const [a, b] = ["web-vite", "web-react-ts"].map((s) => read(s, ["DESIGN.md"]));
   assert.equal(a, b, "scaffolds/web-vite/DESIGN.md and scaffolds/web-react-ts/DESIGN.md differ");
