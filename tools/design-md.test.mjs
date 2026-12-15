@@ -3,7 +3,7 @@
 // Spec: docs/specs/2026-12-11-design-md.md.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -317,4 +317,58 @@ test("the CLI writes, --check passes when current and exits 1 after a one-charac
 	const stale = run("--check");
 	assert.equal(stale.status, 1);
 	assert.match(stale.stderr, /stale\. Run npm run design-md/);
+});
+
+// Tokens that DESIGN.md leaves out on purpose: channel inputs and Wend's gradient stops.
+const NOT_SHOWN = [/-rgb$/, /^--wend-/];
+
+test("DESIGN.md is current", () => {
+	assert.ok(readText(DEFAULTS.out) === generate(), "libraries/design-system/DESIGN.md is stale: run npm run design-md");
+});
+
+test("DESIGN.md has the format's shape", () => {
+	const lines = readText(DEFAULTS.out).split("\n");
+	assert.equal(lines[0], "---");
+	const end = lines.indexOf("---", 1);
+	assert.deepEqual(lines.slice(1, end).filter((l) => /^[a-z]+:/.test(l)).map((l) => l.split(":")[0]), ["version", "name", "description", "colors", "typography", "rounded", "spacing", "motion"]);
+	for (const l of lines.slice(lines.indexOf("colors:") + 1, lines.indexOf("typography:"))) {
+		assert.match(l, /^ {2}[a-z0-9-]+: "#[0-9a-f]{6}([0-9a-f]{2})?"$/);
+	}
+	assert.deepEqual(lines.slice(end).filter((l) => l.startsWith("## ")).map((l) => l.slice(3)), SECTIONS);
+});
+
+test("the source states the three rules DESIGN.md exists to carry", () => {
+	const source = readText(DEFAULTS.source);
+	for (const phrase of ["`--accent` is for UI parts", "`--text-faint` never sits on raised surfaces", "never write `outline: none`"]) {
+		assert.ok(source.includes(phrase), `design-md.source.md must say: ${phrase}`);
+	}
+});
+
+test("every token is shown in DESIGN.md or hidden on purpose", () => {
+	const text = readText(DEFAULTS.out);
+	const shown = new Set([...text.matchAll(/--[a-z0-9-]+/g)].map((m) => m[0]));
+	for (const m of text.split(/^---$/m)[1].matchAll(/^ {2}([a-z0-9-]+):/gm)) shown.add(`--${m[1]}`);
+	const missing = [...TOKENS.order.keys()].filter((n) => !shown.has(n) && !NOT_SHOWN.some((re) => re.test(n)));
+	assert.deepEqual(missing, [], "show these in DESIGN.md or add them to NOT_SHOWN");
+});
+
+test("CRLF sources give byte-identical output", () => {
+	const dir = mkdtempSync(join(tmpdir(), "design-md-crlf-"));
+	for (const sub of ["tokens", "base", "primitives", "docs"]) cpSync(join(DS, sub), join(dir, sub), { recursive: true });
+	cpSync(DEFAULTS.source, join(dir, "design-md.source.md"));
+	const crlf = (d) => {
+		for (const e of readdirSync(d, { withFileTypes: true })) {
+			const p = join(d, e.name);
+			if (e.isDirectory()) crlf(p);
+			else if (/\.(css|md)$/.test(e.name)) writeFileSync(p, readFileSync(p, "utf8").replaceAll("\r\n", "\n").replaceAll("\n", "\r\n"));
+		}
+	};
+	crlf(dir);
+	const opts = { entry: join(dir, "tokens", "index.css"), base: join(dir, "base", "base.css"), primitives: join(dir, "primitives"), source: join(dir, "design-md.source.md") };
+	assert.equal(generate(opts), generate());
+});
+
+test("the shipped .label matches DESIGN.md's label role", () => {
+	const label = readText(join(DS, "components", "input.css")).match(/\.label \{([^}]*)\}/)[1];
+	for (const decl of ["font-size: var(--text-sm)", "font-weight: var(--weight-label)"]) assert.ok(label.includes(decl), `.label must set ${decl}`);
 });

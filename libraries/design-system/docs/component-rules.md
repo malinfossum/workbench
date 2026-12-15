@@ -7,7 +7,7 @@ Every component has the same five-line block, so a review can check it line by l
 - **States:** every state that needs a look, and a contrast check, before it ships.
 - **Ratio:** the contrast it needs. Text 4.5:1 (1.4.3), large text and UI parts such as borders, rings and icons 3:1 (1.4.11). A disabled control is exempt, but it still reads as disabled.
 
-Token hygiene (no raw colors, logical properties, `:focus-visible` rings) is checked by `node tools/check-tokens.mjs`.
+Token hygiene (no raw colors, logical properties, `:focus-visible` rings) is checked in workbench by `node tools/check-tokens.mjs`.
 
 ## Buttons
 - **Do:** primary for the one main action on a view; secondary for an alternative; ghost for low-priority actions; danger for destructive ones. A label starts with a verb.
