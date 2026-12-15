@@ -1,5 +1,5 @@
 {
   "versionFile": "VERSION",
-  "include": ["tokens", "base", "primitives", "components", "compositions", "utilities", "theme", "assets"],
+  "include": ["tokens", "DESIGN.md", "base", "primitives", "components", "compositions", "utilities", "theme", "assets"],
   "exclude": ["gallery", "sandbox", "docs"]
 }
