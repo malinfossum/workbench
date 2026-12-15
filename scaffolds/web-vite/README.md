@@ -58,6 +58,7 @@ Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with
 - `src/locales/`: UI strings, one JSON bundle per language; `tests/locales.test.js` fails when bundles drift, a value hard-codes a price, or a picker key is missing
 - `src/styles/main.css`: project-specific overrides
 - `tests/`: model and controller tests (DOM-free), view tests (jsdom), `tests/a11y/` component a11y tests (jsdom + axe-core), `tests/e2e/` browser tests (Puppeteer), node's built-in runner
+- `DESIGN.md`: this project's design notes. Read `design-system/DESIGN.md` first.
 - `design-system/`: read-only foundation, do not edit. `tokens/tailwind.css` rides along from extract and is never imported here; it only does something under Tailwind, which this scaffold does not use
 - `.claude/skills/modern-web-guidance/` and `skills-lock.json`: vendored skill, do not edit; the update command replaces both
 - `.claude/settings.json`: project settings for Claude Code; switches telemetry off for the skill

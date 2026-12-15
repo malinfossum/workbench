@@ -68,6 +68,7 @@ Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with
 - `components.json`: the shadcn CLI config (style `base-nova`, `@/` aliases); committed, so a project never runs `init` again, only `add`
 - `tests/`: service tests (DOM-free, run in Node), `tests/guards.test.ts` (patterns that must never appear in the source) and `tests/components/` component tests (run in Chromium)
 - `e2e/`: full-page axe scan of the built app, the preference model and the keyboard walk against the built page, and `shadcn.spec.ts` for the examples (both themes, Norwegian, 320 px, focus trap, scroll lock)
+- `DESIGN.md`: this project's design notes. Read `design-system/DESIGN.md` first.
 - `design-system/`: read-only foundation, do not edit
 - `.claude/skills/modern-web-guidance/` and `skills-lock.json`: vendored skill, do not edit; the update command replaces both
 - `.claude/settings.json`: project settings for Claude Code; switches telemetry off for the skill

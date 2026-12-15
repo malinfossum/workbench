@@ -25,6 +25,10 @@ Then open <http://localhost:8099/gallery/>, or `/sandbox/` for the scratch page.
 - Accessible defaults from the start (focus rings, reduced-motion, forced-colors, skip link)
 - Reusable structure for both small and growing projects
 
+## DESIGN.md
+
+`DESIGN.md` describes this design system for agents: every token value, the roles and the rules, in Google's DESIGN.md format. Workbench's `tools/design-md.mjs` writes it from the token CSS and `design-md.source.md`. Edit the source, run `npm run design-md`, and never edit DESIGN.md by hand. Extract copies it into every consumer.
+
 ## Structure
 
 - `tokens/`: colors, spacing, typography, radius, shadows, motion, layers (the values), plus `palettes/` (opt-in brand palettes) and `tailwind.css` (the Tailwind bridge, not part of `index.css`)

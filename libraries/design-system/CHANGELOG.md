@@ -3,6 +3,29 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
+## 3.14.0 (2026-12-15)
+
+`DESIGN.md` describes the design system for agents in one file. Its YAML front matter holds the default identity's colors, type roles, radius, spacing and motion. The body holds the surface roles, all 9 palettes in dark and light, the type skins, shadows and the component rules. `tools/design-md.mjs` in workbench generates it from the token CSS and `design-md.source.md`, and a test fails when the committed file is stale. Extract now copies it into consumers as `design-system/DESIGN.md`, and the web scaffolds ship a short project `DESIGN.md` that points at it.
+
+`docs/system-spec.md` is gone. Its prose moved into DESIGN.md and was corrected on the way: cards sit on `--surface-2` in light mode, not `--surface-3`, links use `--accent-strong`, never `--accent`, and the warm amber-gold default identity is described.
+
+`.label` now carries `--weight-label`.
+
+`<small>` and `.text-faint` inside `.toast` and a hovered `.card-hover` or `.panel-hover` now use `--text-muted`. Both sit on `--elevated-bg`, where `--text-faint` measured 4.06:1 in ignite, 4.39:1 in wend and 4.44:1 in daily dark.
+
+Retuned tokens, dark theme only. `--control-border` fell under 3:1 on cards or `--elevated-bg` in seven contexts, and daily's `--accent-strong` fell under 4.5:1 on `--elevated-bg`. Each value moved by the smallest step that clears the ratio:
+
+- **default dark:** `--control-border` `#6e5f48` to `#72634b`.
+- **daily dark:** `--control-border` `#6e6354` to `#7a6e5d`. `_oled.css` is one shared block, so daily takes ignite's larger step.
+- **daily dark:** `--accent-strong-rgb` `210 100 50` (`#d26432`) to `214 102 51` (`#d66633`).
+- **ignite dark:** `--control-border` `#6e6354` to `#7a6e5d`.
+- **`:root` dark:** `--control-border` `#516377` to `#56697e`. Gold and classic inherit it.
+- **wend dark:** `--control-border` `#536a8e` to `#5c759d`.
+- **kenaz dark:** `--control-border` `#516377` to `#56697e`.
+- **hugin dark:** `--control-border` `#5a656e` to `#616d76`.
+
+Tidsro and every light theme were already green and are unchanged.
+
 ## 3.13.0 (2026-12-01)
 
 `components/tooltip.css` uses CSS anchor positioning where the browser supports it (Chrome 131, Firefox 147, Safari 26.2), behind `@supports`. The gate also requires `position-visibility`, so Safari 26.0 and 26.1 keep the fallback. The tip is `position: fixed` and anchored to its own host (`anchor-scope`), so the browser flips it to the side with room and shifts it inward at a screen edge. It also escapes any `overflow: hidden` ancestor, and it hides when its host scrolls out of view (`position-visibility: anchors-visible`). The fallback rules are unchanged, so older browsers place tips as before. No markup change: keep `tip-above`, `tip-start` and `tip-end`. With anchor positioning `tip-above` only sets the preferred side, and the edge classes no longer pull the bubble off center when it fits. The hover gap is now padding on both block sides, so the bubble stays reachable after a flip (WCAG 1.4.13).
