@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, cpSync } from "node:fs";
-import { join, resolve, relative, isAbsolute } from "node:path";
+import { dirname, join, resolve, relative, isAbsolute } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -170,7 +170,14 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   if (recorded === canonical && !force) {
     const conflicts = findDrift(libraryDir, targetLibDir, manifest, anchor);
     if (conflicts.length) return { status: "halted-modified", canonical, conflicts };
-    return { status: "noop", canonical };
+    // A deleted file has no local edit to lose, so put it back without --force.
+    const missing = planCopy(libraryDir, manifest).filter((rel) => !existsSync(join(targetLibDir, rel)));
+    if (!missing.length) return { status: "noop", canonical };
+    for (const rel of missing) {
+      mkdirSync(dirname(join(targetLibDir, rel)), { recursive: true });
+      cpSync(join(libraryDir, rel), join(targetLibDir, rel));
+    }
+    return { status: "restored", canonical, files: missing };
   }
 
   if (recorded === null && readdirSync(targetLibDir).length && !force) {
@@ -199,12 +206,13 @@ function main(argv) {
     console.error(`extract: ${e.message}`);
     process.exit(1);
   }
-  const okStatuses = new Set(["current", "copied-fresh", "noop", "synced"]);
+  const okStatuses = new Set(["current", "copied-fresh", "noop", "restored", "synced"]);
   console.log(`extract: ${library} → ${target}  [${r.status}${r.canonical ? " v" + r.canonical : ""}]`);
   if (r.conflicts?.length) {
     const hint = r.status === "drifted" ? "content drift within the same version (re-run extract to sync)" : "locally-modified files (pass --force to overwrite)";
     console.error(`${hint}:\n  ` + r.conflicts.join("\n  "));
   }
+  if (r.status === "restored") console.log("put back files missing from the copy:\n  " + r.files.join("\n  "));
   process.exit(okStatuses.has(r.status) ? 0 : 1);
 }
 

@@ -139,6 +139,27 @@ test("halts on a locally-modified up-to-date copy, --force overrides", () => {
   rmSync(root, { recursive: true, force: true }); rmSync(target, { recursive: true, force: true });
 });
 
+test("a same-version run restores a deleted file and still halts on a local edit", () => {
+  const { root, target } = fixtureWorkbench();
+  writeFileSync(join(root, "libraries", "design-system", "tokens", "colors.css"), ".c{}");
+  extract({ libraryName: "design-system", workbenchRoot: root, targetDir: target });
+  const deleted = join(target, "design-system", "tokens", "colors.css");
+  rmSync(deleted);
+
+  const r = extract({ libraryName: "design-system", workbenchRoot: root, targetDir: target });
+  assert.equal(r.status, "restored");
+  assert.deepEqual(r.files, [join("tokens", "colors.css")]);
+  assert.equal(readFileSync(deleted, "utf8"), ".c{}");
+
+  // A local edit next to a missing file halts the whole run: nothing is written.
+  rmSync(deleted);
+  writeFileSync(join(target, "design-system", "tokens", "index.css"), "/* workbench-lib: design-system v1.3.0 — x */\n.HAND_EDIT{}");
+  const halted = extract({ libraryName: "design-system", workbenchRoot: root, targetDir: target });
+  assert.equal(halted.status, "halted-modified");
+  assert.ok(!exists(deleted), "a halted run must not restore anything");
+  rmSync(root, { recursive: true, force: true }); rmSync(target, { recursive: true, force: true });
+});
+
 test("unknown library is a hard error", () => {
   const { root, target } = fixtureWorkbench();
   assert.throws(() => extract({ libraryName: "nope", workbenchRoot: root, targetDir: target }), /Unknown library/);
