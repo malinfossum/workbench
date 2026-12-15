@@ -12,7 +12,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <!-- Explicit pin, kept at or above the floor Microsoft.AspNetCore.OpenApi sets (2.13.0 for 10.0.15). -->
+    <!-- Explicit pin, kept at or above the floor Microsoft.AspNetCore.OpenApi sets (2.13.0 for 10.0.16). -->
     <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
   </ItemGroup>
 
