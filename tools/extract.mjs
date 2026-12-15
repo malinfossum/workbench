@@ -212,6 +212,7 @@ function main(argv) {
     const hint = r.status === "drifted" ? "content drift within the same version (re-run extract to sync)" : "locally-modified files (pass --force to overwrite)";
     console.error(`${hint}:\n  ` + r.conflicts.join("\n  "));
   }
+  if (r.status === "restored") console.log("put back files missing from the copy:\n  " + r.files.join("\n  "));
   process.exit(okStatuses.has(r.status) ? 0 : 1);
 }
 
