@@ -30,9 +30,9 @@
 	--border-strong: #3a4247;
 	--border-soft: #1b1f21;
 
-	/* Control boundary (SC 1.4.11, see colors.css) — 3.34:1 on the page,
-	   3.17:1 on the --surface-2 field. */
-	--control-border: #5a656e;
+	/* Control boundary (SC 1.4.11, see colors.css) — 3.76:1 on the page,
+	   3.57:1 on the --surface-2 field, 3.02:1 on --elevated-bg. */
+	--control-border: #616d76;
 
 	/* Ember accent — brand-pinned, unchanged from v2. */
 	--accent-rgb: 214 106 48;

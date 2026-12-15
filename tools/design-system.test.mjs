@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { colorOf, contrast, declaredIn, loadTokens, paletteContexts, tokenColor } from "./design-md.mjs";
+
+const TOKENS = loadTokens();
 
 const DS = join(dirname(fileURLToPath(import.meta.url)), "..", "libraries", "design-system");
 // Normalize CRLF so content assertions hold on Windows checkouts (core.autocrlf).
@@ -39,7 +42,7 @@ test("base identity (:root) is Sora display + Figtree body, Inter is gone", () =
 test("default identity is the house amber-gold: no-palette state renders the warm-black ground with the midpoint amber accent", () => {
 	const colors = read("tokens/colors.css");
 	assert.match(colors, /\[data-palette="default"\],\nhtml:not\(\[data-palette\]\) \{/, "the default block must exist in colors.css");
-	const block = blockVars(colors, /\[data-palette="default"\],\nhtml:not\(\[data-palette\]\) \{/);
+	const block = declaredIn(TOKENS, "html:not([data-palette])", "colors.css");
 	assert.equal(block["--accent-rgb"], "222 166 72", "default accent must be the Kenaz/Gold midpoint");
 	assert.equal(block["--surface-2"], "#0b0a09", "default surfaces must be Kenaz's");
 	assert.equal(block["--on-accent"], "#241704", "default on-accent must be Kenaz's dark ink");
@@ -132,96 +135,11 @@ test("single-line fields carry no block padding, so they share the 44px of .btn"
 	assert.match(css, /\.textarea \{[^}]*padding-block: [\d.]+rem;/s);
 });
 
-function luminance([r, g, b]) {
-	const lin = (c) => {
-		c /= 255;
-		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-	};
-	return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-function contrast(a, b) {
-	const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-	return (hi + 0.05) / (lo + 0.05);
-}
-function blockVars(css, selectorRe) {
-	const m = css.match(selectorRe);
-	if (!m) return {};
-	const body = css.slice(m.index).match(/\{([\s\S]*?)\n\}/)[1];
-	const vars = {};
-	for (const [, name, value] of body.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) vars[name] = value.trim();
-	return vars;
-}
-function resolveColor(value, scope) {
-	const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-	if (hex) {
-		let h = hex[1];
-		if (h.length === 3) h = [...h].map((c) => c + c).join("");
-		return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
-	}
-	const triplet = value.match(/^(\d+)\s+(\d+)\s+(\d+)$/);
-	if (triplet) return triplet.slice(1, 4).map(Number);
-	const rgbvar = value.match(/^rgb\(var\((--[a-z0-9-]+)\)\)$/);
-	if (rgbvar) return resolveColor(scope(rgbvar[1]), scope);
-	const varref = value.match(/^var\((--[a-z0-9-]+)\)$/);
-	if (varref) return resolveColor(scope(varref[1]), scope);
-	const mix = value.match(/^color-mix\(in srgb,\s*(.+?)\s+(\d+)%,\s*(.+)\)$/);
-	if (mix) {
-		const a = resolveColor(mix[1], scope);
-		const b = mix[3] === "black" ? [0, 0, 0] : resolveColor(mix[3], scope);
-		const p = Number(mix[2]) / 100;
-		return a.map((c, i) => Math.round(c * p + b[i] * (1 - p)));
-	}
-	throw new Error(`cannot resolve color: ${value}`);
-}
-
-// Every theme × palette combination a real consumer can render, as token-lookup
-// layers ordered the way the cascade resolves them. tidsro.css shares the base
-// theme's derived tokens, so it rides along like the rest.
-function buildScopes(colors) {
-	const scopes = [
-		{ label: "default dark", layers: [blockVars(colors, /:root \{/)] },
-		{ label: "default light", layers: [blockVars(colors, /:root\[data-theme="light"\]/), blockVars(colors, /:root \{/)] },
-	];
-	for (const file of ["gold.css", "wend.css", "daily.css", "ignite.css", "hugin.css", "classic.css", "kenaz.css", "tidsro.css"]) {
-		const css = read(`tokens/palettes/${file}`);
-		// daily and ignite pull their text/border ramp from the shared OLED foundation,
-		// which lives in _oled.css rather than in their own palette block.
-		const oled = /^(daily|ignite)\.css$/.test(file)
-			? blockVars(read("tokens/palettes/_oled.css"), /^\[data-palette="daily"\],\n\[data-palette="ignite"\] \{/m)
-			: {};
-		const dark = blockVars(css, /^\[data-palette="[a-z]+"\] \{/m);
-		scopes.push({ label: `palette ${file} (dark)`, layers: [dark, oled, blockVars(colors, /:root \{/)] });
-		const light = blockVars(css, /\[data-theme="light"\]\[data-palette="[a-z]+"\]/);
-		if (Object.keys(light).length > 0) {
-			scopes.push({
-				label: `palette ${file} (light)`,
-				layers: [light, blockVars(colors, /:root\[data-theme="light"\]/), dark, oled, blockVars(colors, /:root \{/)],
-			});
-		}
-	}
-	// The shipped "no palette chosen" identity (the house amber-gold) lives in its own
-	// [data-palette="default"] block in colors.css, not in a palettes/*.css file — without
-	// this it would be the one identity real users render that this loop never checks.
-	const defaultDark = blockVars(colors, /\[data-palette="default"\],\nhtml:not\(\[data-palette\]\) \{/);
-	scopes.push({ label: "default identity (dark)", layers: [defaultDark, blockVars(colors, /:root \{/)] });
-	const defaultLight = blockVars(colors, /\[data-theme="light"\]\[data-palette="default"\],\nhtml\[data-theme="light"\]:not\(\[data-palette\]\) \{/);
-	scopes.push({
-		label: "default identity (light)",
-		layers: [defaultLight, blockVars(colors, /:root\[data-theme="light"\]/), defaultDark, blockVars(colors, /:root \{/)],
-	});
-	return scopes;
-}
-
 test("solid primary button meets 4.5:1 in every theme and palette", () => {
-	const colors = read("tokens/colors.css");
-	for (const { label, layers } of buildScopes(colors)) {
-		const scope = (name) => {
-			for (const layer of layers) if (name in layer) return layer[name];
-			throw new Error(`${label}: token ${name} not found`);
-		};
-		const ink = resolveColor(scope("--on-accent"), scope);
+	for (const { label, map } of paletteContexts(TOKENS)) {
+		const ink = tokenColor(map, "--on-accent");
 		for (const fill of ["--accent-solid", "--accent-solid-strong"]) {
-			const c = contrast(resolveColor(scope(fill), scope), ink);
+			const c = contrast(tokenColor(map, fill), ink);
 			assert.ok(c >= 4.5, `${label}: ${fill} vs --on-accent is ${c.toFixed(2)}:1 (needs >=4.5)`);
 		}
 	}
@@ -230,19 +148,12 @@ test("solid primary button meets 4.5:1 in every theme and palette", () => {
 test("default-theme solid button keeps real AA headroom, not a 0.09 margin", () => {
 	// The 4.5 floor above catches outright failure; the default identity additionally
 	// holds >=5.0 so a small accent nudge can't land it on the AA line unnoticed (#10).
-	const colors = read("tokens/colors.css");
-	for (const layers of [
-		[blockVars(colors, /:root \{/)],
-		[blockVars(colors, /:root\[data-theme="light"\]/), blockVars(colors, /:root \{/)],
-	]) {
-		const scope = (name) => {
-			for (const layer of layers) if (name in layer) return layer[name];
-			throw new Error(`token ${name} not found`);
-		};
-		const ink = resolveColor(scope("--on-accent"), scope);
+	// classic carries the plain :root values this test guarded before 3.0.0.
+	for (const { label, map } of paletteContexts(TOKENS).filter((c) => c.palette === "default" || c.palette === "classic")) {
+		const ink = tokenColor(map, "--on-accent");
 		for (const fill of ["--accent-solid", "--accent-solid-strong"]) {
-			const c = contrast(resolveColor(scope(fill), scope), ink);
-			assert.ok(c >= 5.0, `default theme: ${fill} vs --on-accent is ${c.toFixed(2)}:1 (needs >=5.0 headroom)`);
+			const c = contrast(tokenColor(map, fill), ink);
+			assert.ok(c >= 5.0, `${label}: ${fill} vs --on-accent is ${c.toFixed(2)}:1 (needs >=5.0 headroom)`);
 		}
 	}
 });
@@ -271,22 +182,18 @@ test("control boundaries carry --control-border and clear SC 1.4.11's 3:1 in eve
 
 	// The floor itself: 3:1 against both the page ground and the field fill (--surface-2),
 	// per scope — the issue's measured table, turned into an assertion.
-	const colors = read("tokens/colors.css");
-	for (const { label, layers } of buildScopes(colors)) {
-		const scope = (name) => {
-			for (const layer of layers) if (name in layer) return layer[name];
-			throw new Error(`${label}: token ${name} not found`);
-		};
+	for (const { label, map } of paletteContexts(TOKENS)) {
 		const grounds = [
-			["page", resolveColor(scope("--page-bg"), scope)],
-			["field", resolveColor(scope("--surface-2"), scope)],
+			["page", tokenColor(map, "--page-bg")],
+			["field", tokenColor(map, "--surface-2")],
 		];
 		for (const [what, value] of [
-			["--control-border", scope("--control-border")],
+			["--control-border", map.get("--control-border")],
 			[".btn-secondary border", secondaryBorder],
 			[".btn-danger border", dangerBorder],
 		]) {
-			const rgb = resolveColor(value, scope);
+			const rgb = colorOf(value, map);
+			assert.ok(rgb, `${label}: ${what} (${value}) is not a color`);
 			for (const [ground, groundRgb] of grounds) {
 				const c = contrast(rgb, groundRgb);
 				assert.ok(c >= 3, `${label}: ${what} vs ${ground} is ${c.toFixed(2)}:1 (needs >=3, SC 1.4.11)`);
@@ -304,14 +211,12 @@ test("control boundaries carry --control-border and clear SC 1.4.11's 3:1 in eve
 });
 
 test("classic.css preserves the pre-3.0.0 default byte-for-byte (values, not whole-file bytes)", () => {
-	const colors = read("tokens/colors.css");
 	const typo = read("tokens/typography.css");
-	const classic = read("tokens/palettes/classic.css");
 
-	const rootDark = blockVars(colors, /:root \{/);
-	const rootLight = blockVars(colors, /:root\[data-theme="light"\]/);
-	const classicDark = blockVars(classic, /\[data-palette="classic"\] \{/);
-	const classicLight = blockVars(classic, /\[data-theme="light"\]\[data-palette="classic"\] \{/);
+	const rootDark = declaredIn(TOKENS, ":root", "colors.css");
+	const rootLight = declaredIn(TOKENS, ':root[data-theme="light"]', "colors.css");
+	const classicDark = declaredIn(TOKENS, '[data-palette="classic"]', "classic.css");
+	const classicLight = declaredIn(TOKENS, '[data-theme="light"][data-palette="classic"]', "classic.css");
 
 	for (const token of [
 		"--surface-1", "--surface-2", "--surface-3", "--surface-4", "--surface-5",
@@ -334,13 +239,12 @@ test("kenaz.css is the Lantern brand identity (cool blue-grey), not the 2.1.0 am
 	// 3.1.0 replaced kenaz's torchlight-amber ramp with the palette its brand pack was
 	// actually designed in. The old amber must not creep back: it is what the default
 	// identity is built from, and having both means kenaz is invisible next to no-palette.
-	const kenaz = blockVars(read("tokens/palettes/kenaz.css"), /\[data-palette="kenaz"\] \{/);
+	const kenaz = declaredIn(TOKENS, '[data-palette="kenaz"]', "kenaz.css");
 	assert.equal(kenaz["--accent-rgb"], "124 154 179", "kenaz accent must be the Lantern blue-grey");
 	assert.equal(kenaz["--surface-2"], "#0a0d10", "kenaz surfaces must be the cool near-black ramp");
 	assert.equal(kenaz["--on-accent"], "#0a0d10", "kenaz solid-button ink must be the cool near-black");
 
-	const colors = read("tokens/colors.css");
-	const dflt = blockVars(colors, /\[data-palette="default"\],\nhtml:not\(\[data-palette\]\) \{/);
+	const dflt = declaredIn(TOKENS, "html:not([data-palette])", "colors.css");
 	assert.notEqual(kenaz["--accent-rgb"], dflt["--accent-rgb"], "kenaz must not render as the default identity");
 
 	// The palette declares its own full ramp rather than deriving from :root — since 3.0.0
@@ -353,8 +257,8 @@ test("kenaz.css is the Lantern brand identity (cool blue-grey), not the 2.1.0 am
 });
 
 test("hugin --border clears the 1.5:1 WCAG 1.4.11 non-text floor against hugin --surface-2", () => {
-	const hugin = blockVars(read("tokens/palettes/hugin.css"), /\[data-palette="hugin"\] \{/);
-	const c = contrast(resolveColor(hugin["--border"], () => {}), resolveColor(hugin["--surface-2"], () => {}));
+	const hugin = declaredIn(TOKENS, '[data-palette="hugin"]', "hugin.css");
+	const c = contrast(colorOf(hugin["--border"]), colorOf(hugin["--surface-2"]));
 	assert.ok(c >= 1.5, `hugin --border (${hugin["--border"]}) vs --surface-2 (${hugin["--surface-2"]}) is ${c.toFixed(2)}:1 (needs >=1.5)`);
 });
 
@@ -363,7 +267,7 @@ test("hugin --text/--border resolve from hugin.css itself, not _oled.css", () =>
 	// there, hugin.css's own values only win on import order, which is fragile to reorder.
 	const oled = read("tokens/palettes/_oled.css");
 	assert.ok(!/\[data-palette="hugin"\]/.test(oled), "_oled.css must not list hugin in its selector");
-	const hugin = blockVars(read("tokens/palettes/hugin.css"), /\[data-palette="hugin"\] \{/);
+	const hugin = declaredIn(TOKENS, '[data-palette="hugin"]', "hugin.css");
 	assert.equal(hugin["--text"], "#fbf7ef", "hugin.css must declare --text itself");
 	assert.equal(hugin["--border"], "#2f3439", "hugin.css must declare --border itself");
 });
@@ -374,9 +278,9 @@ test("hugin ground is cool slate — ember is the only warm element", () => {
 	// grey at its v2 contrast ratio but flips the cast cool: R <= G <= B, so the
 	// ember accent is the sole warm element on screen. Direction, not exact hexes —
 	// a retune stays cool or this fails.
-	const hugin = blockVars(read("tokens/palettes/hugin.css"), /\[data-palette="hugin"\] \{/);
+	const hugin = declaredIn(TOKENS, '[data-palette="hugin"]', "hugin.css");
 	for (const token of ["--surface-1", "--surface-2", "--surface-3", "--surface-4", "--surface-5", "--border", "--border-strong", "--border-soft", "--control-border"]) {
-		const [r, g, b] = resolveColor(hugin[token], () => {});
+		const [r, g, b] = colorOf(hugin[token]);
 		assert.ok(r <= g && g <= b, `hugin ${token} (${hugin[token]}) must be cool-cast (R<=G<=B), got ${r},${g},${b}`);
 	}
 	// The brand ember itself is pinned — the slate exists to serve it.
@@ -392,9 +296,9 @@ test("light ground is crisp near-neutral — never pink", () => {
 	// instead. Direction + a tint budget, not exact hexes: cool-cast (R<=G<=B)
 	// with a blue spread no wider than 8, so the ramp can be retuned but never
 	// drift saturated again.
-	const light = blockVars(read("tokens/colors.css"), /:root\[data-theme="light"\]/);
+	const light = declaredIn(TOKENS, ':root[data-theme="light"]', "colors.css");
 	for (const token of ["--surface-1", "--surface-2", "--surface-3", "--surface-4", "--surface-5"]) {
-		const [r, g, b] = resolveColor(light[token], () => {});
+		const [r, g, b] = colorOf(light[token]);
 		assert.ok(r <= g && g <= b, `light ${token} (${light[token]}) must be cool-cast (R<=G<=B), got ${r},${g},${b}`);
 		assert.ok(b - r <= 8, `light ${token} (${light[token]}) blue spread is ${b - r} (max 8 — tint reads as color on light surfaces)`);
 	}
@@ -407,15 +311,9 @@ test("light accent washes are neutral-first — a warm accent can never read sal
 	// small accent share into the grey ramp instead, so active/hover fills read as
 	// warm-neutral grey. The floor: no light wash may exceed an R-B excess of 10,
 	// for any palette's accent — cool accents pass trivially, which is the point.
-	const colors = read("tokens/colors.css");
-	for (const { label, layers } of buildScopes(colors)) {
-		if (!label.includes("light")) continue;
-		const scope = (name) => {
-			for (const layer of layers) if (name in layer) return layer[name];
-			throw new Error(`${label}: token ${name} not found`);
-		};
+	for (const { label, map } of paletteContexts(TOKENS).filter((c) => c.theme === "light")) {
 		for (const token of ["--accent-soft", "--accent-ghost"]) {
-			const [r, , b] = resolveColor(scope(token), scope);
+			const [r, , b] = tokenColor(map, token);
 			assert.ok(r - b <= 10, `${label}: ${token} has R-B excess ${r - b} (max 10 — reads salmon over a light ground)`);
 		}
 	}
@@ -424,9 +322,9 @@ test("light accent washes are neutral-first — a warm accent can never read sal
 test("light de-emphasized text still clears 4.5:1 on the white field", () => {
 	// Pre-3.4.0 --text-faint (#6f7b87) measured 4.32:1 on #ffffff — under AA for
 	// the smallest text it decorates. Floor, not equality: darkening passes.
-	const light = blockVars(read("tokens/colors.css"), /:root\[data-theme="light"\]/);
+	const light = declaredIn(TOKENS, ':root[data-theme="light"]', "colors.css");
 	for (const token of ["--text-muted", "--text-faint"]) {
-		const c = contrast(resolveColor(light[token], () => {}), [255, 255, 255]);
+		const c = contrast(colorOf(light[token]), [255, 255, 255]);
 		assert.ok(c >= 4.5, `light ${token} (${light[token]}) vs --surface-2 white is ${c.toFixed(2)}:1 (needs >=4.5)`);
 	}
 });
@@ -437,7 +335,7 @@ test("shadows are tuned per theme — the dark blurs never land on a light page"
 	// own lighter, tighter set under the same selector pair colors.css uses.
 	const css = read("tokens/shadows.css");
 	assert.match(css, /:root\[data-theme="light"\],\nbody\.light \{/, "shadows.css must carry a light-theme override block");
-	const light = blockVars(css, /:root\[data-theme="light"\]/);
+	const light = declaredIn(TOKENS, ':root[data-theme="light"]', "shadows.css");
 	for (const token of ["--shadow-xs", "--shadow-sm", "--shadow-md"]) {
 		assert.ok(token in light, `light shadow block must redefine ${token}`);
 	}
@@ -449,7 +347,7 @@ test("hugin folds in the brand typography weights", () => {
 	// browser default 700 for th/strong/b has no Figtree face. Both fixes lived as
 	// local overrides in hugin-web/main.css — folded into the palette here.
 	const css = read("tokens/palettes/hugin.css");
-	const hugin = blockVars(css, /\[data-palette="hugin"\] \{/);
+	const hugin = declaredIn(TOKENS, '[data-palette="hugin"]', "hugin.css");
 	assert.equal(hugin["--weight-display"], "700", "hugin.css must set --weight-display to Space Grotesk's bundled 700");
 	assert.match(
 		css,

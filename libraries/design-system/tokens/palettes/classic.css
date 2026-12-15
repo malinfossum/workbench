@@ -34,6 +34,10 @@
 	--accent-rgb: 124 154 179;
 	--accent-strong-rgb: 144 173 197;
 
+	/* Control boundary (SC 1.4.11, see colors.css) — raised so it clears 3:1 on
+	   --card-bg and --elevated-bg too. The rest of the dark ramp is untouched. */
+	--control-border: #56697e;
+
 	/* Solid-button ink stays the derive-from-accent formula, same as the
 	   pre-3.0.0 :root — the old accent was light enough that dark ink passes
 	   AA on its own, no hardcoded override needed (unlike daily/ignite/hugin's

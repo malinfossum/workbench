@@ -14,6 +14,7 @@ import {
 	contrast,
 	declaredTokens,
 	loadTokens,
+	paletteContexts,
 	parseColor,
 	specificity,
 	substitute,
@@ -170,4 +171,66 @@ test("tokenColor and contrast refuse what they cannot answer", () => {
 	assert.throws(() => tokenColor(map, "--size"), /--size is not a color/);
 	assert.throws(() => contrast(tokenColor(map, "--wash"), tokenColor(map, "--ink")), /opaque/);
 	assert.equal(contrast([255, 255, 255], [0, 0, 0]).toFixed(1), "21.0");
+});
+
+const TOKENS = loadTokens();
+const CONTEXTS = paletteContexts(TOKENS);
+
+test("the CSS gives 9 palettes and 3 type skins, so 18 palette contexts", () => {
+	assert.deepEqual(TOKENS.names.palettes, ["default", "daily", "ignite", "gold", "wend", "kenaz", "tidsro", "hugin", "classic"]);
+	assert.deepEqual(TOKENS.names.typeskins, ["fraunces", "instrument", "nordic"]);
+	assert.equal(CONTEXTS.length, 18);
+});
+
+test('data-palette="default" resolves to the same tokens as no data-palette, in both themes', () => {
+	for (const theme of [null, "light"]) {
+		const absent = declaredTokens(TOKENS, { theme, palette: null, typeskin: null });
+		const named = declaredTokens(TOKENS, { theme, palette: "default", typeskin: null });
+		assert.deepEqual(Object.fromEntries(named), Object.fromEntries(absent), theme ?? "dark");
+	}
+});
+
+test("body.light repeats its target in every token file", () => {
+	assert.deepEqual(aliasMismatches(TOKENS.rules), []);
+});
+
+test("kenaz light keeps the root light surfaces and its own light accent", () => {
+	const { map } = CONTEXTS.find((c) => c.label === "kenaz light");
+	assert.equal(toHex(tokenColor(map, "--page-bg")), "#f7f8f9");
+	assert.equal(toHex(tokenColor(map, "--card-bg")), "#ffffff");
+	assert.equal(toHex(tokenColor(map, "--accent")), "#5f7890");
+});
+
+const PAIRS = [
+	["--text", "--page-bg", 4.5],
+	["--text", "--card-bg", 4.5],
+	["--text-muted", "--page-bg", 4.5],
+	["--text-muted", "--card-bg", 4.5],
+	["--accent-strong", "--page-bg", 4.5],
+	["--accent-strong", "--card-bg", 4.5],
+	["--on-accent", "--accent-solid", 4.5],
+	["--on-accent", "--accent-solid-strong", 4.5],
+	["--accent", "--page-bg", 3],
+	["--control-border", "--page-bg", 3],
+	["--control-border", "--surface-2", 3],
+	// Raised surfaces: a form inside a card or panel, a hover or toast on --elevated-bg.
+	["--accent", "--card-bg", 3],
+	["--control-border", "--card-bg", 3],
+	["--control-border", "--elevated-bg", 3],
+	["--accent-strong", "--elevated-bg", 4.5],
+	// --text-faint is small help text on the page, cards and fields, never on raised surfaces.
+	["--text-faint", "--page-bg", 4.5],
+	["--text-faint", "--card-bg", 4.5],
+	["--text-faint", "--surface-2", 4.5],
+];
+
+test("every palette and theme clears the contrast pairs DESIGN.md promises", () => {
+	const failures = [];
+	for (const { label, map } of CONTEXTS) {
+		for (const [fg, bg, floor] of PAIRS) {
+			const c = contrast(tokenColor(map, fg), tokenColor(map, bg));
+			if (c < floor) failures.push(`${label}: ${fg} on ${bg} is ${c.toFixed(2)}:1 (needs ${floor})`);
+		}
+	}
+	assert.deepEqual(failures, []);
 });

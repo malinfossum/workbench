@@ -214,8 +214,9 @@ html:not([data-palette]) {
 	--border-soft: #1c1813;
 
 	/* Control boundary — warm to match the ground (see the :root note).
-	   3.39:1 on the true-black page, 3.20:1 on the --surface-2 field. */
-	--control-border: #6e5f48;
+	   3.60:1 on the true-black page, 3.39:1 on the --surface-2 field,
+	   3.02:1 on --elevated-bg. */
+	--control-border: #72634b;
 
 	/* Accent: midpoint of the 3.0.0 Kenaz amber (217 154 78) and Gold (227 179 65). */
 	--accent-rgb: 222 166 72;
