@@ -323,16 +323,16 @@ export function parseColor(text) {
 		// are normalized to their sum, and a sum under 100% scales the result's alpha.
 		let p1 = pa ?? (pb === null ? 0.5 : 1 - pb);
 		let p2 = pb ?? 1 - p1;
-		const sum = p1 + p2;
+		// Snap float drift only: 7.7% + 92.3% must sum to 1, or contrast() refuses the mix.
+		const raw = p1 + p2;
+		const sum = Math.abs(raw - 1) < 1e-9 ? 1 : raw;
 		if (!(sum > 0)) return null;
 		p1 /= sum;
-		p2 /= sum;
+		p2 = sum === 1 ? 1 - p1 : p2 / sum;
 		// Interpolate premultiplied channels, so a mix toward transparent keeps its color.
 		const alpha = ca[3] * p1 + cb[3] * p2;
 		const channel = (k) => (alpha === 0 ? 0 : Math.round((ca[k] * ca[3] * p1 + cb[k] * cb[3] * p2) / alpha));
-		// Round away float drift: 7.7% + 92.3% must stay opaque, or contrast() refuses it.
-		const scaled = Math.round(alpha * Math.min(sum, 1) * 1e6) / 1e6;
-		return [channel(0), channel(1), channel(2), scaled];
+		return [channel(0), channel(1), channel(2), alpha * Math.min(sum, 1)];
 	}
 	return null;
 }
