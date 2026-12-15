@@ -158,6 +158,10 @@ test("parseColor reads hex in every length and case, rgb() with channel alpha, a
 	}
 });
 
+test("parseColor returns null for a channel it cannot read, so the contrast guard cannot pass on NaN", () => {
+	assert.equal(parseColor("rgb(50% 20% 10%)"), null);
+});
+
 test("color-mix in srgb computes like the browser, with black and a second percentage", () => {
 	assert.deepEqual(parseColor("color-mix(in srgb, rgb(134 90 18) 84%, black)"), [113, 76, 15, 1]);
 	assert.deepEqual(parseColor("color-mix(in srgb, #000000 25%, #ffffff 75%)"), [191, 191, 191, 1]);
@@ -235,7 +239,7 @@ test("every palette and theme clears the contrast pairs DESIGN.md promises", () 
 	for (const { label, map } of CONTEXTS) {
 		for (const [fg, bg, floor] of PAIRS) {
 			const c = contrast(tokenColor(map, fg), tokenColor(map, bg));
-			if (c < floor) failures.push(`${label}: ${fg} on ${bg} is ${c.toFixed(2)}:1 (needs ${floor})`);
+			if (!(c >= floor)) failures.push(`${label}: ${fg} on ${bg} is ${c.toFixed(2)}:1 (needs ${floor})`);
 		}
 	}
 	assert.deepEqual(failures, []);

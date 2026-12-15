@@ -291,7 +291,7 @@ const NAMED = { black: [0, 0, 0, 1], white: [255, 255, 255, 1], transparent: [0,
 // A computed CSS color → [r, g, b, a] with channels 0–255 and alpha 0–1, or null.
 export function parseColor(text) {
 	const v = text.trim().toLowerCase();
-	if (v in NAMED) return [...NAMED[v]];
+	if (Object.hasOwn(NAMED, v)) return [...NAMED[v]];
 	const hex = v.match(/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
 	if (hex) {
 		let h = hex[1];
@@ -306,7 +306,8 @@ export function parseColor(text) {
 		if (parts.length < 3) return null;
 		const alphaText = slashAlpha ?? parts[3];
 		const alpha = alphaText === undefined ? 1 : alphaText.endsWith("%") ? Number.parseFloat(alphaText) / 100 : Number.parseFloat(alphaText);
-		return [...parts.slice(0, 3).map(Number), alpha];
+		const rgba = [...parts.slice(0, 3).map(Number), alpha];
+		return rgba.every(Number.isFinite) ? rgba : null;
 	}
 	const mix = v.match(/^color-mix\(in srgb,\s*(.*)\)$/);
 	if (mix) {
@@ -550,7 +551,7 @@ function renderBody(model, source) {
 			const lines = readText(file).split("\n").map((t, i) => ({ text: t, line: i + 1 }));
 			for (const t of proseTokens(lines)) if (!known.has(t.name)) problems.push(`${rel(file)}:${t.line}: ${t.name} is not a token in the token files or primitives`);
 			out.push(includeDoc(file));
-		} else if (RENDERERS[m[2]]) out.push(RENDERERS[m[2]](model));
+		} else if (Object.hasOwn(RENDERERS, m[2])) out.push(RENDERERS[m[2]](model));
 		else throw new Error(`${source.file}:${line}: unknown marker ${id}`);
 	}
 	if (problems.length) throw new Error(problems.join("\n"));
