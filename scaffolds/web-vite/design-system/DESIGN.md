@@ -143,7 +143,7 @@ Paint with the role, not the surface step. A card is `var(--card-bg)`, never `va
 | `--elevated-bg` | `--surface-4` `#1d1811` | `--surface-3` `#f1f3f5` |
 | `--interactive-bg` | `--surface-4` `#1d1811` | `--surface-4` `#e9ecef` |
 
-Text: `--text` for headings, labels and strong copy, `--text-muted` for body copy. `--text-faint` is for help text and small print on the page, cards and fields, where it clears 4.5:1. `--text-faint` never sits on raised surfaces such as `--elevated-bg`, where it falls under 4.5:1 in some palettes.
+Text: `--text` for headings, labels and strong copy, `--text-muted` for body copy and metadata such as captions, timestamps and bylines. `--text-faint` is only for placeholders and form help text (`.help`) on the page, cards and fields, where it clears 4.5:1. `--text-faint` never sits on raised surfaces such as `--elevated-bg`, where it falls under 4.5:1 in some palettes.
 
 Accent:
 
