@@ -438,7 +438,7 @@ function frontMatter(model, meta) {
 	const { dark } = model;
 	const lines = [
 		"---",
-		"# Generated from design-md.source.md. Edit that file and run npm run design-md.",
+		"# Generated in workbench from libraries/design-system/design-md.source.md. Edit it there and run npm run design-md.",
 		"version: alpha",
 		`name: ${yamlString(meta.name)}`,
 		`description: ${yamlString(meta.description)}`,
@@ -550,7 +550,7 @@ function renderBody(model, source) {
 	const seen = new Set();
 	const out = [];
 	for (const { text, line } of source.lines) {
-		if (!text.startsWith("<!--")) {
+		if (!text.trimStart().startsWith("<!--")) {
 			out.push(text);
 			continue;
 		}

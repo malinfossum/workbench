@@ -11,6 +11,8 @@ re-run `node tools/extract.mjs design-system <target>` to catch up.
 
 `.label` now carries `--weight-label`.
 
+`<small>` and `.text-faint` inside `.toast` and a hovered `.card-hover` or `.panel-hover` now use `--text-muted`. Both sit on `--elevated-bg`, where `--text-faint` measured 4.06:1 in ignite, 4.39:1 in wend and 4.44:1 in daily dark.
+
 Retuned tokens, dark theme only. `--control-border` fell under 3:1 on cards or `--elevated-bg` in seven contexts, and daily's `--accent-strong` fell under 4.5:1 on `--elevated-bg`. Each value moved by the smallest step that clears the ratio:
 
 - **default dark:** `--control-border` `#6e5f48` to `#72634b`.

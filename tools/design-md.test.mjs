@@ -275,7 +275,8 @@ const lastLine = (file) => readText(file).split("\n").length;
 test("front matter: the default identity in dark, in the format's keys", () => {
 	const lines = generate({ source: miniSource() }).split("\n");
 	assert.equal(lines[0], "---");
-	assert.equal(lines[1], "# Generated from design-md.source.md. Edit that file and run npm run design-md.");
+	// The scaffold copies carry this line too, so it names workbench, where the source and the script live.
+	assert.equal(lines[1], "# Generated in workbench from libraries/design-system/design-md.source.md. Edit it there and run npm run design-md.");
 	const end = lines.indexOf("---", 1);
 	const yaml = lines.slice(1, end);
 	assert.deepEqual(yaml.filter((l) => /^[a-z]+:/.test(l)).map((l) => l.split(":")[0]), ["version", "name", "description", "colors", "typography", "rounded", "spacing", "motion"]);
@@ -308,6 +309,9 @@ test("a marker line with trailing spaces is still a marker", () => {
 test("source errors name the source line", () => {
 	const twice = miniSource({ extra: ["<!-- tokens:radius -->"] });
 	assert.throws(() => generate({ source: twice }), new RegExp(`source\\.md:${lastLine(twice)}: marker tokens:radius is used twice`));
+	// An indented marker is still a marker, not a literal comment copied into DESIGN.md.
+	const indented = miniSource({ extra: ["  <!-- tokens:radius -->"] });
+	assert.throws(() => generate({ source: indented }), new RegExp(`source\\.md:${lastLine(indented)}: marker tokens:radius is used twice`));
 	const unknown = miniSource({ extra: ["<!-- tokens:nope -->"] });
 	assert.throws(() => generate({ source: unknown }), new RegExp(`source\\.md:${lastLine(unknown)}: unknown marker`));
 	assert.throws(() => generate({ source: miniSource({ markers: MARKERS.filter((m) => m !== "tokens:motion") }) }), /markers never used: motion/);
@@ -355,6 +359,16 @@ test("DESIGN.md has the format's shape", () => {
 	assert.deepEqual(lines.slice(end).filter((l) => l.startsWith("## ")).map((l) => l.slice(3)), SECTIONS);
 });
 
+// The never-used check covers only tokens: markers, so this catches a dropped include line.
+test("DESIGN.md carries every component rule", () => {
+	const text = readText(DEFAULTS.out);
+	const at = text.indexOf("\n## Components\n");
+	assert.ok(at !== -1, "DESIGN.md has no ## Components section");
+	const rules = readText(join(DS, "docs", "component-rules.md")).split("\n").filter((l) => l.startsWith("## "));
+	assert.ok(rules.length > 0, "docs/component-rules.md has no ## headings");
+	for (const h of rules) assert.ok(text.slice(at).includes(`\n#${h}\n`), `DESIGN.md ## Components is missing "${h.slice(3)}" from docs/component-rules.md`);
+});
+
 test("the source states the three rules DESIGN.md exists to carry", () => {
 	const source = readText(DEFAULTS.source);
 	for (const phrase of ["`--accent` is for UI parts", "`--text-faint` never sits on raised surfaces", "never write `outline: none`"]) {
@@ -389,4 +403,20 @@ test("CRLF sources give byte-identical output", () => {
 test("the shipped .label matches DESIGN.md's label role", () => {
 	const label = readText(join(DS, "components", "input.css")).match(/\.label \{([^}]*)\}/)[1];
 	for (const decl of ["font-size: var(--text-sm)", "font-weight: var(--weight-label)"]) assert.ok(label.includes(decl), `.label must set ${decl}`);
+});
+
+// --text-faint falls under 4.5:1 on --elevated-bg in some palettes, and base.css paints
+// <small> and .text-faint faint everywhere. Raised surfaces turn them muted, which the
+// contrast pairs above guard on --elevated-bg.
+test("raised surfaces turn <small> and .text-faint muted", () => {
+	const muted = /\{\s*color: var\(--text-muted\);\s*\}/;
+	const rule = (file, selectors) => {
+		const css = readText(join(DS, "components", file));
+		const head = selectors.map((s) => `${s} :is(small, .text-faint)`).join(",\n");
+		const at = css.indexOf(`${head} {`);
+		assert.ok(at !== -1, `components/${file} needs "${head}"`);
+		assert.match(css.slice(at + head.length), new RegExp(`^ ${muted.source}`), `components/${file}: that rule sets only color: var(--text-muted)`);
+	};
+	rule("card.css", [".card-hover:hover", ".panel-hover:hover"]);
+	rule("toast.css", [".toast"]);
 });

@@ -1,5 +1,5 @@
 ---
-# Generated from design-md.source.md. Edit that file and run npm run design-md.
+# Generated in workbench from libraries/design-system/design-md.source.md. Edit it there and run npm run design-md.
 version: alpha
 name: "Workbench design system"
 description: "Dark-first tokens, base styles, layout primitives and components for my web projects. The default look is a warm amber-gold accent on a true-black page."
@@ -143,7 +143,7 @@ Paint with the role, not the surface step. A card is `var(--card-bg)`, never `va
 | `--elevated-bg` | `--surface-4` `#1d1811` | `--surface-3` `#f1f3f5` |
 | `--interactive-bg` | `--surface-4` `#1d1811` | `--surface-4` `#e9ecef` |
 
-Text: `--text` for headings, labels and strong copy, `--text-muted` for body copy and for metadata lines such as timestamps and bylines. `--text-faint` is for placeholders, form help text (`.help`), the base styles' `<small>` and `.text-faint`, and the hero's `.eyebrow`, on the page, cards and fields, where it clears 4.5:1. `--text-faint` never sits on raised surfaces such as `--elevated-bg`, where it falls under 4.5:1 in some palettes. Hover cards (`.card-hover`, `.panel-hover`) turn `--elevated-bg` on hover, so they count as raised surfaces.
+Text: `--text` for headings, labels and strong copy, `--text-muted` for body copy and for metadata lines such as timestamps and bylines. `--text-faint` is for placeholders, form help text (`.help`), the base styles' `<small>` and `.text-faint`, and the hero's `.eyebrow`, on the page, cards and fields, where it clears 4.5:1. `--text-faint` never sits on raised surfaces such as `--elevated-bg`, where it falls under 4.5:1 in some palettes. Hover cards (`.card-hover`, `.panel-hover`) turn `--elevated-bg` on hover, so they count as raised surfaces. Inside `.toast` and a hovered card, the components already turn `<small>` and `.text-faint` to `--text-muted`. Anything else faint on a raised surface takes `--text-muted` too.
 
 Accent:
 
@@ -236,7 +236,7 @@ Skins combine with any palette.
 
 ## Layout
 
-Space with the scale, never raw lengths. Every control is at least `--control-height` (44 px) tall, and it grows with zoomed text.
+Space with the scale, never raw lengths. Every control is at least `--control-height` tall, and it grows with zoomed text.
 
 | Token | Value |
 |---|---|
