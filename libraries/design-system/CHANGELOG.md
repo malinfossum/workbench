@@ -3,6 +3,10 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
+## 3.14.1 (2026-12-15)
+
+A fix in `base/base.css`: the `.skip-link` transition named `--motion-base` and `--ease-out`, which no token defines. That made the declaration invalid at computed-value time, so it fell back to no transition and the link jumped into view. It now uses `--duration-base` and `--ease-standard`. A test in `tools/design-system.test.mjs` now fails on any `var()` with no fallback that names an undefined token.
+
 ## 3.14.0 (2026-12-15)
 
 `DESIGN.md` describes the design system for agents in one file. Its YAML front matter holds the default identity's colors, type roles, radius, spacing and motion. The body holds the surface roles, all 9 palettes in dark and light, the type skins, shadows and the component rules. `tools/design-md.mjs` in workbench generates it from the token CSS and `design-md.source.md`, and a test fails when the committed file is stale. Extract now copies it into consumers as `design-system/DESIGN.md`, and the web scaffolds ship a short project `DESIGN.md` that points at it.

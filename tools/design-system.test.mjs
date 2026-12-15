@@ -630,8 +630,8 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.14.0 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
-	assert.equal(read("VERSION").trim(), "3.14.0");
+test("VERSION is 3.14.1 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+	assert.equal(read("VERSION").trim(), "3.14.1");
 	const readme = read("README.md");
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);
@@ -826,4 +826,24 @@ test("gallery: horizontal padding on the column and the stage scales with the sh
 		assert.match(block, /padding-inline: min\(var\(--space-6\), 5cqi\);/, `.gallery-${name === "main" ? "main" : "stage"}: two rem-sized layers at 200 % text left 62 px of a 320 px viewport for content`);
 		assert.doesNotMatch(block, /\n\s*padding: /, `${name} must not set shorthand padding over the scaled inline padding`);
 	}
+});
+
+test("every var() with no fallback names a custom property the design system defines", () => {
+	// The shipped parts only: the gallery and the sandbox stay in workbench.
+	const files = [];
+	const walk = (dir) => {
+		for (const e of readdirSync(join(DS, dir), { withFileTypes: true })) {
+			const rel = `${dir}/${e.name}`;
+			if (e.isDirectory()) walk(rel);
+			else if (e.name.endsWith(".css")) files.push(rel);
+		}
+	};
+	for (const dir of ["tokens", "base", "primitives", "components", "compositions", "utilities"]) walk(dir);
+	const code = new Map(files.map((f) => [f, read(f).replace(/\/\*[\s\S]*?\*\//g, "")]));
+	const defined = new Set([...code.values()].flatMap((css) => [...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])));
+	const missing = [...code].flatMap(([f, css]) =>
+		[...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].filter((m) => !defined.has(m[1])).map((m) => `${f}: ${m[1]}`),
+	);
+	assert.ok(files.length > 40, `walked only ${files.length} CSS files`);
+	assert.deepEqual(missing, [], "an undefined token makes the whole declaration invalid, so the browser drops it");
 });
