@@ -175,6 +175,10 @@ test("color-mix premultiplies alpha and scales by a percentage sum under 100%, l
 	// 40% + 40% normalizes to an even mix and multiplies the alpha by the 0.8 sum.
 	assert.deepEqual(parseColor("color-mix(in srgb, #000000 40%, #ffffff 40%)"), [128, 128, 128, 0.8]);
 	assert.equal(parseColor("color-mix(in srgb, #000000 0%, #ffffff 0%)"), null);
+	// Decimal percentages that sum to 100% stay opaque despite float drift.
+	assert.equal(parseColor("color-mix(in srgb, #000000 7.7%, #ffffff 92.3%)")[3], 1);
+	// A percentage over 100% is invalid in CSS, so the browser drops the declaration.
+	assert.equal(parseColor("color-mix(in srgb, #000000 150%, #ffffff)"), null);
 });
 
 test("toHex is lowercase and adds alpha only below 1", () => {
@@ -236,6 +240,8 @@ const PAIRS = [
 	["--control-border", "--card-bg", 3],
 	["--control-border", "--elevated-bg", 3],
 	["--accent-strong", "--elevated-bg", 4.5],
+	["--text", "--elevated-bg", 4.5],
+	["--text-muted", "--elevated-bg", 4.5],
 	// --text-faint is small help text on the page, cards and fields, never on raised surfaces.
 	["--text-faint", "--page-bg", 4.5],
 	["--text-faint", "--card-bg", 4.5],

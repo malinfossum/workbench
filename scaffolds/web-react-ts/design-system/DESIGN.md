@@ -143,7 +143,7 @@ Paint with the role, not the surface step. A card is `var(--card-bg)`, never `va
 | `--elevated-bg` | `--surface-4` `#1d1811` | `--surface-3` `#f1f3f5` |
 | `--interactive-bg` | `--surface-4` `#1d1811` | `--surface-4` `#e9ecef` |
 
-Text: `--text` for headings, labels and strong copy, `--text-muted` for body copy and for metadata lines such as timestamps and bylines. `--text-faint` is for placeholders, form help text (`.help`) and the base styles' `<small>`, `.text-faint` and `.eyebrow`, on the page, cards and fields, where it clears 4.5:1. `--text-faint` never sits on raised surfaces such as `--elevated-bg`, where it falls under 4.5:1 in some palettes. Hover cards (`.card-hover`, `.panel-hover`) turn `--elevated-bg` on hover, so they count as raised surfaces.
+Text: `--text` for headings, labels and strong copy, `--text-muted` for body copy and for metadata lines such as timestamps and bylines. `--text-faint` is for placeholders, form help text (`.help`), the base styles' `<small>` and `.text-faint`, and the hero's `.eyebrow`, on the page, cards and fields, where it clears 4.5:1. `--text-faint` never sits on raised surfaces such as `--elevated-bg`, where it falls under 4.5:1 in some palettes. Hover cards (`.card-hover`, `.panel-hover`) turn `--elevated-bg` on hover, so they count as raised surfaces.
 
 Accent:
 

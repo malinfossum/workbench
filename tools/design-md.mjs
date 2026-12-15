@@ -318,7 +318,7 @@ export function parseColor(text) {
 		const [first, second] = splitFirstComma(mix[1]);
 		const [ca, pa] = side(first);
 		const [cb, pb] = side(second ?? "");
-		if (!ca || !cb) return null;
+		if (!ca || !cb || pa > 1 || pb > 1) return null;
 		// CSS Color 5: a missing percentage is the rest of 100%. Two given percentages
 		// are normalized to their sum, and a sum under 100% scales the result's alpha.
 		let p1 = pa ?? (pb === null ? 0.5 : 1 - pb);
@@ -330,7 +330,9 @@ export function parseColor(text) {
 		// Interpolate premultiplied channels, so a mix toward transparent keeps its color.
 		const alpha = ca[3] * p1 + cb[3] * p2;
 		const channel = (k) => (alpha === 0 ? 0 : Math.round((ca[k] * ca[3] * p1 + cb[k] * cb[3] * p2) / alpha));
-		return [channel(0), channel(1), channel(2), alpha * Math.min(sum, 1)];
+		// Round away float drift: 7.7% + 92.3% must stay opaque, or contrast() refuses it.
+		const scaled = Math.round(alpha * Math.min(sum, 1) * 1e6) / 1e6;
+		return [channel(0), channel(1), channel(2), scaled];
 	}
 	return null;
 }
