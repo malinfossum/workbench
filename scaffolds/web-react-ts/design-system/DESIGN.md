@@ -143,7 +143,7 @@ Paint with the role, not the surface step. A card is `var(--card-bg)`, never `va
 | `--elevated-bg` | `--surface-4` `#1d1811` | `--surface-3` `#f1f3f5` |
 | `--interactive-bg` | `--surface-4` `#1d1811` | `--surface-4` `#e9ecef` |
 
-Text: `--text` for headings, labels and strong copy, `--text-muted` for body copy and metadata such as captions, timestamps and bylines. `--text-faint` is only for placeholders and form help text (`.help`) on the page, cards and fields, where it clears 4.5:1. `--text-faint` never sits on raised surfaces such as `--elevated-bg`, where it falls under 4.5:1 in some palettes.
+Text: `--text` for headings, labels and strong copy, `--text-muted` for body copy and for metadata lines such as timestamps and bylines. `--text-faint` is for placeholders, form help text (`.help`) and the base styles' `<small>`, `.text-faint` and `.eyebrow`, on the page, cards and fields, where it clears 4.5:1. `--text-faint` never sits on raised surfaces such as `--elevated-bg`, where it falls under 4.5:1 in some palettes. Hover cards (`.card-hover`, `.panel-hover`) turn `--elevated-bg` on hover, so they count as raised surfaces.
 
 Accent:
 
@@ -222,7 +222,7 @@ Some palettes and skins also style elements directly:
 | body | `"Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif` (`--font-sans`) | not set | `1rem` (`--text-md`) | `1.6` (`--leading-normal`) | not set |
 | label | `"Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif` (`--font-sans`) | `600` (`--weight-label`) | `0.875rem` (`--text-sm`) | not set | not set |
 
-Headings use `--font-display` and body text uses `--font-sans`. Code uses `--font-mono`. The page title (`h1`) is `--text-4xl`, a section title (`h2`) `--text-2xl`, a card title (`h3`) `--text-xl`, body `--text-md`, and labels and help text `--text-sm` with `--weight-label`.
+Headings use `--font-display` and body text uses `--font-sans`. Code uses `--font-mono`. The page title (`h1`) is `--text-4xl`, a section title (`h2`) `--text-2xl`, a card title (`h3`) `--text-xl`, body `--text-md`, labels `--text-sm` with `--weight-label`, and help text `--text-sm` at the body weight.
 
 Type skins: set `data-typeskin` on `<html>`.
 

@@ -180,12 +180,14 @@ test("control boundaries carry --control-border and clear SC 1.4.11's 3:1 in eve
 	assert.ok(secondaryBorder?.includes("--control-border"), ".btn-secondary border must derive from --control-border");
 	assert.ok(dangerBorder?.includes("--control-border"), ".btn-danger border must derive from --control-border");
 
-	// The floor itself: 3:1 against both the page ground and the field fill (--surface-2),
-	// per scope — the issue's measured table, turned into an assertion.
+	// The floor itself: 3:1 against the page ground, the field fill (--surface-2), cards
+	// and raised surfaces, per scope. The issue's measured table, turned into an assertion.
 	for (const { label, map } of paletteContexts(TOKENS)) {
 		const grounds = [
 			["page", tokenColor(map, "--page-bg")],
 			["field", tokenColor(map, "--surface-2")],
+			["card", tokenColor(map, "--card-bg")],
+			["elevated", tokenColor(map, "--elevated-bg")],
 		];
 		for (const [what, value] of [
 			["--control-border", map.get("--control-border")],
@@ -315,7 +317,7 @@ test("light accent washes are neutral-first — a warm accent can never read sal
 	for (const { label, map } of paletteContexts(TOKENS).filter((c) => c.theme === "light")) {
 		for (const token of ["--accent-soft", "--accent-ghost"]) {
 			const [r, , b] = tokenColor(map, token);
-			assert.ok(r - b <= 10, `${label}: ${token} has R-B excess ${r - b} (max 10 — reads salmon over a light ground)`);
+			assert.ok(r - b <= 10, `${label}: ${token} has R-B excess ${r - b} (max 10: reads salmon over a light ground)`);
 		}
 	}
 });
