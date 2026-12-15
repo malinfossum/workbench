@@ -221,7 +221,7 @@ export function loadTokens(entry = DEFAULTS.entry) {
 	const order = new Map();
 	for (const rule of rules) {
 		for (const [name] of rule.decls) {
-			if (name.startsWith("--") && !order.has(name)) order.set(name, { index: order.size, file: basename(rule.file) });
+			if (name.startsWith("--") && !order.has(name)) order.set(name, basename(rule.file));
 		}
 	}
 	return { rules, names, notes, order };
@@ -398,7 +398,7 @@ export function buildModel(opts = {}) {
 }
 
 // Custom properties first declared in one token file, in source order.
-const tokensFrom = (model, file) => [...model.tokens.order].filter(([, v]) => v.file === file).map(([name]) => name);
+const tokensFrom = (model, file) => [...model.tokens.order].filter(([, f]) => f === file).map(([name]) => name);
 
 // A token's computed value for display: hex when it is a color, else the substituted string.
 function display(map, name) {
@@ -465,10 +465,11 @@ function frontMatter(model, meta) {
 const code = (s) => `\`${s}\``;
 const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
 const tokenTable = (m, file) => table(["Token", "Value"], tokensFrom(m, file).map((n) => [code(n), code(display(m.dark, n))]));
-const aliasOf = (map, role) => map.get(role).match(/^var\((--[a-z0-9-]+)\)$/)?.[1] ?? map.get(role);
+const VAR_ALIAS = /^var\((--[a-z0-9-]+)\)$/;
+const aliasOf = (map, role) => map.get(role).match(VAR_ALIAS)?.[1] ?? map.get(role);
 
 function roleTable(m) {
-	const cell = (raw) => (raw === undefined ? "not set" : `${code(substitute(raw, m.dark))} (${code(raw.replace(/^var\((--[a-z0-9-]+)\)$/, "$1"))})`);
+	const cell = (raw) => (raw === undefined ? "not set" : `${code(substitute(raw, m.dark))} (${code(raw.replace(VAR_ALIAS, "$1"))})`);
 	return table(["Role", ...Object.values(ROLE_PROPS)], Object.entries(typographyRoles(m)).map(([role, props]) => [role, ...Object.keys(ROLE_PROPS).map((p) => cell(props[p]))]));
 }
 
