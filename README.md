@@ -46,7 +46,7 @@ node tools/extract.mjs i18n ../my-app                     # translator → ../my
 node tools/extract.mjs layout-audit ../my-app/e2e         # layout checks → ../my-app/e2e/layout-audit (test folder only)
 ```
 
-The tool copies only the lean parts, records the version, and refuses to overwrite files you've edited locally (pass `--force` to override). Edit a library **in the workbench**, never in a consuming project, then re-run extract.
+The tool copies only the lean parts, records the version, and refuses to overwrite files you've edited locally (pass `--force` to override). A file deleted from the copy is put back on the next run. Edit a library **in the workbench**, never in a consuming project, then re-run extract.
 
 One rule for consumers: exclude copied libraries from your formatter, so format hooks don't count as local edits. For Biome that is `"!design-system"` and `"!i18n"` in `files.includes`. The web scaffold already ships this.
 
