@@ -243,38 +243,39 @@ function upgradeFixture() {
   const lib = join(root, "libraries", DS);
   writeFileSync(join(lib, "tokens", "colors.css"), ".c{color:red}");
   extract({ libraryName: DS, workbenchRoot: root, targetDir: target });
-  const bump = (colors = ".c{color:blue}") => {
+  const bump = () => {
     writeFileSync(join(lib, "VERSION"), "1.4.0\n");
-    writeFileSync(join(lib, "tokens", "colors.css"), colors);
+    writeFileSync(join(lib, "tokens", "colors.css"), ".c{color:blue}");
   };
   const copy = (...parts) => join(target, DS, ...parts);
   const run = (opts = {}) => extract({ libraryName: DS, workbenchRoot: root, targetDir: target, ...opts });
+  const lock = () => JSON.parse(readFileSync(copy(LOCK), "utf8"));
   const cleanup = () => { rmSync(root, { recursive: true, force: true }); rmSync(target, { recursive: true, force: true }); };
-  return { lib, bump, copy, run, cleanup };
+  return { lib, bump, copy, run, lock, cleanup };
 }
 
 test("a fresh extract writes a hash record with posix keys and the version", () => {
-  const { copy, cleanup } = upgradeFixture();
-  const lock = JSON.parse(readFileSync(copy(LOCK), "utf8"));
-  assert.equal(lock.library, DS);
-  assert.equal(lock.version, "1.3.0");
-  assert.deepEqual(Object.keys(lock.files), ["VERSION", "tokens/colors.css", "tokens/index.css"]);
-  for (const hash of Object.values(lock.files)) assert.match(hash, /^sha256-[0-9a-f]{64}$/);
+  const { copy, lock, cleanup } = upgradeFixture();
+  const record = lock();
+  assert.equal(record.library, DS);
+  assert.equal(record.version, "1.3.0");
+  assert.deepEqual(Object.keys(record.files), ["VERSION", "tokens/colors.css", "tokens/index.css"]);
+  for (const hash of Object.values(record.files)) assert.match(hash, /^sha256-[0-9a-f]{64}$/);
   cleanup();
 });
 
 test("an upgrade over an untouched copy syncs and records the new version", () => {
-  const { bump, copy, run, cleanup } = upgradeFixture();
+  const { bump, copy, run, lock, cleanup } = upgradeFixture();
   bump();
   const r = run();
   assert.equal(r.status, "synced");
   assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:blue}");
-  assert.equal(JSON.parse(readFileSync(copy(LOCK), "utf8")).version, "1.4.0");
+  assert.equal(lock().version, "1.4.0");
   cleanup();
 });
 
 test("an upgrade halts on a local edit and writes nothing; --force overrides", () => {
-  const { bump, copy, run, cleanup } = upgradeFixture();
+  const { bump, copy, run, lock, cleanup } = upgradeFixture();
   writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
   const lockBefore = readFileSync(copy(LOCK), "utf8");
   bump();
@@ -288,7 +289,7 @@ test("an upgrade halts on a local edit and writes nothing; --force overrides", (
   const forced = run({ force: true });
   assert.equal(forced.status, "synced");
   assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:blue}");
-  assert.equal(JSON.parse(readFileSync(copy(LOCK), "utf8")).version, "1.4.0");
+  assert.equal(lock().version, "1.4.0");
   cleanup();
 });
 
@@ -306,7 +307,7 @@ test("an upgrade halts on an edit to the anchor below its version header", () =>
 test("an upgrade passes when the local edit already matches the new version", () => {
   const { bump, copy, run, cleanup } = upgradeFixture();
   writeFileSync(copy("tokens", "colors.css"), ".c{color:blue}");
-  bump(".c{color:blue}");
+  bump();
   assert.equal(run().status, "synced");
   cleanup();
 });
@@ -339,7 +340,7 @@ test("line endings alone are not a local edit", () => {
 });
 
 test("an upgrade without a record halts unverified; --force upgrades and starts recording", () => {
-  const { bump, copy, run, cleanup } = upgradeFixture();
+  const { bump, copy, run, lock, cleanup } = upgradeFixture();
   rmSync(copy(LOCK));
   bump();
   const halted = run();
@@ -349,14 +350,14 @@ test("an upgrade without a record halts unverified; --force upgrades and starts 
   assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:red}");
 
   assert.equal(run({ force: true }).status, "synced");
-  assert.equal(JSON.parse(readFileSync(copy(LOCK), "utf8")).version, "1.4.0");
+  assert.equal(lock().version, "1.4.0");
   cleanup();
 });
 
 test("a record from another version, or an unreadable one, counts as no record", () => {
-  const { bump, copy, run, cleanup } = upgradeFixture();
-  const lock = JSON.parse(readFileSync(copy(LOCK), "utf8"));
-  writeFileSync(copy(LOCK), JSON.stringify({ ...lock, version: "1.2.0" }));
+  const { bump, copy, run, lock, cleanup } = upgradeFixture();
+  const record = lock();
+  writeFileSync(copy(LOCK), JSON.stringify({ ...record, version: "1.2.0" }));
   bump();
   assert.equal(run().status, "halted-unverified");
   writeFileSync(copy(LOCK), "{ not json");
@@ -365,20 +366,20 @@ test("a record from another version, or an unreadable one, counts as no record",
 });
 
 test("a record key outside the copy is never read: only shipped paths are checked", () => {
-  const { bump, copy, run, cleanup } = upgradeFixture();
-  const lock = JSON.parse(readFileSync(copy(LOCK), "utf8"));
-  lock.files["../../outside.css"] = "sha256-" + "0".repeat(64);
-  writeFileSync(copy(LOCK), JSON.stringify(lock));
+  const { bump, copy, run, lock, cleanup } = upgradeFixture();
+  const record = lock();
+  record.files["../../outside.css"] = "sha256-" + "0".repeat(64);
+  writeFileSync(copy(LOCK), JSON.stringify(record));
   bump();
   assert.equal(run().status, "synced");
   cleanup();
 });
 
 test("a current-version run writes a missing record without --force", () => {
-  const { copy, run, cleanup } = upgradeFixture();
+  const { copy, run, lock, cleanup } = upgradeFixture();
   rmSync(copy(LOCK));
   assert.equal(run().status, "noop");
-  assert.equal(JSON.parse(readFileSync(copy(LOCK), "utf8")).version, "1.3.0");
+  assert.equal(lock().version, "1.3.0");
 
   rmSync(copy(LOCK));
   rmSync(copy("tokens", "colors.css"));
@@ -431,9 +432,9 @@ test("an upgrade reports a folder where a recorded file was, instead of crashing
 });
 
 test("a record written for another library counts as no record", () => {
-  const { bump, copy, run, cleanup } = upgradeFixture();
-  const lock = JSON.parse(readFileSync(copy(LOCK), "utf8"));
-  writeFileSync(copy(LOCK), JSON.stringify({ ...lock, library: "i18n" }));
+  const { bump, copy, run, lock, cleanup } = upgradeFixture();
+  const record = lock();
+  writeFileSync(copy(LOCK), JSON.stringify({ ...record, library: "i18n" }));
   bump();
   assert.equal(run().status, "halted-unverified");
   cleanup();

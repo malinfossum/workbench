@@ -107,11 +107,6 @@ export function writeVersionHeader(targetLibDir, anchor, libraryName, version) {
 // bytes: decoding first would fold distinct invalid UTF-8 into one U+FFFD.
 const isText = (buf) => !buf.subarray(0, 8000).includes(0);
 const toPosix = (rel) => rel.split(sep).join("/");
-const isAnchor = (rel, anchor) => toPosix(rel) === toPosix(anchor);
-
-function normalizeEol(buffer) {
-  return buffer.toString("utf8").replaceAll("\r\n", "\n");
-}
 
 function stripHeader(buf) {
   const header = buf.toString("latin1", 0, Math.min(buf.length, 512)).match(HEADER_LINE_RE);
@@ -133,20 +128,63 @@ function stripCr(buf) {
 
 // The bytes two copies of a file are compared by: LF endings for text, the anchor
 // without its version header.
-function comparable(buf, anchor) {
+function comparable(buf, isAnchorFile) {
   if (!isText(buf)) return buf;
-  return stripCr(anchor ? stripHeader(buf) : buf);
+  return stripCr(isAnchorFile ? stripHeader(buf) : buf);
 }
 
-// Files whose target copy differs from canonical (anchor compared without its version header).
-function findDrift(libraryDir, targetLibDir, manifest, anchor, { requirePresent = false } = {}) {
-  return planCopy(libraryDir, manifest).filter((rel) => {
+function contentHash(absFile, isAnchorFile) {
+  return "sha256-" + createHash("sha256").update(comparable(readFileSync(absFile), isAnchorFile)).digest("hex");
+}
+
+// Posix key → hash for each file, keys in code-unit order so the record is identical on every machine.
+function hashFiles(dir, files, anchor) {
+  const hashes = {};
+  for (const rel of files.map(toPosix).sort()) hashes[rel] = contentHash(join(dir, rel), rel === toPosix(anchor));
+  return hashes;
+}
+
+// The first path on the way to rel that has the wrong kind in the copy: a file where a
+// folder must go, or a folder where rel's file must go. Either would make the copy fail.
+function obstruction(targetLibDir, rel) {
+  const segments = rel.split(/[\\/]/); // a manifest entry may use "/" on Windows
+  for (let i = 1; i <= segments.length; i++) {
+    const path = join(...segments.slice(0, i));
+    const abs = join(targetLibDir, path);
+    if (!existsSync(abs)) return null;
+    const isLast = i === segments.length;
+    if (statSync(abs).isDirectory() === isLast) return isLast ? rel : path;
+  }
+  return null;
+}
+
+// --check: files whose copy is missing or differs from the library.
+function findDrift(targetLibDir, files, anchor, libHashes) {
+  return files.filter((rel) => {
     const targetFile = join(targetLibDir, rel);
-    if (!existsSync(targetFile)) return requirePresent;
-    if (statSync(targetFile).isDirectory()) return true;
-    const a = isAnchor(rel, anchor);
-    return !comparable(readFileSync(join(libraryDir, rel)), a).equals(comparable(readFileSync(targetFile), a));
+    if (!existsSync(targetFile) || statSync(targetFile).isDirectory()) return true;
+    const key = toPosix(rel);
+    return contentHash(targetFile, key === toPosix(anchor)) !== libHashes[key];
   });
+}
+
+// Files a write would overwrite that hold content of the user's own: anything that differs
+// from both the record (empty at the same version) and the library, or a path of the wrong
+// kind. A missing file loses nothing; a file the library no longer ships is never touched.
+function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = {}) {
+  const conflicts = new Set();
+  for (const rel of files) {
+    const blocked = obstruction(targetLibDir, rel);
+    if (blocked) { conflicts.add(blocked); continue; }
+    const targetFile = join(targetLibDir, rel);
+    if (!existsSync(targetFile)) continue;
+    const key = toPosix(rel);
+    const current = contentHash(targetFile, key === toPosix(anchor));
+    if (current === libHashes[key]) continue;
+    if (Object.hasOwn(recordedHashes, key) && current === recordedHashes[key]) continue;
+    conflicts.add(rel);
+  }
+  return [...conflicts].sort();
 }
 
 // ---- Hash record ----
@@ -155,25 +193,12 @@ function findDrift(libraryDir, targetLibDir, manifest, anchor, { requirePresent 
 // purpose), so a local edit is a file whose hash no longer matches the record.
 const LOCK_FILE = "extract-lock.json";
 
-function contentHash(absFile, anchor) {
-  return "sha256-" + createHash("sha256").update(comparable(readFileSync(absFile), anchor)).digest("hex");
-}
-
-function lockJson(libraryDir, manifest, anchor, libraryName, version) {
-  const files = {};
-  // Code-point order, not locale order, so the record is byte-identical on every machine.
-  for (const rel of planCopy(libraryDir, manifest).sort((a, b) => (toPosix(a) < toPosix(b) ? -1 : 1))) {
-    files[toPosix(rel)] = contentHash(join(libraryDir, rel), isAnchor(rel, anchor));
-  }
-  return JSON.stringify({ library: libraryName, version, files }, null, 2) + "\n";
-}
-
 // Writes only when the content changes, so a noop run leaves the file alone
 // (a CRLF checkout of the same record counts as unchanged).
-function writeLock(libraryDir, targetLibDir, manifest, anchor, libraryName, version) {
+function writeLock(targetLibDir, libraryName, version, libHashes) {
   const file = join(targetLibDir, LOCK_FILE);
-  const json = lockJson(libraryDir, manifest, anchor, libraryName, version);
-  if (!existsSync(file) || normalizeEol(readFileSync(file)) !== json) writeFileSync(file, json);
+  const json = Buffer.from(JSON.stringify({ library: libraryName, version, files: libHashes }, null, 2) + "\n");
+  if (!existsSync(file) || !stripCr(readFileSync(file)).equals(json)) writeFileSync(file, json);
 }
 
 // The record for this library at the version the copy carries, or null when it is
@@ -187,41 +212,6 @@ function readLock(targetLibDir, libraryName, version) {
   } catch {
     return null;
   }
-}
-
-// Files the new version would overwrite that hold content of the user's own: a recorded
-// file that changed since the last extract, or a hand-made file at a path the new version
-// starts shipping. A missing file, or one that already matches the new version, loses nothing.
-// A file the new version no longer ships is never touched, so it is not checked.
-function findLocalEdits(libraryDir, targetLibDir, manifest, anchor, lock) {
-  const edits = new Set();
-  for (const rel of planCopy(libraryDir, manifest)) {
-    // A file where the new version needs a folder would make the copy fail halfway.
-    const blocker = blockingParent(targetLibDir, rel);
-    if (blocker) { edits.add(blocker); continue; }
-    const targetFile = join(targetLibDir, rel);
-    if (!existsSync(targetFile)) continue;
-    if (statSync(targetFile).isDirectory()) { edits.add(rel); continue; }
-    const key = toPosix(rel);
-    const recorded = Object.hasOwn(lock.files, key) ? lock.files[key] : null;
-    const current = contentHash(targetFile, isAnchor(rel, anchor));
-    if (current === recorded) continue;
-    if (current === contentHash(join(libraryDir, rel), isAnchor(rel, anchor))) continue;
-    edits.add(rel);
-  }
-  return [...edits].sort();
-}
-
-// The first folder on the way to rel that exists in the copy as a file, or null.
-function blockingParent(targetLibDir, rel) {
-  const segments = rel.split(/[\\/]/); // a manifest entry may use "/" on Windows
-  for (let i = 1; i < segments.length; i++) {
-    const parent = join(...segments.slice(0, i));
-    const abs = join(targetLibDir, parent);
-    if (!existsSync(abs)) return null;
-    if (!statSync(abs).isDirectory()) return parent;
-  }
-  return null;
 }
 
 function doCopy(libraryDir, targetLibDir, manifest) {
@@ -248,11 +238,13 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   assertWithinRoot(libraryDir, anchor); // a manifest anchor of "../x" must not escape
   const targetLibDir = join(resolve(targetDir), libraryName);
   const recorded = readRecordedVersion(targetLibDir, anchor);
+  const files = planCopy(libraryDir, manifest);
+  const libHashes = hashFiles(libraryDir, files, anchor);
 
   if (check) {
     if (recorded !== canonical) return { status: "stale", canonical, recorded };
     // Same version string can still hide content drift — compare the files themselves.
-    const conflicts = findDrift(libraryDir, targetLibDir, manifest, anchor, { requirePresent: true });
+    const conflicts = findDrift(targetLibDir, files, anchor, libHashes);
     if (conflicts.length) return { status: "drifted", canonical, recorded, conflicts };
     return { status: "current", canonical, recorded };
   }
@@ -260,24 +252,21 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   if (!existsSync(targetLibDir)) {
     doCopy(libraryDir, targetLibDir, manifest);
     writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
-    writeLock(libraryDir, targetLibDir, manifest, anchor, libraryName, canonical);
-    return { status: "copied-fresh", canonical, files: planCopy(libraryDir, manifest) };
+    writeLock(targetLibDir, libraryName, canonical, libHashes);
+    return { status: "copied-fresh", canonical, files };
   }
 
   if (recorded === canonical && !force) {
-    const conflicts = [...new Set([
-      ...findDrift(libraryDir, targetLibDir, manifest, anchor),
-      ...planCopy(libraryDir, manifest).map((rel) => blockingParent(targetLibDir, rel)).filter(Boolean),
-    ])].sort();
+    const conflicts = findConflicts(targetLibDir, files, anchor, libHashes);
     if (conflicts.length) return { status: "halted-modified", canonical, conflicts };
     // A deleted file has no local edit to lose, so put it back without --force.
-    const missing = planCopy(libraryDir, manifest).filter((rel) => !existsSync(join(targetLibDir, rel)));
+    const missing = files.filter((rel) => !existsSync(join(targetLibDir, rel)));
     for (const rel of missing) {
       mkdirSync(dirname(join(targetLibDir, rel)), { recursive: true });
       cpSync(join(libraryDir, rel), join(targetLibDir, rel));
     }
     // The copy now matches the library, so a copy from before the record can start one here.
-    writeLock(libraryDir, targetLibDir, manifest, anchor, libraryName, canonical);
+    writeLock(targetLibDir, libraryName, canonical, libHashes);
     if (!missing.length) return { status: "noop", canonical };
     return { status: "restored", canonical, files: missing };
   }
@@ -290,14 +279,14 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   if (recorded !== null && !force) {
     const lock = readLock(targetLibDir, libraryName, recorded);
     if (!lock) return { status: "halted-unverified", canonical, recorded };
-    const conflicts = findLocalEdits(libraryDir, targetLibDir, manifest, anchor, lock);
+    const conflicts = findConflicts(targetLibDir, files, anchor, libHashes, lock.files);
     if (conflicts.length) return { status: "halted-modified", canonical, recorded, conflicts };
   }
 
   doCopy(libraryDir, targetLibDir, manifest);
   writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
-  writeLock(libraryDir, targetLibDir, manifest, anchor, libraryName, canonical);
-  return { status: "synced", canonical, recorded, files: planCopy(libraryDir, manifest) };
+  writeLock(targetLibDir, libraryName, canonical, libHashes);
+  return { status: "synced", canonical, recorded, files };
 }
 
 // ---- CLI ----
