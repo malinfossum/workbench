@@ -323,7 +323,7 @@ test("an upgrade puts a deleted file back without halting", () => {
 });
 
 test("an upgrade keeps an edited file the new version no longer ships, and reports it", () => {
-  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  const { lib, bump, copy, run, lock, cleanup } = upgradeFixture();
   writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
   bump();
   rmSync(join(lib, "tokens", "colors.css"));
@@ -332,6 +332,44 @@ test("an upgrade keeps an edited file the new version no longer ships, and repor
   assert.deepEqual(r.kept, ["tokens/colors.css"]);
   assert.deepEqual(r.removed, []);
   assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:hotpink}", "extract never deletes or overwrites it");
+  assert.ok(Object.hasOwn(lock().files, "tokens/colors.css"), "the record carries it");
+  assert.equal(run().status, "noop");
+  writeFileSync(join(lib, "VERSION"), "1.5.0\n");
+  assert.deepEqual(run().kept, ["tokens/colors.css"], "the next upgrade lists it again");
+  cleanup();
+});
+
+test("a file dropped without a version bump stays recorded, so the next upgrade removes it", () => {
+  const { lib, bump, copy, run, lock, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "tokens", "legacy.css"), ".l{}");
+  run();
+  rmSync(join(lib, "tokens", "legacy.css"));
+  assert.equal(run().status, "noop");
+  assert.ok(Object.hasOwn(lock().files, "tokens/legacy.css"));
+  bump();
+  const r = run();
+  assert.deepEqual(r.removed, ["tokens/legacy.css"]);
+  assert.ok(!exists(copy("tokens", "legacy.css")));
+  assert.ok(!Object.hasOwn(lock().files, "tokens/legacy.css"));
+  cleanup();
+});
+
+test("a forced upgrade stops before removing anything when an edited path is in the way", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "tokens", "palettes"), ".p{}");
+  writeFileSync(join(lib, "tokens", "legacy.css"), ".l{}");
+  run();
+  writeFileSync(copy("tokens", "palettes"), ".p{color:hotpink}");
+  bump();
+  rmSync(join(lib, "tokens", "palettes"));
+  rmSync(join(lib, "tokens", "legacy.css"));
+  mkdirSync(join(lib, "tokens", "palettes"));
+  writeFileSync(join(lib, "tokens", "palettes", "ocean.css"), ".o{}");
+  const r = run({ force: true });
+  assert.equal(r.status, "halted-blocked");
+  assert.deepEqual(r.conflicts, ["tokens/palettes"]);
+  assert.ok(exists(copy("tokens", "legacy.css")), "nothing is removed");
+  assert.match(readFileSync(copy("tokens", "index.css"), "utf8"), /v1\.3\.0/, "nothing is written");
   cleanup();
 });
 

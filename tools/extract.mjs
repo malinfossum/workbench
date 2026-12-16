@@ -174,10 +174,15 @@ function findDrift(targetLibDir, files, anchor, libHashes) {
 // Whether a copy's file still holds what the record says was copied there. A name the
 // record lacks may be a case-only rename: on Windows and macOS the old name's file
 // answers for the new one, so a record key that differs only in case counts too.
-function matchesRecord(recordedHashes, rel, current) {
-  if (Object.hasOwn(recordedHashes, rel)) return current === recordedHashes[rel];
-  const lower = rel.toLowerCase();
-  return Object.entries(recordedHashes).some(([key, hash]) => key.toLowerCase() === lower && hash === current);
+function recordMatcher(recordedHashes) {
+  const byCase = new Map();
+  for (const [key, hash] of Object.entries(recordedHashes)) {
+    const lower = key.toLowerCase();
+    byCase.set(lower, [...(byCase.get(lower) ?? []), hash]);
+  }
+  return (rel, current) => Object.hasOwn(recordedHashes, rel)
+    ? current === recordedHashes[rel]
+    : (byCase.get(rel.toLowerCase()) ?? []).includes(current);
 }
 
 // The file at key, if key is a plain path to a file inside the copy: its real path must be
@@ -217,6 +222,7 @@ function clearable(targetLibDir, path, anchor, recordedHashes) {
 // longer ships is left to planRemovals.
 function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = {}) {
   const conflicts = new Set();
+  const matchesRecord = recordMatcher(recordedHashes);
   for (const rel of files) {
     const blocked = obstruction(targetLibDir, rel);
     if (blocked) {
@@ -226,7 +232,7 @@ function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = 
     const targetFile = join(targetLibDir, rel);
     if (!existsSync(targetFile)) continue;
     const current = contentHash(targetFile, rel === anchor);
-    if (current === libHashes[rel] || matchesRecord(recordedHashes, rel, current)) continue;
+    if (current === libHashes[rel] || matchesRecord(rel, current)) continue;
     conflicts.add(rel);
   }
   return [...conflicts].sort();
@@ -239,10 +245,13 @@ function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = 
 const LOCK_FILE = "extract-lock.json";
 
 // Writes only when the content changes, so a noop run leaves the file alone
-// (a CRLF checkout of the same record counts as unchanged).
-function writeLock(targetLibDir, libraryName, version, libHashes) {
+// (a CRLF checkout of the same record counts as unchanged). Carried entries are files the
+// library no longer ships that are still in the copy: they keep their old hash, so the next
+// upgrade removes them if untouched or lists them again as kept.
+function writeLock(targetLibDir, libraryName, version, libHashes, carried = {}) {
   const file = join(targetLibDir, LOCK_FILE);
-  const json = Buffer.from(JSON.stringify({ library: libraryName, version, files: libHashes }, null, 2) + "\n");
+  const files = Object.fromEntries(Object.entries({ ...carried, ...libHashes }).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const json = Buffer.from(JSON.stringify({ library: libraryName, version, files }, null, 2) + "\n");
   if (!existsSync(file) || !stripCr(readFileSync(file)).equals(json)) writeFileSync(file, json);
 }
 
@@ -261,15 +270,15 @@ function readLock(targetLibDir, libraryName, version) {
 
 const sameFile = (a, b) => {
   const [x, y] = [statSync(a, { bigint: true }), statSync(b, { bigint: true })];
-  return x.dev === y.dev && x.ino === y.ino;
+  return x.ino !== 0n && x.dev === y.dev && x.ino === y.ino; // some network mounts report 0 for every file
 };
 
 // Recorded files the new version no longer ships. An untouched one is removed, so the copy
 // holds only what the library ships; an edited one stays and is reported as kept. Only a
 // key fileInCopy accepts is ever touched. A key that is a shipped file under another case
 // (Windows, macOS) is renamed: removed before the copy so the new name's case lands, and
-// reported as neither, since the copy rewrites it. An edited one only gets here with --force.
-function planRemovals(targetLibDir, files, anchor, recordedHashes) {
+// reported as neither, since the copy rewrites it; an edited one only with --force.
+function planRemovals(targetLibDir, files, anchor, recordedHashes, force) {
   const shipped = new Set(files);
   const shippedByCase = new Map(files.map((rel) => [rel.toLowerCase(), rel]));
   const removed = [];
@@ -280,14 +289,17 @@ function planRemovals(targetLibDir, files, anchor, recordedHashes) {
     const abs = fileInCopy(targetLibDir, key);
     if (!abs) continue;
     const twin = shippedByCase.get(key.toLowerCase());
-    if (twin && existsSync(join(targetLibDir, twin)) && sameFile(abs, join(targetLibDir, twin))) renamed.push(key);
-    else if (untouched(targetLibDir, key, anchor, recordedHashes)) removed.push(key);
-    else kept.push(key);
+    const clean = untouched(targetLibDir, key, anchor, recordedHashes);
+    const isTwin = twin && existsSync(join(targetLibDir, twin)) && sameFile(abs, join(targetLibDir, twin));
+    if (isTwin && (clean || force)) renamed.push(key);
+    else (clean ? removed : kept).push(key);
   }
   return { removed: removed.sort(), kept: kept.sort(), renamed };
 }
 
 // Deletes each file, then every folder on its way up that the delete left empty.
+const pick = (hashes, keys) => Object.fromEntries(keys.map((key) => [key, hashes[key]]));
+
 function removeFiles(targetLibDir, rels) {
   for (const rel of rels) {
     rmSync(join(targetLibDir, rel));
@@ -353,7 +365,10 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
       cpSync(join(libraryDir, rel), join(targetLibDir, rel));
     }
     // The copy now matches the library, so a copy from before the record can start one here.
-    writeLock(targetLibDir, libraryName, canonical, libHashes);
+    // A file the library dropped without a version bump stays recorded until an upgrade handles it.
+    const lock = readLock(targetLibDir, libraryName, canonical);
+    const left = lock ? planRemovals(targetLibDir, files, anchor, lock.files, false) : null;
+    writeLock(targetLibDir, libraryName, canonical, libHashes, left ? pick(lock.files, [...left.removed, ...left.kept]) : {});
     if (!missing.length) return { status: "noop", canonical };
     return { status: "restored", canonical, files: missing };
   }
@@ -370,15 +385,23 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
     if (conflicts.length) return { status: "halted-modified", canonical, recorded, conflicts };
   }
 
+  // --force skips the guard, but a path of the wrong kind that the removals won't clear
+  // would still make the copy fail halfway, so stop before anything is removed.
+  if (force) {
+    const blocked = [...new Set(files.map((rel) => obstruction(targetLibDir, rel)).filter(Boolean))]
+      .filter((path) => !clearable(targetLibDir, path, anchor, lock?.files ?? {}));
+    if (blocked.length) return { status: "halted-blocked", canonical, recorded, conflicts: blocked.sort() };
+  }
+
   // Without a record there is no telling an untouched dropped file from an edited one, so nothing goes.
   const { removed, kept, renamed } = lock
-    ? planRemovals(targetLibDir, files, anchor, lock.files)
+    ? planRemovals(targetLibDir, files, anchor, lock.files, force)
     : { removed: [], kept: [], renamed: [] };
   // Before the copy, so a case-only rename lands its new name and a path that changes kind is clear.
   removeFiles(targetLibDir, [...removed, ...renamed]);
   doCopy(libraryDir, targetLibDir, manifest);
   writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
-  writeLock(targetLibDir, libraryName, canonical, libHashes);
+  writeLock(targetLibDir, libraryName, canonical, libHashes, lock ? pick(lock.files, kept) : {});
   return { status: "synced", canonical, recorded, files, removed, kept };
 }
 
@@ -402,7 +425,10 @@ function main(argv) {
   const okStatuses = new Set(["current", "copied-fresh", "noop", "restored", "synced"]);
   console.log(`extract: ${library} → ${target}  [${r.status}${r.canonical ? " v" + r.canonical : ""}]`);
   if (r.conflicts?.length) {
-    const hint = r.status === "drifted" ? "content drift within the same version (re-run extract to sync)" : "locally-modified files (pass --force to overwrite)";
+    const hint = {
+      drifted: "content drift within the same version (re-run extract to sync)",
+      "halted-blocked": "paths in the way of what the new version ships, as the other kind (move them out of the copy, then re-run)",
+    }[r.status] ?? "locally-modified files (pass --force to overwrite)";
     console.error(`${hint}:\n  ` + r.conflicts.join("\n  "));
   }
   if (r.status === "halted-unverified") {
