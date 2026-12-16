@@ -364,13 +364,13 @@ test("a record from another version, or an unreadable one, counts as no record",
   cleanup();
 });
 
-test("a record key that escapes the copy is refused", () => {
+test("a record key outside the copy is never read: only shipped paths are checked", () => {
   const { bump, copy, run, cleanup } = upgradeFixture();
   const lock = JSON.parse(readFileSync(copy(LOCK), "utf8"));
   lock.files["../../outside.css"] = "sha256-" + "0".repeat(64);
   writeFileSync(copy(LOCK), JSON.stringify(lock));
   bump();
-  assert.throws(() => run(), /escapes/);
+  assert.equal(run().status, "synced");
   cleanup();
 });
 
@@ -393,5 +393,57 @@ test("a same-version run that halts does not write a record", () => {
   writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
   assert.equal(run().status, "halted-modified");
   assert.ok(!exists(copy(LOCK)));
+  cleanup();
+});
+
+test("an upgrade halts on a hand-made file at a path the new version starts shipping", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(copy("tokens", "brand.css"), ".mine{}");
+  bump();
+  writeFileSync(join(lib, "tokens", "brand.css"), ".theirs{}");
+  const r = run();
+  assert.equal(r.status, "halted-modified");
+  assert.deepEqual(r.conflicts, [join("tokens", "brand.css")]);
+  assert.equal(readFileSync(copy("tokens", "brand.css"), "utf8"), ".mine{}");
+  cleanup();
+});
+
+test("an upgrade spots an edit inside bytes that are not valid UTF-8", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "tokens", "blob.bin"), Buffer.from([0x41, 0xff]));
+  rmSync(copy(LOCK));
+  run(); // same version: copies blob.bin back in and records it
+  writeFileSync(copy("tokens", "blob.bin"), Buffer.from([0x41, 0xfe]));
+  bump();
+  assert.deepEqual(run().conflicts, [join("tokens", "blob.bin")]);
+  cleanup();
+});
+
+test("an upgrade reports a folder where a recorded file was, instead of crashing", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  rmSync(copy("tokens", "colors.css"));
+  mkdirSync(copy("tokens", "colors.css"));
+  bump();
+  const r = run();
+  assert.equal(r.status, "halted-modified");
+  assert.deepEqual(r.conflicts, [join("tokens", "colors.css")]);
+  cleanup();
+});
+
+test("a record written for another library counts as no record", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  const lock = JSON.parse(readFileSync(copy(LOCK), "utf8"));
+  writeFileSync(copy(LOCK), JSON.stringify({ ...lock, library: "i18n" }));
+  bump();
+  assert.equal(run().status, "halted-unverified");
+  cleanup();
+});
+
+test("a current-version run leaves a CRLF checkout of the record alone", () => {
+  const { copy, run, cleanup } = upgradeFixture();
+  const crlf = readFileSync(copy(LOCK), "utf8").replaceAll("\n", "\r\n");
+  writeFileSync(copy(LOCK), crlf);
+  assert.equal(run().status, "noop");
+  assert.equal(readFileSync(copy(LOCK), "utf8"), crlf);
   cleanup();
 });

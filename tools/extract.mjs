@@ -136,18 +136,31 @@ function findDrift(libraryDir, targetLibDir, manifest, anchor, { requirePresent 
 const LOCK_FILE = "extract-lock.json";
 
 const toPosix = (rel) => rel.split(sep).join("/");
-const fromPosix = (key) => join(...key.split("/"));
 
 // Text is hashed with LF endings (git's own test: no NUL byte in the first 8000 bytes),
 // so a checkout with CRLF is not an edit. The anchor is hashed without its version header.
-function contentHash(absFile, isAnchor) {
-  const buf = readFileSync(absFile);
-  let data = buf;
-  if (!buf.subarray(0, 8000).includes(0)) {
-    data = normalizeEol(buf);
-    if (isAnchor) data = data.replace(HEADER_LINE_RE, "");
+// Everything stays bytes: decoding first would fold distinct invalid UTF-8 into one U+FFFD.
+function hashInput(buf, isAnchor) {
+  if (buf.subarray(0, 8000).includes(0)) return buf;
+  let bytes = buf;
+  if (isAnchor) {
+    const header = buf.toString("latin1", 0, Math.min(buf.length, 512)).match(HEADER_LINE_RE);
+    if (header) bytes = buf.subarray(header[0].length); // latin1 keeps one char per byte
   }
-  return "sha256-" + createHash("sha256").update(data).digest("hex");
+  const parts = [];
+  let from = 0;
+  for (let i = 0; i < bytes.length - 1; i++) {
+    if (bytes[i] === 0x0d && bytes[i + 1] === 0x0a) {
+      parts.push(bytes.subarray(from, i));
+      from = i + 1;
+    }
+  }
+  parts.push(bytes.subarray(from));
+  return Buffer.concat(parts);
+}
+
+function contentHash(absFile, isAnchor) {
+  return "sha256-" + createHash("sha256").update(hashInput(readFileSync(absFile), isAnchor)).digest("hex");
 }
 
 function lockJson(libraryDir, manifest, anchor, libraryName, version) {
@@ -159,38 +172,42 @@ function lockJson(libraryDir, manifest, anchor, libraryName, version) {
   return JSON.stringify({ library: libraryName, version, files }, null, 2) + "\n";
 }
 
-// Writes only when the content changes, so a noop run leaves the file alone.
+// Writes only when the content changes, so a noop run leaves the file alone
+// (a CRLF checkout of the same record counts as unchanged).
 function writeLock(libraryDir, targetLibDir, manifest, anchor, libraryName, version) {
   const file = join(targetLibDir, LOCK_FILE);
   const json = lockJson(libraryDir, manifest, anchor, libraryName, version);
-  if (!existsSync(file) || readFileSync(file, "utf8") !== json) writeFileSync(file, json);
+  if (!existsSync(file) || normalizeEol(readFileSync(file)) !== json) writeFileSync(file, json);
 }
 
-// The record for the version the copy carries, or null when it is missing, unreadable
-// or written for another version.
-function readLock(targetLibDir, version) {
+// The record for this library at the version the copy carries, or null when it is
+// missing, unreadable, or written for another library or version.
+function readLock(targetLibDir, libraryName, version) {
   try {
     const lock = JSON.parse(readFileSync(join(targetLibDir, LOCK_FILE), "utf8"));
-    if (lock?.version !== version || !lock.files || typeof lock.files !== "object") return null;
+    if (lock?.library !== libraryName || lock.version !== version) return null;
+    if (!lock.files || typeof lock.files !== "object") return null;
     return lock;
   } catch {
     return null;
   }
 }
 
-// Files an upgrade would overwrite that differ from the record. A file that is gone, that
-// the new version no longer ships, or that already matches the new version loses nothing.
+// Files the new version would overwrite that hold content of the user's own: a recorded
+// file that changed since the last extract, or a hand-made file at a path the new version
+// starts shipping. A missing file, or one that already matches the new version, loses nothing.
+// A file the new version no longer ships is never touched, so it is not checked.
 function findLocalEdits(libraryDir, targetLibDir, manifest, anchor, lock) {
-  const shipped = new Set(planCopy(libraryDir, manifest).map(toPosix));
-  const anchorKey = toPosix(anchor);
   const edits = [];
-  for (const [key, recorded] of Object.entries(lock.files)) {
-    const rel = fromPosix(key);
-    const targetFile = assertWithinRoot(targetLibDir, rel);
-    if (!shipped.has(key) || !existsSync(targetFile)) continue;
-    const current = contentHash(targetFile, key === anchorKey);
+  for (const rel of planCopy(libraryDir, manifest)) {
+    const targetFile = join(targetLibDir, rel);
+    if (!existsSync(targetFile)) continue;
+    if (statSync(targetFile).isDirectory()) { edits.push(rel); continue; }
+    const key = toPosix(rel);
+    const recorded = Object.hasOwn(lock.files, key) ? lock.files[key] : null;
+    const current = contentHash(targetFile, rel === anchor);
     if (current === recorded) continue;
-    if (current === contentHash(join(libraryDir, rel), key === anchorKey)) continue;
+    if (current === contentHash(join(libraryDir, rel), rel === anchor)) continue;
     edits.push(rel);
   }
   return edits.sort();
@@ -257,7 +274,7 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
 
   // An upgrade: halt on a local edit the new version would overwrite.
   if (recorded !== null && !force) {
-    const lock = readLock(targetLibDir, recorded);
+    const lock = readLock(targetLibDir, libraryName, recorded);
     if (!lock) return { status: "halted-unverified", canonical, recorded };
     const conflicts = findLocalEdits(libraryDir, targetLibDir, manifest, anchor, lock);
     if (conflicts.length) return { status: "halted-modified", canonical, recorded, conflicts };

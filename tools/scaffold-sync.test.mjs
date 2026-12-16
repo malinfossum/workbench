@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { extract } from "./extract.mjs";
 
@@ -29,6 +30,18 @@ for (const [library, targets] of Object.entries(BUNDLES)) {
         "current",
         `${target}/${library} is ${r.status}. Re-run: node tools/extract.mjs ${library} ${target}`,
       );
+    });
+    // Without a current hash record, every project made from the scaffold halts on its first upgrade.
+    test(`${target}/${library} ships a current hash record`, () => {
+      const fresh = mkdtempSync(join(tmpdir(), "wb-lock-"));
+      try {
+        extract({ libraryName: library, workbenchRoot: WORKBENCH, targetDir: fresh });
+        const lock = (dir) => JSON.parse(readFileSync(join(dir, library, "extract-lock.json"), "utf8"));
+        assert.deepEqual(lock(join(WORKBENCH, target)), lock(fresh),
+          `${target}/${library}/extract-lock.json is missing or stale. Re-run: node tools/extract.mjs ${library} ${target}`);
+      } finally {
+        rmSync(fresh, { recursive: true, force: true });
+      }
     });
   }
 }
