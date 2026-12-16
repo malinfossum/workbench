@@ -476,6 +476,23 @@ test("a case-only rename of a folder halts too, and a hand rename of an edited f
   second.cleanup();
 });
 
+test("a folder renamed by hand after the halt syncs with nothing removed or kept", () => {
+  const { lib, bump, copy, run, lock, cleanup } = upgradeFixture();
+  bump();
+  renameSync(join(lib, "tokens"), join(lib, "Tokens"));
+  writeFileSync(join(lib, "extract.json"), JSON.stringify({ versionFile: "VERSION", include: ["Tokens"] }));
+  assert.equal(run().status, "halted-renamed");
+  renameSync(copy("tokens"), copy("Tokens"));
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, []);
+  assert.deepEqual(r.kept, []);
+  assert.deepEqual(readdirSync(copy()).filter((n) => n.toLowerCase() === "tokens"), ["Tokens"]);
+  assert.match(readFileSync(copy("Tokens", "index.css"), "utf8"), /v1\.4\.0/);
+  assert.deepEqual(Object.keys(lock().files), ["Tokens/colors.css", "Tokens/index.css", "VERSION"]);
+  cleanup();
+});
+
 test("an upgrade turns an untouched file into the folder the new version ships", () => {
   const { lib, bump, copy, run, cleanup } = upgradeFixture();
   writeFileSync(join(lib, "tokens", "palettes"), ".p{}");
@@ -557,13 +574,13 @@ test("a manifest path with a trailing slash or ./ still finds its anchor", () =>
   cleanup();
 });
 
-test("--check reports a name that differs only in case as drift, as a real run halts on it", () => {
+test("--check reports a name that differs only in case as a rename, once, as a real run halts on it", () => {
   const { lib, copy, run, cleanup } = upgradeFixture();
   rmSync(join(lib, "tokens", "colors.css"));
   writeFileSync(join(lib, "tokens", "Colors.css"), ".c{color:red}");
   const r = run({ check: true });
-  assert.equal(r.status, "drifted");
-  assert.ok(r.conflicts.includes("tokens/colors.css → tokens/Colors.css"), `got ${r.conflicts}`);
+  assert.equal(r.status, "renamed");
+  assert.deepEqual(r.conflicts, ["tokens/colors.css → tokens/Colors.css"]);
   assert.equal(run().status, "halted-renamed");
   assert.ok(exists(copy("tokens", "colors.css")));
   cleanup();

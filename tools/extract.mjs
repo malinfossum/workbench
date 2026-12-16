@@ -185,13 +185,24 @@ function recordMatcher(recordedHashes) {
     : (byCase.get(rel.toLowerCase()) ?? []).includes(current);
 }
 
+// Whether every segment of key sits in the copy under that exact name. On Windows and macOS
+// the file system answers for any case, and realpath keeps the case it was given.
+function exactPath(targetLibDir, key) {
+  let dir = targetLibDir;
+  for (const name of key.split("/")) {
+    try { if (!readdirSync(dir).includes(name)) return false; } catch { return false; }
+    dir = join(dir, name);
+  }
+  return true;
+}
+
 // The file at key, if key is a plain path to a file inside the copy: its real path must be
-// the key itself, so a record key that leaves the copy, takes a detour ("a/../b") or passes
-// through a symlink is never read or removed.
+// the key itself, in the same case, so a record key that leaves the copy, takes a detour
+// ("a/../b"), passes through a symlink or names a file renamed by hand is never read or removed.
 function fileInCopy(targetLibDir, key) {
   let abs;
   try { abs = assertWithinRoot(targetLibDir, key); } catch { return null; }
-  if (!existsSync(abs) || statSync(abs).isDirectory()) return null;
+  if (!exactPath(targetLibDir, key) || statSync(abs).isDirectory()) return null;
   if (toPosix(relative(realpathSync(targetLibDir), realpathSync(abs))) !== key) return null;
   return abs;
 }
@@ -295,21 +306,14 @@ function findCaseRenames(targetLibDir, files) {
 
 // Recorded files the library no longer ships. An untouched one is removed, so the copy
 // holds only what the library ships; an edited one stays and is reported as kept. Only a
-// key fileInCopy accepts is ever touched. A key that matches a shipped path in all but case,
-// with no file of its exact name, is a rename already done by hand: on Windows and macOS it
-// names the shipped file itself.
+// key fileInCopy accepts is ever touched, so a key renamed by hand (file or folder) drops
+// out: on Windows and macOS it would name the shipped file itself.
 function planRemovals(targetLibDir, files, anchor, recordedHashes) {
   const shipped = new Set(files);
-  const shippedByCase = new Set(files.map((rel) => rel.toLowerCase()));
-  const hasExactName = (key) => {
-    const dir = join(targetLibDir, dirname(key));
-    return existsSync(dir) && statSync(dir).isDirectory() && readdirSync(dir).includes(posix.basename(key));
-  };
   const removed = [];
   const kept = [];
   for (const key of Object.keys(recordedHashes)) {
-    if (shipped.has(key) || (shippedByCase.has(key.toLowerCase()) && !hasExactName(key))) continue;
-    if (!fileInCopy(targetLibDir, key)) continue;
+    if (shipped.has(key) || !fileInCopy(targetLibDir, key)) continue;
     (untouched(targetLibDir, key, anchor, recordedHashes) ? removed : kept).push(key);
   }
   return { removed: removed.sort(), kept: kept.sort() };
@@ -360,9 +364,12 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
     // Without it the next upgrade halts unverified.
     const unrecorded = recorded !== null && !readLock(targetLibDir, libraryName, recorded);
     if (recorded !== canonical) return { status: "stale", canonical, recorded, unrecorded };
-    // Same version string can still hide content drift — compare the files themselves. A
-    // name that differs only in case passes the compare on Windows and macOS, so check it too.
-    const conflicts = [...findCaseRenames(targetLibDir, files), ...findDrift(targetLibDir, files, anchor, libHashes)];
+    // A name that differs only in case passes the compare on Windows and macOS, and a real
+    // run halts on it, so it comes first and alone: re-running extract would not fix it.
+    const renames = findCaseRenames(targetLibDir, files);
+    if (renames.length) return { status: "renamed", canonical, recorded, conflicts: renames, unrecorded };
+    // Same version string can still hide content drift — compare the files themselves.
+    const conflicts = findDrift(targetLibDir, files, anchor, libHashes);
     if (conflicts.length) return { status: "drifted", canonical, recorded, conflicts, unrecorded };
     return { status: "current", canonical, recorded, unrecorded };
   }
@@ -427,6 +434,8 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
 }
 
 // ---- CLI ----
+const RENAME_HINT = "names that differ only in case from what the library ships (rename each by hand, e.g. git mv, then re-run)";
+
 function main(argv) {
   const flags = new Set(argv.filter((a) => a.startsWith("--")));
   const [library, target] = argv.filter((a) => !a.startsWith("--"));
@@ -449,7 +458,8 @@ function main(argv) {
     const hint = {
       drifted: "content drift within the same version (re-run extract to sync)",
       "halted-blocked": "paths in the way of what the new version ships, as the other kind (move them out of the copy, then re-run)",
-      "halted-renamed": "names that differ only in case from what the library ships (rename each by hand, e.g. git mv, then re-run)",
+      "halted-renamed": RENAME_HINT,
+      renamed: RENAME_HINT,
     }[r.status] ?? "locally-modified files (pass --force to overwrite; a path of the wrong kind has to be moved by hand)";
     console.error(`${hint}:\n  ` + r.conflicts.join("\n  "));
   }
@@ -461,6 +471,7 @@ function main(argv) {
     const fix = {
       stale: "the upgrade will halt unverified: check the copy for edits, then pass --force once.",
       drifted: "resolve the drift above first; the run that syncs it writes the record.",
+      renamed: "rename those by hand first; the run that syncs the copy after that writes the record.",
       current: "run extract once without --check to write it.",
     }[r.status];
     console.error(`note: no hash record from an earlier extract of v${r.recorded} (extract-lock.json); ${fix}`);
