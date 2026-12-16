@@ -37,8 +37,12 @@ for (const [library, targets] of Object.entries(BUNDLES)) {
       try {
         extract({ libraryName: library, workbenchRoot: WORKBENCH, targetDir: fresh });
         const lock = (dir) => JSON.parse(readFileSync(join(dir, library, "extract-lock.json"), "utf8"));
-        assert.deepEqual(lock(join(WORKBENCH, target)), lock(fresh),
-          `${target}/${library}/extract-lock.json is missing or stale. Re-run: node tools/extract.mjs ${library} ${target}`);
+        const [have, want] = [lock(join(WORKBENCH, target)), lock(fresh)];
+        // extract keeps an edited file the library dropped, and its record entry, so a re-run can't fix that.
+        const leftovers = Object.keys(have.files ?? {}).filter((key) => !Object.hasOwn(want.files, key));
+        assert.deepEqual(have, want, leftovers.length
+          ? `${target}/${library} still holds edited files the library no longer ships: ${leftovers.join(", ")}. Delete them, then re-run: node tools/extract.mjs ${library} ${target}`
+          : `${target}/${library}/extract-lock.json is missing or stale. Re-run: node tools/extract.mjs ${library} ${target}`);
       } finally {
         rmSync(fresh, { recursive: true, force: true });
       }

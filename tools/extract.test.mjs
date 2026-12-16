@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, renameSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -339,18 +339,17 @@ test("an upgrade keeps an edited file the new version no longer ships, and repor
   cleanup();
 });
 
-test("a file dropped without a version bump stays recorded, so the next upgrade removes it", () => {
-  const { lib, bump, copy, run, lock, cleanup } = upgradeFixture();
+test("a same-version run removes a file the library dropped without a version bump", () => {
+  const { lib, copy, run, lock, cleanup } = upgradeFixture();
   writeFileSync(join(lib, "tokens", "legacy.css"), ".l{}");
   run();
   rmSync(join(lib, "tokens", "legacy.css"));
-  assert.equal(run().status, "noop");
-  assert.ok(Object.hasOwn(lock().files, "tokens/legacy.css"));
-  bump();
   const r = run();
+  assert.equal(r.status, "synced");
   assert.deepEqual(r.removed, ["tokens/legacy.css"]);
   assert.ok(!exists(copy("tokens", "legacy.css")));
   assert.ok(!Object.hasOwn(lock().files, "tokens/legacy.css"));
+  assert.equal(run().status, "noop");
   cleanup();
 });
 
@@ -432,42 +431,49 @@ test("a record key that leaves the copy is never removed, even with a matching h
   cleanup();
 });
 
-test("an upgrade that only changes a file name's case lands the new name", () => {
+test("a case-only rename halts, even with --force, until it is renamed by hand", () => {
   const { lib, bump, copy, run, lock, cleanup } = upgradeFixture();
   bump();
   rmSync(join(lib, "tokens", "colors.css"));
   writeFileSync(join(lib, "tokens", "Colors.css"), ".c{color:blue}");
+  for (const force of [false, true]) {
+    const r = run({ force });
+    assert.equal(r.status, "halted-renamed");
+    assert.deepEqual(r.conflicts, ["tokens/colors.css → tokens/Colors.css"]);
+  }
+  assert.match(readFileSync(copy("tokens", "index.css"), "utf8"), /v1\.3\.0/, "nothing is written");
+  renameSync(copy("tokens", "colors.css"), copy("tokens", "Colors.css"));
   const r = run();
   assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, []);
   assert.deepEqual(r.kept, []);
-  const names = readdirSync(copy("tokens"));
-  assert.ok(names.includes("Colors.css") && !names.includes("colors.css"), `got ${names}`);
+  assert.deepEqual(readdirSync(copy("tokens")).filter((n) => n.toLowerCase() === "colors.css"), ["Colors.css"]);
   assert.equal(readFileSync(copy("tokens", "Colors.css"), "utf8"), ".c{color:blue}");
-  assert.ok(Object.hasOwn(lock().files, "tokens/Colors.css"));
+  assert.ok(Object.hasOwn(lock().files, "tokens/Colors.css") && !Object.hasOwn(lock().files, "tokens/colors.css"));
   cleanup();
 });
 
-test("a case-only rename over an edited file halts where the names collide, and keeps it where they don't", () => {
+test("a case-only rename of a folder halts too, and a hand rename of an edited file still halts on the edit", () => {
   const { lib, bump, copy, run, cleanup } = upgradeFixture();
   writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
-  const caseInsensitive = exists(copy("tokens", "COLORS.CSS"));
   bump();
-  rmSync(join(lib, "tokens", "colors.css"));
-  writeFileSync(join(lib, "tokens", "Colors.css"), ".c{color:blue}");
+  renameSync(join(lib, "tokens"), join(lib, "Tokens"));
+  writeFileSync(join(lib, "extract.json"), JSON.stringify({ versionFile: "VERSION", include: ["Tokens"] }));
   const r = run();
-  if (caseInsensitive) {
-    assert.equal(r.status, "halted-modified");
-    assert.deepEqual(r.conflicts, ["tokens/Colors.css"]);
-    const forced = run({ force: true });
-    assert.deepEqual(forced.kept, [], "a forced copy overwrote it, so it is not reported as kept");
-    assert.deepEqual(forced.removed, []);
-    const names = readdirSync(copy("tokens"));
-    assert.ok(names.includes("Colors.css") && !names.includes("colors.css"), `got ${names}`);
-  } else {
-    assert.equal(r.status, "synced");
-    assert.deepEqual(r.kept, ["tokens/colors.css"]);
-  }
+  assert.equal(r.status, "halted-renamed");
+  assert.deepEqual(r.conflicts, ["tokens → Tokens"]);
   cleanup();
+
+  const second = upgradeFixture();
+  writeFileSync(second.copy("tokens", "colors.css"), ".c{color:hotpink}");
+  second.bump();
+  rmSync(join(second.lib, "tokens", "colors.css"));
+  writeFileSync(join(second.lib, "tokens", "Colors.css"), ".c{color:blue}");
+  renameSync(second.copy("tokens", "colors.css"), second.copy("tokens", "Colors.css"));
+  const edited = second.run();
+  assert.equal(edited.status, "halted-modified");
+  assert.deepEqual(edited.conflicts, ["tokens/Colors.css"]);
+  second.cleanup();
 });
 
 test("an upgrade turns an untouched file into the folder the new version ships", () => {

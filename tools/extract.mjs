@@ -268,38 +268,49 @@ function readLock(targetLibDir, libraryName, version) {
   }
 }
 
-const sameFile = (a, b) => {
-  const [x, y] = [statSync(a, { bigint: true }), statSync(b, { bigint: true })];
-  return x.ino !== 0n && x.dev === y.dev && x.ino === y.ino; // some network mounts report 0 for every file
-};
-
-// Recorded files the new version no longer ships. An untouched one is removed, so the copy
-// holds only what the library ships; an edited one stays and is reported as kept. Only a
-// key fileInCopy accepts is ever touched. A key that is a shipped file under another case
-// (Windows, macOS) is renamed: removed before the copy so the new name's case lands, and
-// reported as neither, since the copy rewrites it; an edited one only with --force.
-function planRemovals(targetLibDir, files, anchor, recordedHashes, force) {
-  const shipped = new Set(files);
-  const shippedByCase = new Map(files.map((rel) => [rel.toLowerCase(), rel]));
-  const removed = [];
-  const kept = [];
-  const renamed = [];
-  for (const key of Object.keys(recordedHashes)) {
-    if (shipped.has(key)) continue;
-    const abs = fileInCopy(targetLibDir, key);
-    if (!abs) continue;
-    const twin = shippedByCase.get(key.toLowerCase());
-    const clean = untouched(targetLibDir, key, anchor, recordedHashes);
-    const isTwin = twin && existsSync(join(targetLibDir, twin)) && sameFile(abs, join(targetLibDir, twin));
-    if (isTwin && (clean || force)) renamed.push(key);
-    else (clean ? removed : kept).push(key);
+// Shipped paths whose name in the copy differs only in case, as "copy name → shipped name".
+// Windows and macOS would write the new content under the old name, so a case-only rename
+// halts on every platform and the user renames by hand (git mv), which git also needs to see.
+function findCaseRenames(targetLibDir, files) {
+  const listings = new Map();
+  const list = (dir) => {
+    const abs = join(targetLibDir, dir);
+    if (!listings.has(dir)) listings.set(dir, existsSync(abs) && statSync(abs).isDirectory() ? readdirSync(abs) : []);
+    return listings.get(dir);
+  };
+  const renames = new Set();
+  for (const rel of files) {
+    const segments = rel.split("/");
+    for (let i = 0; i < segments.length; i++) {
+      const parent = segments.slice(0, i).join("/");
+      const names = list(parent);
+      if (names.includes(segments[i])) continue;
+      const onDisk = names.find((name) => name.toLowerCase() === segments[i].toLowerCase());
+      if (onDisk) renames.add(`${[...segments.slice(0, i), onDisk].join("/")} → ${segments.slice(0, i + 1).join("/")}`);
+      break;
+    }
   }
-  return { removed: removed.sort(), kept: kept.sort(), renamed };
+  return [...renames].sort();
 }
 
-// Deletes each file, then every folder on its way up that the delete left empty.
+// Recorded files the library no longer ships. An untouched one is removed, so the copy
+// holds only what the library ships; an edited one stays and is reported as kept. Only a
+// key fileInCopy accepts is ever touched. A key that matches a shipped path in all but case
+// is a rename already done by hand: on Windows and macOS it names the shipped file itself.
+function planRemovals(targetLibDir, files, anchor, recordedHashes) {
+  const shipped = new Set(files.map((rel) => rel.toLowerCase()));
+  const removed = [];
+  const kept = [];
+  for (const key of Object.keys(recordedHashes)) {
+    if (shipped.has(key.toLowerCase()) || !fileInCopy(targetLibDir, key)) continue;
+    (untouched(targetLibDir, key, anchor, recordedHashes) ? removed : kept).push(key);
+  }
+  return { removed: removed.sort(), kept: kept.sort() };
+}
+
 const pick = (hashes, keys) => Object.fromEntries(keys.map((key) => [key, hashes[key]]));
 
+// Deletes each file, then every folder on its way up that the delete left empty.
 function removeFiles(targetLibDir, rels) {
   for (const rel of rels) {
     rmSync(join(targetLibDir, rel));
@@ -355,9 +366,17 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
     return { status: "copied-fresh", canonical, files };
   }
 
+  // Before any write, --force included: no flag makes a case-only rename land safely.
+  const renames = findCaseRenames(targetLibDir, files);
+  if (renames.length) return { status: "halted-renamed", canonical, recorded, conflicts: renames };
+
   if (recorded === canonical && !force) {
     const conflicts = findConflicts(targetLibDir, files, anchor, libHashes);
     if (conflicts.length) return { status: "halted-modified", canonical, conflicts };
+    // A file the library dropped without a version bump goes the same way as on an upgrade.
+    const lock = readLock(targetLibDir, libraryName, canonical);
+    const { removed, kept } = lock ? planRemovals(targetLibDir, files, anchor, lock.files) : { removed: [], kept: [] };
+    removeFiles(targetLibDir, removed);
     // A deleted file has no local edit to lose, so put it back without --force.
     const missing = files.filter((rel) => !existsSync(join(targetLibDir, rel)));
     for (const rel of missing) {
@@ -365,12 +384,9 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
       cpSync(join(libraryDir, rel), join(targetLibDir, rel));
     }
     // The copy now matches the library, so a copy from before the record can start one here.
-    // A file the library dropped without a version bump stays recorded until an upgrade handles it.
-    const lock = readLock(targetLibDir, libraryName, canonical);
-    const left = lock ? planRemovals(targetLibDir, files, anchor, lock.files, false) : null;
-    writeLock(targetLibDir, libraryName, canonical, libHashes, left ? pick(lock.files, [...left.removed, ...left.kept]) : {});
-    if (!missing.length) return { status: "noop", canonical };
-    return { status: "restored", canonical, files: missing };
+    writeLock(targetLibDir, libraryName, canonical, libHashes, lock ? pick(lock.files, kept) : {});
+    const status = missing.length ? "restored" : removed.length ? "synced" : "noop";
+    return { status, canonical, files: missing, removed, kept };
   }
 
   if (recorded === null && readdirSync(targetLibDir).length && !force) {
@@ -394,11 +410,8 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   }
 
   // Without a record there is no telling an untouched dropped file from an edited one, so nothing goes.
-  const { removed, kept, renamed } = lock
-    ? planRemovals(targetLibDir, files, anchor, lock.files, force)
-    : { removed: [], kept: [], renamed: [] };
-  // Before the copy, so a case-only rename lands its new name and a path that changes kind is clear.
-  removeFiles(targetLibDir, [...removed, ...renamed]);
+  const { removed, kept } = lock ? planRemovals(targetLibDir, files, anchor, lock.files) : { removed: [], kept: [] };
+  removeFiles(targetLibDir, removed); // before the copy, so a path that changes kind is clear
   doCopy(libraryDir, targetLibDir, manifest);
   writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
   writeLock(targetLibDir, libraryName, canonical, libHashes, lock ? pick(lock.files, kept) : {});
@@ -428,7 +441,8 @@ function main(argv) {
     const hint = {
       drifted: "content drift within the same version (re-run extract to sync)",
       "halted-blocked": "paths in the way of what the new version ships, as the other kind (move them out of the copy, then re-run)",
-    }[r.status] ?? "locally-modified files (pass --force to overwrite)";
+      "halted-renamed": "names that differ only in case from what the library ships (rename each by hand, e.g. git mv, then re-run)",
+    }[r.status] ?? "locally-modified files (pass --force to overwrite; a path of the wrong kind has to be moved by hand)";
     console.error(`${hint}:\n  ` + r.conflicts.join("\n  "));
   }
   if (r.status === "halted-unverified") {
