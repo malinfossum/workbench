@@ -141,10 +141,10 @@ function contentHash(absFile, isAnchorFile) {
   return "sha256-" + createHash("sha256").update(comparable(readFileSync(absFile), isAnchorFile)).digest("hex");
 }
 
-// Key → hash for each file, keys in code-unit order so the record is identical on every machine.
+// Key → hash for each file.
 function hashFiles(dir, files, anchor) {
   const hashes = {};
-  for (const rel of [...files].sort()) hashes[rel] = contentHash(join(dir, rel), rel === anchor);
+  for (const rel of files) hashes[rel] = contentHash(join(dir, rel), rel === anchor);
   return hashes;
 }
 
@@ -171,9 +171,9 @@ function findDrift(targetLibDir, files, anchor, libHashes) {
   });
 }
 
-// Whether a copy's file still holds what the record says was copied there. A name the
-// record lacks may be a case-only rename: on Windows and macOS the old name's file
-// answers for the new one, so a record key that differs only in case counts too.
+// Whether a copy's file still holds what the record says was copied there. A shipped name
+// the record lacks may be one the user renamed by hand after a case-only rename halted:
+// the record still holds the old name, so a key that differs only in case counts too.
 function recordMatcher(recordedHashes) {
   const byCase = new Map();
   for (const [key, hash] of Object.entries(recordedHashes)) {
@@ -227,19 +227,22 @@ function clearable(targetLibDir, path, anchor, recordedHashes) {
   });
 }
 
+// Paths of the wrong kind in the way of a shipped file that the removals won't clear.
+// Either would make the copy fail halfway.
+function findBlocked(targetLibDir, files, anchor, recordedHashes) {
+  const blocked = new Set(files.map((rel) => obstruction(targetLibDir, rel)).filter(Boolean));
+  return [...blocked].filter((path) => !clearable(targetLibDir, path, anchor, recordedHashes)).sort();
+}
+
 // Files a write would overwrite that hold content of the user's own: anything that differs
 // from both the record (empty at the same version) and the library, or a path of the wrong
 // kind that the upgrade won't clear. A missing file loses nothing; a file the library no
 // longer ships is left to planRemovals.
 function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = {}) {
-  const conflicts = new Set();
+  const conflicts = new Set(findBlocked(targetLibDir, files, anchor, recordedHashes));
   const matchesRecord = recordMatcher(recordedHashes);
   for (const rel of files) {
-    const blocked = obstruction(targetLibDir, rel);
-    if (blocked) {
-      if (!clearable(targetLibDir, blocked, anchor, recordedHashes)) conflicts.add(blocked);
-      continue;
-    }
+    if (obstruction(targetLibDir, rel)) continue;
     const targetFile = join(targetLibDir, rel);
     if (!existsSync(targetFile)) continue;
     const current = contentHash(targetFile, rel === anchor);
@@ -255,6 +258,7 @@ function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = 
 // purpose), so a local edit is a file whose hash no longer matches the record.
 const LOCK_FILE = "extract-lock.json";
 
+// Keys go in code-unit order so the record is identical on every machine.
 // Writes only when the content changes, so a noop run leaves the file alone
 // (a CRLF checkout of the same record counts as unchanged). Carried entries are files the
 // library no longer ships that are still in the copy: they keep their old hash, so the next
@@ -313,8 +317,9 @@ function planRemovals(targetLibDir, files, anchor, recordedHashes) {
   const removed = [];
   const kept = [];
   for (const key of Object.keys(recordedHashes)) {
-    if (shipped.has(key) || !fileInCopy(targetLibDir, key)) continue;
-    (untouched(targetLibDir, key, anchor, recordedHashes) ? removed : kept).push(key);
+    const abs = shipped.has(key) ? null : fileInCopy(targetLibDir, key);
+    if (!abs) continue;
+    (contentHash(abs, key === anchor) === recordedHashes[key] ? removed : kept).push(key);
   }
   return { removed: removed.sort(), kept: kept.sort() };
 }
@@ -358,11 +363,15 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   const recorded = readRecordedVersion(targetLibDir, anchor);
   const files = planCopy(libraryDir, manifest);
   const libHashes = hashFiles(libraryDir, files, anchor);
+  // The record of the version the copy carries; at the same version, the current one.
+  const lock = recorded === null ? null : readLock(targetLibDir, libraryName, recorded);
+  // Without a record there is no telling an untouched dropped file from an edited one, so nothing goes.
+  const recordedHashes = lock?.files ?? {};
 
   if (check) {
     // A note, not a failure: a copy made before the record existed would turn red in CI.
     // Without it the next upgrade halts unverified.
-    const unrecorded = recorded !== null && !readLock(targetLibDir, libraryName, recorded);
+    const unrecorded = recorded !== null && !lock;
     if (recorded !== canonical) return { status: "stale", canonical, recorded, unrecorded };
     // A name that differs only in case passes the compare on Windows and macOS, and a real
     // run halts on it, so it comes first and alone: re-running extract would not fix it.
@@ -389,8 +398,7 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
     const conflicts = findConflicts(targetLibDir, files, anchor, libHashes);
     if (conflicts.length) return { status: "halted-modified", canonical, conflicts };
     // A file the library dropped without a version bump goes the same way as on an upgrade.
-    const lock = readLock(targetLibDir, libraryName, canonical);
-    const { removed, kept } = lock ? planRemovals(targetLibDir, files, anchor, lock.files) : { removed: [], kept: [] };
+    const { removed, kept } = planRemovals(targetLibDir, files, anchor, recordedHashes);
     removeFiles(targetLibDir, removed);
     // A deleted file has no local edit to lose, so put it back without --force.
     const missing = files.filter((rel) => !existsSync(join(targetLibDir, rel)));
@@ -399,7 +407,7 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
       cpSync(join(libraryDir, rel), join(targetLibDir, rel));
     }
     // The copy now matches the library, so a copy from before the record can start one here.
-    writeLock(targetLibDir, libraryName, canonical, libHashes, lock ? pick(lock.files, kept) : {});
+    writeLock(targetLibDir, libraryName, canonical, libHashes, pick(recordedHashes, kept));
     const status = missing.length ? "restored" : removed.length ? "synced" : "noop";
     return { status, canonical, files: missing, removed, kept };
   }
@@ -409,27 +417,24 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   }
 
   // An upgrade: halt on a local edit the new version would overwrite.
-  const lock = recorded === null ? null : readLock(targetLibDir, libraryName, recorded);
   if (recorded !== null && !force) {
     if (!lock) return { status: "halted-unverified", canonical, recorded };
-    const conflicts = findConflicts(targetLibDir, files, anchor, libHashes, lock.files);
+    const conflicts = findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes);
     if (conflicts.length) return { status: "halted-modified", canonical, recorded, conflicts };
   }
 
   // --force skips the guard, but a path of the wrong kind that the removals won't clear
   // would still make the copy fail halfway, so stop before anything is removed.
   if (force) {
-    const blocked = [...new Set(files.map((rel) => obstruction(targetLibDir, rel)).filter(Boolean))]
-      .filter((path) => !clearable(targetLibDir, path, anchor, lock?.files ?? {}));
-    if (blocked.length) return { status: "halted-blocked", canonical, recorded, conflicts: blocked.sort() };
+    const blocked = findBlocked(targetLibDir, files, anchor, recordedHashes);
+    if (blocked.length) return { status: "halted-blocked", canonical, recorded, conflicts: blocked };
   }
 
-  // Without a record there is no telling an untouched dropped file from an edited one, so nothing goes.
-  const { removed, kept } = lock ? planRemovals(targetLibDir, files, anchor, lock.files) : { removed: [], kept: [] };
+  const { removed, kept } = planRemovals(targetLibDir, files, anchor, recordedHashes);
   removeFiles(targetLibDir, removed); // before the copy, so a path that changes kind is clear
   doCopy(libraryDir, targetLibDir, manifest);
   writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
-  writeLock(targetLibDir, libraryName, canonical, libHashes, lock ? pick(lock.files, kept) : {});
+  writeLock(targetLibDir, libraryName, canonical, libHashes, pick(recordedHashes, kept));
   return { status: "synced", canonical, recorded, files, removed, kept };
 }
 

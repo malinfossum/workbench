@@ -238,6 +238,7 @@ test("extract refuses a manifest anchor that escapes the library", () => {
 
 const DS = "design-system";
 const LOCK = "extract-lock.json";
+const sha = (text) => "sha256-" + createHash("sha256").update(text).digest("hex");
 
 function upgradeFixture() {
   const { root, target } = fixtureWorkbench();
@@ -420,7 +421,7 @@ test("a record key that leaves the copy is never removed, even with a matching h
   const planted = join(copy(), "..", "planted.css");
   writeFileSync(planted, ".p{}");
   const record = lock();
-  record.files["../planted.css"] = "sha256-" + createHash("sha256").update(".p{}").digest("hex");
+  record.files["../planted.css"] = sha(".p{}");
   record.files["tokens/../tokens/colors.css"] = record.files["tokens/colors.css"];
   writeFileSync(copy(LOCK), JSON.stringify(record));
   bump();
@@ -453,7 +454,7 @@ test("a case-only rename halts, even with --force, until it is renamed by hand",
   cleanup();
 });
 
-test("a case-only rename of a folder halts too, and a hand rename of an edited file still halts on the edit", () => {
+test("a case-only rename of a folder halts too", () => {
   const { lib, bump, copy, run, cleanup } = upgradeFixture();
   writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
   bump();
@@ -463,17 +464,19 @@ test("a case-only rename of a folder halts too, and a hand rename of an edited f
   assert.equal(r.status, "halted-renamed");
   assert.deepEqual(r.conflicts, ["tokens → Tokens"]);
   cleanup();
+});
 
-  const second = upgradeFixture();
-  writeFileSync(second.copy("tokens", "colors.css"), ".c{color:hotpink}");
-  second.bump();
-  rmSync(join(second.lib, "tokens", "colors.css"));
-  writeFileSync(join(second.lib, "tokens", "Colors.css"), ".c{color:blue}");
-  renameSync(second.copy("tokens", "colors.css"), second.copy("tokens", "Colors.css"));
-  const edited = second.run();
+test("a hand rename of an edited file still halts on the edit", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
+  bump();
+  rmSync(join(lib, "tokens", "colors.css"));
+  writeFileSync(join(lib, "tokens", "Colors.css"), ".c{color:blue}");
+  renameSync(copy("tokens", "colors.css"), copy("tokens", "Colors.css"));
+  const edited = run();
   assert.equal(edited.status, "halted-modified");
   assert.deepEqual(edited.conflicts, ["tokens/Colors.css"]);
-  second.cleanup();
+  cleanup();
 });
 
 test("a folder renamed by hand after the halt syncs with nothing removed or kept", () => {
@@ -551,7 +554,7 @@ test("an upgrade never removes a file reached through a symlinked folder", () =>
   writeFileSync(join(outside, "victim.css"), ".v{}");
   symlinkSync(outside, copy("tokens", "ext"), "junction");
   const record = lock();
-  record.files["tokens/ext/victim.css"] = "sha256-" + createHash("sha256").update(".v{}").digest("hex");
+  record.files["tokens/ext/victim.css"] = sha(".v{}");
   writeFileSync(copy(LOCK), JSON.stringify(record));
   bump();
   const r = run();
