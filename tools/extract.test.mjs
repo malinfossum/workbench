@@ -491,3 +491,39 @@ test("a manifest anchor written with a forward slash is still hashed without its
   assert.equal(run().status, "synced");
   cleanup();
 });
+
+test("a pre-release version reads back whole, so its record matches", () => {
+  const { lib, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "VERSION"), "1.4.0-beta\n");
+  run();
+  assert.equal(readRecordedVersion(join(copy(), ".."), join("design-system", "tokens", "index.css")), "1.4.0-beta");
+  assert.equal(run().status, "noop");
+  cleanup();
+});
+
+test("a same-version run halts on a file where the library ships a folder, instead of crashing", () => {
+  const { lib, copy, run, cleanup } = upgradeFixture();
+  mkdirSync(join(lib, "tokens", "palettes"));
+  writeFileSync(join(lib, "tokens", "palettes", "ocean.css"), ".o{}");
+  writeFileSync(copy("tokens", "palettes"), "mine");
+  const r = run();
+  assert.equal(r.status, "halted-modified");
+  assert.deepEqual(r.conflicts, [join("tokens", "palettes")]);
+  cleanup();
+});
+
+test("a manifest include written with forward slashes still finds a blocking file", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "extract.json"), JSON.stringify({
+    versionFile: "VERSION", include: ["tokens", "extra/more.css"],
+  }));
+  run({ force: true });
+  writeFileSync(copy("extra"), "mine");
+  bump();
+  mkdirSync(join(lib, "extra"), { recursive: true });
+  writeFileSync(join(lib, "extra", "more.css"), ".m{}");
+  const r = run();
+  assert.equal(r.status, "halted-modified");
+  assert.deepEqual(r.conflicts, ["extra"]);
+  cleanup();
+});

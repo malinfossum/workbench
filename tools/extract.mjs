@@ -81,7 +81,9 @@ export function anchorRel(manifest) {
 }
 
 const HEADER_LINE_RE = /^\/\* workbench-lib:.*\*\/\r?\n?/;
-const HEADER_READ_RE = /^\/\* workbench-lib:\s*\S+\s+v(\S+?)\s*(?:,|—|-).*\*\//;
+// The version ends at the comma the writer emits, or at the spaced dash of older stamps,
+// so a pre-release like 1.4.0-beta reads back whole.
+const HEADER_READ_RE = /^\/\* workbench-lib:\s*\S+\s+v(\S+?)(?:,|\s+(?:—|-)).*\*\//;
 
 export function readRecordedVersion(targetLibDir, anchor) {
   const file = join(targetLibDir, anchor);
@@ -212,7 +214,7 @@ function findLocalEdits(libraryDir, targetLibDir, manifest, anchor, lock) {
 
 // The first folder on the way to rel that exists in the copy as a file, or null.
 function blockingParent(targetLibDir, rel) {
-  const segments = rel.split(sep);
+  const segments = rel.split(/[\\/]/); // a manifest entry may use "/" on Windows
   for (let i = 1; i < segments.length; i++) {
     const parent = join(...segments.slice(0, i));
     const abs = join(targetLibDir, parent);
@@ -263,7 +265,10 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   }
 
   if (recorded === canonical && !force) {
-    const conflicts = findDrift(libraryDir, targetLibDir, manifest, anchor);
+    const conflicts = [...new Set([
+      ...findDrift(libraryDir, targetLibDir, manifest, anchor),
+      ...planCopy(libraryDir, manifest).map((rel) => blockingParent(targetLibDir, rel)).filter(Boolean),
+    ])].sort();
     if (conflicts.length) return { status: "halted-modified", canonical, conflicts };
     // A deleted file has no local edit to lose, so put it back without --force.
     const missing = planCopy(libraryDir, manifest).filter((rel) => !existsSync(join(targetLibDir, rel)));
