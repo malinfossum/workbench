@@ -8,7 +8,8 @@ import {
   readCanonicalVersion, anchorRel, readRecordedVersion, writeVersionHeader,
   extract,
 } from "./extract.mjs";
-import { readFileSync, existsSync as exists } from "node:fs";
+import { readFileSync, readdirSync, existsSync as exists } from "node:fs";
+import { createHash } from "node:crypto";
 
 function fixtureLib() {
   const dir = mkdtempSync(join(tmpdir(), "wb-lib-"));
@@ -52,7 +53,7 @@ test("assertWithinRoot rejects escapes", () => {
 test("planCopy includes tokens and the version file, excludes gallery", () => {
   const dir = fixtureLib();
   const files = planCopy(dir, loadManifest(dir));
-  assert.deepEqual(files, [join("tokens", "index.css"), "VERSION"]);
+  assert.deepEqual(files, ["tokens/index.css", "VERSION"]);
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -115,7 +116,7 @@ test("--check reports drifted when contents differ within the same version", () 
   writeFileSync(join(target, "design-system", "tokens", "index.css"), "/* workbench-lib: design-system v1.3.0 — x */\n.DRIFT{}");
   const r = extract({ libraryName: "design-system", workbenchRoot: root, targetDir: target, check: true });
   assert.equal(r.status, "drifted");
-  assert.deepEqual(r.conflicts, [join("tokens", "index.css")]);
+  assert.deepEqual(r.conflicts, ["tokens/index.css"]);
   rmSync(root, { recursive: true, force: true }); rmSync(target, { recursive: true, force: true });
 });
 
@@ -148,7 +149,7 @@ test("a same-version run restores a deleted file and still halts on a local edit
 
   const r = extract({ libraryName: "design-system", workbenchRoot: root, targetDir: target });
   assert.equal(r.status, "restored");
-  assert.deepEqual(r.files, [join("tokens", "colors.css")]);
+  assert.deepEqual(r.files, ["tokens/colors.css"]);
   assert.equal(readFileSync(deleted, "utf8"), ".c{}");
 
   // A local edit next to a missing file halts the whole run: nothing is written.
@@ -209,7 +210,7 @@ function fixtureJsLibrary() {
 
 test("anchorRel honours a manifest anchor and defaults to <include[0]>/index.css", () => {
   assert.equal(anchorRel({ include: ["index.js"], anchor: "index.js" }), "index.js");
-  assert.equal(anchorRel({ include: ["tokens"], anchor: null }), join("tokens", "index.css"));
+  assert.equal(anchorRel({ include: ["tokens"], anchor: null }), "tokens/index.css");
 });
 
 test("extract stamps a JS library through its manifest anchor and stays in sync", () => {
@@ -281,7 +282,7 @@ test("an upgrade halts on a local edit and writes nothing; --force overrides", (
   bump();
   const halted = run();
   assert.equal(halted.status, "halted-modified");
-  assert.deepEqual(halted.conflicts, [join("tokens", "colors.css")]);
+  assert.deepEqual(halted.conflicts, ["tokens/colors.css"]);
   assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:hotpink}");
   assert.equal(readFileSync(copy(LOCK), "utf8"), lockBefore, "a halted run must not touch the record");
   assert.match(readFileSync(copy("tokens", "index.css"), "utf8"), /v1\.3\.0/);
@@ -300,7 +301,7 @@ test("an upgrade halts on an edit to the anchor below its version header", () =>
   bump();
   const r = run();
   assert.equal(r.status, "halted-modified");
-  assert.deepEqual(r.conflicts, [join("tokens", "index.css")]);
+  assert.deepEqual(r.conflicts, ["tokens/index.css"]);
   cleanup();
 });
 
@@ -321,13 +322,133 @@ test("an upgrade puts a deleted file back without halting", () => {
   cleanup();
 });
 
-test("an upgrade ignores an edit to a file the new version no longer ships", () => {
+test("an upgrade keeps an edited file the new version no longer ships, and reports it", () => {
   const { lib, bump, copy, run, cleanup } = upgradeFixture();
   writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
   bump();
   rmSync(join(lib, "tokens", "colors.css"));
-  assert.equal(run().status, "synced");
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.kept, ["tokens/colors.css"]);
+  assert.deepEqual(r.removed, []);
   assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:hotpink}", "extract never deletes or overwrites it");
+  cleanup();
+});
+
+test("an upgrade removes an untouched file the new version no longer ships, and its emptied folder", () => {
+  const { lib, bump, copy, run, lock, cleanup } = upgradeFixture();
+  mkdirSync(join(lib, "tokens", "old"));
+  writeFileSync(join(lib, "tokens", "old", "legacy.css"), ".l{}");
+  assert.equal(run().status, "restored"); // same version: copies it in and records it
+  bump();
+  rmSync(join(lib, "tokens", "old"), { recursive: true });
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, ["tokens/old/legacy.css"]);
+  assert.deepEqual(r.kept, []);
+  assert.ok(!exists(copy("tokens", "old")), "the emptied folder goes too");
+  assert.ok(exists(copy("tokens", "colors.css")));
+  assert.ok(!Object.hasOwn(lock().files, "tokens/old/legacy.css"));
+  cleanup();
+});
+
+test("an upgrade leaves a hand-made file outside the record alone", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(copy("tokens", "mine.css"), ".mine{}");
+  bump();
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, []);
+  assert.deepEqual(r.kept, []);
+  assert.equal(readFileSync(copy("tokens", "mine.css"), "utf8"), ".mine{}");
+  cleanup();
+});
+
+test("a forced upgrade without a record removes nothing", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "tokens", "legacy.css"), ".l{}");
+  run(); // same version: copies it in and records it
+  rmSync(copy(LOCK));
+  bump();
+  rmSync(join(lib, "tokens", "legacy.css"));
+  const r = run({ force: true });
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, []);
+  assert.ok(exists(copy("tokens", "legacy.css")));
+  cleanup();
+});
+
+test("a record key that leaves the copy is never removed, even with a matching hash", () => {
+  const { bump, copy, run, lock, cleanup } = upgradeFixture();
+  const planted = join(copy(), "..", "planted.css");
+  writeFileSync(planted, ".p{}");
+  const record = lock();
+  record.files["../planted.css"] = "sha256-" + createHash("sha256").update(".p{}").digest("hex");
+  record.files["tokens/../tokens/colors.css"] = record.files["tokens/colors.css"];
+  writeFileSync(copy(LOCK), JSON.stringify(record));
+  bump();
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, []);
+  assert.ok(exists(planted));
+  cleanup();
+});
+
+test("an upgrade that only changes a file name's case lands the new name", () => {
+  const { lib, bump, copy, run, lock, cleanup } = upgradeFixture();
+  bump();
+  rmSync(join(lib, "tokens", "colors.css"));
+  writeFileSync(join(lib, "tokens", "Colors.css"), ".c{color:blue}");
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.kept, []);
+  const names = readdirSync(copy("tokens"));
+  assert.ok(names.includes("Colors.css") && !names.includes("colors.css"), `got ${names}`);
+  assert.equal(readFileSync(copy("tokens", "Colors.css"), "utf8"), ".c{color:blue}");
+  assert.ok(Object.hasOwn(lock().files, "tokens/Colors.css"));
+  cleanup();
+});
+
+test("a case-only rename over an edited file halts where the names collide, and keeps it where they don't", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
+  const caseInsensitive = exists(copy("tokens", "COLORS.CSS"));
+  bump();
+  rmSync(join(lib, "tokens", "colors.css"));
+  writeFileSync(join(lib, "tokens", "Colors.css"), ".c{color:blue}");
+  const r = run();
+  if (caseInsensitive) {
+    assert.equal(r.status, "halted-modified");
+    assert.deepEqual(r.conflicts, ["tokens/Colors.css"]);
+    const forced = run({ force: true });
+    assert.deepEqual(forced.kept, [], "a forced copy overwrote it, so it is not reported as kept");
+  } else {
+    assert.equal(r.status, "synced");
+    assert.deepEqual(r.kept, ["tokens/colors.css"]);
+  }
+  cleanup();
+});
+
+test("--check notes a missing hash record without failing", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  assert.equal(run({ check: true }).unrecorded, false);
+  rmSync(copy(LOCK));
+  const current = run({ check: true });
+  assert.equal(current.status, "current");
+  assert.equal(current.unrecorded, true);
+  bump();
+  const stale = run({ check: true });
+  assert.equal(stale.status, "stale");
+  assert.equal(stale.unrecorded, true);
+  cleanup();
+});
+
+test("--check on a stale copy with its record does not note it", () => {
+  const { bump, run, cleanup } = upgradeFixture();
+  bump();
+  const r = run({ check: true });
+  assert.equal(r.status, "stale");
+  assert.equal(r.unrecorded, false);
   cleanup();
 });
 
@@ -404,7 +525,7 @@ test("an upgrade halts on a hand-made file at a path the new version starts ship
   writeFileSync(join(lib, "tokens", "brand.css"), ".theirs{}");
   const r = run();
   assert.equal(r.status, "halted-modified");
-  assert.deepEqual(r.conflicts, [join("tokens", "brand.css")]);
+  assert.deepEqual(r.conflicts, ["tokens/brand.css"]);
   assert.equal(readFileSync(copy("tokens", "brand.css"), "utf8"), ".mine{}");
   cleanup();
 });
@@ -416,7 +537,7 @@ test("an upgrade spots an edit inside bytes that are not valid UTF-8", () => {
   run(); // same version: copies blob.bin back in and records it
   writeFileSync(copy("tokens", "blob.bin"), Buffer.from([0x41, 0xfe]));
   bump();
-  assert.deepEqual(run().conflicts, [join("tokens", "blob.bin")]);
+  assert.deepEqual(run().conflicts, ["tokens/blob.bin"]);
   cleanup();
 });
 
@@ -427,7 +548,7 @@ test("an upgrade reports a folder where a recorded file was, instead of crashing
   bump();
   const r = run();
   assert.equal(r.status, "halted-modified");
-  assert.deepEqual(r.conflicts, [join("tokens", "colors.css")]);
+  assert.deepEqual(r.conflicts, ["tokens/colors.css"]);
   cleanup();
 });
 
@@ -457,7 +578,7 @@ test("an upgrade halts when a file sits where the new version ships a folder", (
   writeFileSync(join(lib, "tokens", "palettes", "ocean.css"), ".o{}");
   const r = run();
   assert.equal(r.status, "halted-modified");
-  assert.deepEqual(r.conflicts, [join("tokens", "palettes")]);
+  assert.deepEqual(r.conflicts, ["tokens/palettes"]);
   assert.match(readFileSync(copy("tokens", "index.css"), "utf8"), /v1\.3\.0/, "nothing is written");
   cleanup();
 });
@@ -509,7 +630,7 @@ test("a same-version run halts on a file where the library ships a folder, inste
   writeFileSync(copy("tokens", "palettes"), "mine");
   const r = run();
   assert.equal(r.status, "halted-modified");
-  assert.deepEqual(r.conflicts, [join("tokens", "palettes")]);
+  assert.deepEqual(r.conflicts, ["tokens/palettes"]);
   cleanup();
 });
 

@@ -1,7 +1,10 @@
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, cpSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, cpSync, rmSync, rmdirSync } from "node:fs";
 import { dirname, join, resolve, relative, isAbsolute, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
+
+// Every path extract hands out or records is posix, so output reads the same on every machine.
+const toPosix = (rel) => rel.split(sep).join("/");
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -45,7 +48,7 @@ function walkFiles(absDir, base) {
   for (const name of readdirSync(absDir)) {
     const abs = join(absDir, name);
     if (statSync(abs).isDirectory()) out.push(...walkFiles(abs, base));
-    else out.push(relative(base, abs));
+    else out.push(toPosix(relative(base, abs)));
   }
   return out;
 }
@@ -60,11 +63,11 @@ export function planCopy(libraryDir, manifest) {
     if (statSync(abs).isDirectory()) {
       for (const rel of walkFiles(abs, libraryDir)) files.push(rel);
     } else {
-      files.push(entry);
+      files.push(toPosix(entry));
     }
   }
   // The version file always travels with the copy so the consumer tree is self-describing (#8).
-  const vf = manifest.versionFile;
+  const vf = toPosix(manifest.versionFile);
   if (existsSync(assertWithinRoot(libraryDir, vf)) && !files.includes(vf)) files.push(vf);
   return files;
 }
@@ -77,7 +80,7 @@ export function readCanonicalVersion(libraryDir, manifest) {
 // to <first include>/index.css; a JS library names its own (e.g. "index.js") —
 // the /* */ header is valid in both.
 export function anchorRel(manifest) {
-  return manifest.anchor ?? join(manifest.include[0], "index.css");
+  return toPosix(manifest.anchor ?? `${manifest.include[0]}/index.css`);
 }
 
 const HEADER_LINE_RE = /^\/\* workbench-lib:.*\*\/\r?\n?/;
@@ -106,7 +109,6 @@ export function writeVersionHeader(targetLibDir, anchor, libraryName, version) {
 // test (no NUL byte in its first 8000 bytes); binary stays byte-exact. Everything stays
 // bytes: decoding first would fold distinct invalid UTF-8 into one U+FFFD.
 const isText = (buf) => !buf.subarray(0, 8000).includes(0);
-const toPosix = (rel) => rel.split(sep).join("/");
 
 function stripHeader(buf) {
   const header = buf.toString("latin1", 0, Math.min(buf.length, 512)).match(HEADER_LINE_RE);
@@ -137,10 +139,10 @@ function contentHash(absFile, isAnchorFile) {
   return "sha256-" + createHash("sha256").update(comparable(readFileSync(absFile), isAnchorFile)).digest("hex");
 }
 
-// Posix key → hash for each file, keys in code-unit order so the record is identical on every machine.
+// Key → hash for each file, keys in code-unit order so the record is identical on every machine.
 function hashFiles(dir, files, anchor) {
   const hashes = {};
-  for (const rel of files.map(toPosix).sort()) hashes[rel] = contentHash(join(dir, rel), rel === toPosix(anchor));
+  for (const rel of [...files].sort()) hashes[rel] = contentHash(join(dir, rel), rel === anchor);
   return hashes;
 }
 
@@ -149,7 +151,7 @@ function hashFiles(dir, files, anchor) {
 function obstruction(targetLibDir, rel) {
   const segments = rel.split(/[\\/]/); // a manifest entry may use "/" on Windows
   for (let i = 1; i <= segments.length; i++) {
-    const path = join(...segments.slice(0, i));
+    const path = segments.slice(0, i).join("/");
     const abs = join(targetLibDir, path);
     if (!existsSync(abs)) return null;
     const isLast = i === segments.length;
@@ -163,14 +165,22 @@ function findDrift(targetLibDir, files, anchor, libHashes) {
   return files.filter((rel) => {
     const targetFile = join(targetLibDir, rel);
     if (!existsSync(targetFile) || statSync(targetFile).isDirectory()) return true;
-    const key = toPosix(rel);
-    return contentHash(targetFile, key === toPosix(anchor)) !== libHashes[key];
+    return contentHash(targetFile, rel === anchor) !== libHashes[rel];
   });
+}
+
+// Whether a copy's file still holds what the record says was copied there. A name the
+// record lacks may be a case-only rename: on Windows and macOS the old name's file
+// answers for the new one, so a record key that differs only in case counts too.
+function matchesRecord(recordedHashes, rel, current) {
+  if (Object.hasOwn(recordedHashes, rel)) return current === recordedHashes[rel];
+  const lower = rel.toLowerCase();
+  return Object.entries(recordedHashes).some(([key, hash]) => key.toLowerCase() === lower && hash === current);
 }
 
 // Files a write would overwrite that hold content of the user's own: anything that differs
 // from both the record (empty at the same version) and the library, or a path of the wrong
-// kind. A missing file loses nothing; a file the library no longer ships is never touched.
+// kind. A missing file loses nothing; a file the library no longer ships is left to planRemovals.
 function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = {}) {
   const conflicts = new Set();
   for (const rel of files) {
@@ -178,10 +188,8 @@ function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = 
     if (blocked) { conflicts.add(blocked); continue; }
     const targetFile = join(targetLibDir, rel);
     if (!existsSync(targetFile)) continue;
-    const key = toPosix(rel);
-    const current = contentHash(targetFile, key === toPosix(anchor));
-    if (current === libHashes[key]) continue;
-    if (Object.hasOwn(recordedHashes, key) && current === recordedHashes[key]) continue;
+    const current = contentHash(targetFile, rel === anchor);
+    if (current === libHashes[rel] || matchesRecord(recordedHashes, rel, current)) continue;
     conflicts.add(rel);
   }
   return [...conflicts].sort();
@@ -214,6 +222,47 @@ function readLock(targetLibDir, libraryName, version) {
   }
 }
 
+const sameFile = (a, b) => {
+  const [x, y] = [statSync(a, { bigint: true }), statSync(b, { bigint: true })];
+  return x.dev === y.dev && x.ino === y.ino;
+};
+
+// Recorded files the new version no longer ships. An untouched one is removed, so the copy
+// holds only what the library ships; an edited one stays and is reported as kept. Only a
+// plain relative path inside the copy counts: a record key that leaves it, takes a detour
+// ("a/../b") or names a folder is never touched. A key that is a shipped file under another
+// case (Windows, macOS) is removed when untouched, so the new name's case lands; when
+// edited, the copy overwrites it, so it isn't kept either.
+function planRemovals(targetLibDir, files, anchor, recordedHashes) {
+  const shipped = new Set(files);
+  const shippedByCase = new Map(files.map((rel) => [rel.toLowerCase(), rel]));
+  const remove = [];
+  const kept = [];
+  for (const [key, hash] of Object.entries(recordedHashes)) {
+    if (shipped.has(key)) continue;
+    let abs;
+    try { abs = assertWithinRoot(targetLibDir, key); } catch { continue; }
+    if (toPosix(relative(targetLibDir, abs)) !== key) continue;
+    if (!existsSync(abs) || statSync(abs).isDirectory()) continue;
+    if (contentHash(abs, key === anchor) === hash) { remove.push(key); continue; }
+    const twin = shippedByCase.get(key.toLowerCase());
+    if (twin && existsSync(join(targetLibDir, twin)) && sameFile(abs, join(targetLibDir, twin))) continue;
+    kept.push(key);
+  }
+  return { remove: remove.sort(), kept: kept.sort() };
+}
+
+// Deletes each file, then every folder on its way up that the delete left empty.
+function removeFiles(targetLibDir, rels) {
+  for (const rel of rels) {
+    rmSync(join(targetLibDir, rel));
+    for (let dir = dirname(rel); dir !== "."; dir = dirname(dir)) {
+      if (readdirSync(join(targetLibDir, dir)).length) break;
+      rmdirSync(join(targetLibDir, dir));
+    }
+  }
+}
+
 function doCopy(libraryDir, targetLibDir, manifest) {
   const exclude = new Set(manifest.exclude);
   mkdirSync(targetLibDir, { recursive: true });
@@ -242,11 +291,14 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   const libHashes = hashFiles(libraryDir, files, anchor);
 
   if (check) {
-    if (recorded !== canonical) return { status: "stale", canonical, recorded };
+    // A note, not a failure: a copy made before the record existed would turn red in CI.
+    // Without it the next upgrade halts unverified.
+    const unrecorded = recorded !== null && !readLock(targetLibDir, libraryName, recorded);
+    if (recorded !== canonical) return { status: "stale", canonical, recorded, unrecorded };
     // Same version string can still hide content drift — compare the files themselves.
     const conflicts = findDrift(targetLibDir, files, anchor, libHashes);
-    if (conflicts.length) return { status: "drifted", canonical, recorded, conflicts };
-    return { status: "current", canonical, recorded };
+    if (conflicts.length) return { status: "drifted", canonical, recorded, conflicts, unrecorded };
+    return { status: "current", canonical, recorded, unrecorded };
   }
 
   if (!existsSync(targetLibDir)) {
@@ -276,17 +328,20 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   }
 
   // An upgrade: halt on a local edit the new version would overwrite.
+  const lock = recorded === null ? null : readLock(targetLibDir, libraryName, recorded);
   if (recorded !== null && !force) {
-    const lock = readLock(targetLibDir, libraryName, recorded);
     if (!lock) return { status: "halted-unverified", canonical, recorded };
     const conflicts = findConflicts(targetLibDir, files, anchor, libHashes, lock.files);
     if (conflicts.length) return { status: "halted-modified", canonical, recorded, conflicts };
   }
 
+  // Without a record there is no telling an untouched dropped file from an edited one, so nothing goes.
+  const { remove, kept } = lock ? planRemovals(targetLibDir, files, anchor, lock.files) : { remove: [], kept: [] };
+  removeFiles(targetLibDir, remove); // before the copy, so a case-only rename lands its new name
   doCopy(libraryDir, targetLibDir, manifest);
   writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
   writeLock(targetLibDir, libraryName, canonical, libHashes);
-  return { status: "synced", canonical, recorded, files };
+  return { status: "synced", canonical, recorded, files, removed: remove, kept };
 }
 
 // ---- CLI ----
@@ -316,7 +371,18 @@ function main(argv) {
     console.error(`no hash record from an earlier extract of v${r.recorded}, so local edits can't be ruled out.\n` +
       "Check the copy for edits, then pass --force once to upgrade and start recording.");
   }
+  if (r.unrecorded) {
+    const fix = r.status === "stale"
+      ? "the upgrade will halt unverified: check the copy for edits, then pass --force once."
+      : "run extract once without --check to write it.";
+    console.error(`note: no hash record from an earlier extract of v${r.recorded} (extract-lock.json); ${fix}`);
+  }
   if (r.status === "restored") console.log("put back files missing from the copy:\n  " + r.files.join("\n  "));
+  if (r.removed?.length) console.log("removed untouched files the new version no longer ships:\n  " + r.removed.join("\n  "));
+  if (r.kept?.length) {
+    console.log("kept files the new version no longer ships, because they hold local edits (delete them once unused):\n  " +
+      r.kept.join("\n  "));
+  }
   process.exit(okStatuses.has(r.status) ? 0 : 1);
 }
 
