@@ -232,3 +232,166 @@ test("extract refuses a manifest anchor that escapes the library", () => {
   assert.throws(() => extract({ libraryName: "i18n", workbenchRoot: root, targetDir: target }), /escapes/);
   rmSync(root, { recursive: true, force: true }); rmSync(target, { recursive: true, force: true });
 });
+
+// ---- Upgrade guard: the hash record (extract-lock.json) ----
+
+const DS = "design-system";
+const LOCK = "extract-lock.json";
+
+function upgradeFixture() {
+  const { root, target } = fixtureWorkbench();
+  const lib = join(root, "libraries", DS);
+  writeFileSync(join(lib, "tokens", "colors.css"), ".c{color:red}");
+  extract({ libraryName: DS, workbenchRoot: root, targetDir: target });
+  const bump = (colors = ".c{color:blue}") => {
+    writeFileSync(join(lib, "VERSION"), "1.4.0\n");
+    writeFileSync(join(lib, "tokens", "colors.css"), colors);
+  };
+  const copy = (...parts) => join(target, DS, ...parts);
+  const run = (opts = {}) => extract({ libraryName: DS, workbenchRoot: root, targetDir: target, ...opts });
+  const cleanup = () => { rmSync(root, { recursive: true, force: true }); rmSync(target, { recursive: true, force: true }); };
+  return { lib, bump, copy, run, cleanup };
+}
+
+test("a fresh extract writes a hash record with posix keys and the version", () => {
+  const { copy, cleanup } = upgradeFixture();
+  const lock = JSON.parse(readFileSync(copy(LOCK), "utf8"));
+  assert.equal(lock.library, DS);
+  assert.equal(lock.version, "1.3.0");
+  assert.deepEqual(Object.keys(lock.files), ["VERSION", "tokens/colors.css", "tokens/index.css"]);
+  for (const hash of Object.values(lock.files)) assert.match(hash, /^sha256-[0-9a-f]{64}$/);
+  cleanup();
+});
+
+test("an upgrade over an untouched copy syncs and records the new version", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  bump();
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:blue}");
+  assert.equal(JSON.parse(readFileSync(copy(LOCK), "utf8")).version, "1.4.0");
+  cleanup();
+});
+
+test("an upgrade halts on a local edit and writes nothing; --force overrides", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
+  const lockBefore = readFileSync(copy(LOCK), "utf8");
+  bump();
+  const halted = run();
+  assert.equal(halted.status, "halted-modified");
+  assert.deepEqual(halted.conflicts, [join("tokens", "colors.css")]);
+  assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:hotpink}");
+  assert.equal(readFileSync(copy(LOCK), "utf8"), lockBefore, "a halted run must not touch the record");
+  assert.match(readFileSync(copy("tokens", "index.css"), "utf8"), /v1\.3\.0/);
+
+  const forced = run({ force: true });
+  assert.equal(forced.status, "synced");
+  assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:blue}");
+  assert.equal(JSON.parse(readFileSync(copy(LOCK), "utf8")).version, "1.4.0");
+  cleanup();
+});
+
+test("an upgrade halts on an edit to the anchor below its version header", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  const anchor = copy("tokens", "index.css");
+  writeFileSync(anchor, readFileSync(anchor, "utf8") + "\n.HAND_EDIT{}");
+  bump();
+  const r = run();
+  assert.equal(r.status, "halted-modified");
+  assert.deepEqual(r.conflicts, [join("tokens", "index.css")]);
+  cleanup();
+});
+
+test("an upgrade passes when the local edit already matches the new version", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(copy("tokens", "colors.css"), ".c{color:blue}");
+  bump(".c{color:blue}");
+  assert.equal(run().status, "synced");
+  cleanup();
+});
+
+test("an upgrade puts a deleted file back without halting", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  rmSync(copy("tokens", "colors.css"));
+  bump();
+  assert.equal(run().status, "synced");
+  assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:blue}");
+  cleanup();
+});
+
+test("an upgrade ignores an edit to a file the new version no longer ships", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
+  bump();
+  rmSync(join(lib, "tokens", "colors.css"));
+  assert.equal(run().status, "synced");
+  assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:hotpink}", "extract never deletes or overwrites it");
+  cleanup();
+});
+
+test("line endings alone are not a local edit", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(copy("VERSION"), "1.3.0\r\n");
+  bump();
+  assert.equal(run().status, "synced");
+  cleanup();
+});
+
+test("an upgrade without a record halts unverified; --force upgrades and starts recording", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  rmSync(copy(LOCK));
+  bump();
+  const halted = run();
+  assert.equal(halted.status, "halted-unverified");
+  assert.equal(halted.recorded, "1.3.0");
+  assert.ok(!exists(copy(LOCK)));
+  assert.equal(readFileSync(copy("tokens", "colors.css"), "utf8"), ".c{color:red}");
+
+  assert.equal(run({ force: true }).status, "synced");
+  assert.equal(JSON.parse(readFileSync(copy(LOCK), "utf8")).version, "1.4.0");
+  cleanup();
+});
+
+test("a record from another version, or an unreadable one, counts as no record", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  const lock = JSON.parse(readFileSync(copy(LOCK), "utf8"));
+  writeFileSync(copy(LOCK), JSON.stringify({ ...lock, version: "1.2.0" }));
+  bump();
+  assert.equal(run().status, "halted-unverified");
+  writeFileSync(copy(LOCK), "{ not json");
+  assert.equal(run().status, "halted-unverified");
+  cleanup();
+});
+
+test("a record key that escapes the copy is refused", () => {
+  const { bump, copy, run, cleanup } = upgradeFixture();
+  const lock = JSON.parse(readFileSync(copy(LOCK), "utf8"));
+  lock.files["../../outside.css"] = "sha256-" + "0".repeat(64);
+  writeFileSync(copy(LOCK), JSON.stringify(lock));
+  bump();
+  assert.throws(() => run(), /escapes/);
+  cleanup();
+});
+
+test("a current-version run writes a missing record without --force", () => {
+  const { copy, run, cleanup } = upgradeFixture();
+  rmSync(copy(LOCK));
+  assert.equal(run().status, "noop");
+  assert.equal(JSON.parse(readFileSync(copy(LOCK), "utf8")).version, "1.3.0");
+
+  rmSync(copy(LOCK));
+  rmSync(copy("tokens", "colors.css"));
+  assert.equal(run().status, "restored");
+  assert.ok(exists(copy(LOCK)));
+  cleanup();
+});
+
+test("a same-version run that halts does not write a record", () => {
+  const { copy, run, cleanup } = upgradeFixture();
+  rmSync(copy(LOCK));
+  writeFileSync(copy("tokens", "colors.css"), ".c{color:hotpink}");
+  assert.equal(run().status, "halted-modified");
+  assert.ok(!exists(copy(LOCK)));
+  cleanup();
+});

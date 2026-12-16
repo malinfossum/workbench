@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, cpSync } from "node:fs";
-import { dirname, join, resolve, relative, isAbsolute } from "node:path";
+import { dirname, join, resolve, relative, isAbsolute, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -128,6 +129,73 @@ function findDrift(libraryDir, targetLibDir, manifest, anchor, { requirePresent 
   });
 }
 
+// ---- Hash record ----
+// Every write leaves extract-lock.json in the copy: a hash per file as it was copied.
+// On a version upgrade the copy can't be compared with the library (it changed on
+// purpose), so a local edit is a file whose hash no longer matches the record.
+const LOCK_FILE = "extract-lock.json";
+
+const toPosix = (rel) => rel.split(sep).join("/");
+const fromPosix = (key) => join(...key.split("/"));
+
+// Text is hashed with LF endings (git's own test: no NUL byte in the first 8000 bytes),
+// so a checkout with CRLF is not an edit. The anchor is hashed without its version header.
+function contentHash(absFile, isAnchor) {
+  const buf = readFileSync(absFile);
+  let data = buf;
+  if (!buf.subarray(0, 8000).includes(0)) {
+    data = normalizeEol(buf);
+    if (isAnchor) data = data.replace(HEADER_LINE_RE, "");
+  }
+  return "sha256-" + createHash("sha256").update(data).digest("hex");
+}
+
+function lockJson(libraryDir, manifest, anchor, libraryName, version) {
+  const files = {};
+  // Code-point order, not locale order, so the record is byte-identical on every machine.
+  for (const rel of planCopy(libraryDir, manifest).sort((a, b) => (toPosix(a) < toPosix(b) ? -1 : 1))) {
+    files[toPosix(rel)] = contentHash(join(libraryDir, rel), rel === anchor);
+  }
+  return JSON.stringify({ library: libraryName, version, files }, null, 2) + "\n";
+}
+
+// Writes only when the content changes, so a noop run leaves the file alone.
+function writeLock(libraryDir, targetLibDir, manifest, anchor, libraryName, version) {
+  const file = join(targetLibDir, LOCK_FILE);
+  const json = lockJson(libraryDir, manifest, anchor, libraryName, version);
+  if (!existsSync(file) || readFileSync(file, "utf8") !== json) writeFileSync(file, json);
+}
+
+// The record for the version the copy carries, or null when it is missing, unreadable
+// or written for another version.
+function readLock(targetLibDir, version) {
+  try {
+    const lock = JSON.parse(readFileSync(join(targetLibDir, LOCK_FILE), "utf8"));
+    if (lock?.version !== version || !lock.files || typeof lock.files !== "object") return null;
+    return lock;
+  } catch {
+    return null;
+  }
+}
+
+// Files an upgrade would overwrite that differ from the record. A file that is gone, that
+// the new version no longer ships, or that already matches the new version loses nothing.
+function findLocalEdits(libraryDir, targetLibDir, manifest, anchor, lock) {
+  const shipped = new Set(planCopy(libraryDir, manifest).map(toPosix));
+  const anchorKey = toPosix(anchor);
+  const edits = [];
+  for (const [key, recorded] of Object.entries(lock.files)) {
+    const rel = fromPosix(key);
+    const targetFile = assertWithinRoot(targetLibDir, rel);
+    if (!shipped.has(key) || !existsSync(targetFile)) continue;
+    const current = contentHash(targetFile, key === anchorKey);
+    if (current === recorded) continue;
+    if (current === contentHash(join(libraryDir, rel), key === anchorKey)) continue;
+    edits.push(rel);
+  }
+  return edits.sort();
+}
+
 function doCopy(libraryDir, targetLibDir, manifest) {
   const exclude = new Set(manifest.exclude);
   mkdirSync(targetLibDir, { recursive: true });
@@ -164,6 +232,7 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   if (!existsSync(targetLibDir)) {
     doCopy(libraryDir, targetLibDir, manifest);
     writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
+    writeLock(libraryDir, targetLibDir, manifest, anchor, libraryName, canonical);
     return { status: "copied-fresh", canonical, files: planCopy(libraryDir, manifest) };
   }
 
@@ -172,11 +241,13 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
     if (conflicts.length) return { status: "halted-modified", canonical, conflicts };
     // A deleted file has no local edit to lose, so put it back without --force.
     const missing = planCopy(libraryDir, manifest).filter((rel) => !existsSync(join(targetLibDir, rel)));
-    if (!missing.length) return { status: "noop", canonical };
     for (const rel of missing) {
       mkdirSync(dirname(join(targetLibDir, rel)), { recursive: true });
       cpSync(join(libraryDir, rel), join(targetLibDir, rel));
     }
+    // The copy now matches the library, so a copy from before the record can start one here.
+    writeLock(libraryDir, targetLibDir, manifest, anchor, libraryName, canonical);
+    if (!missing.length) return { status: "noop", canonical };
     return { status: "restored", canonical, files: missing };
   }
 
@@ -184,8 +255,17 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
     return { status: "halted-unknown", canonical };
   }
 
+  // An upgrade: halt on a local edit the new version would overwrite.
+  if (recorded !== null && !force) {
+    const lock = readLock(targetLibDir, recorded);
+    if (!lock) return { status: "halted-unverified", canonical, recorded };
+    const conflicts = findLocalEdits(libraryDir, targetLibDir, manifest, anchor, lock);
+    if (conflicts.length) return { status: "halted-modified", canonical, recorded, conflicts };
+  }
+
   doCopy(libraryDir, targetLibDir, manifest);
   writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
+  writeLock(libraryDir, targetLibDir, manifest, anchor, libraryName, canonical);
   return { status: "synced", canonical, recorded, files: planCopy(libraryDir, manifest) };
 }
 
@@ -211,6 +291,10 @@ function main(argv) {
   if (r.conflicts?.length) {
     const hint = r.status === "drifted" ? "content drift within the same version (re-run extract to sync)" : "locally-modified files (pass --force to overwrite)";
     console.error(`${hint}:\n  ` + r.conflicts.join("\n  "));
+  }
+  if (r.status === "halted-unverified") {
+    console.error(`no hash record from an earlier extract of v${r.recorded}, so local edits can't be ruled out.\n` +
+      "Check the copy for edits, then pass --force once to upgrade and start recording.");
   }
   if (r.status === "restored") console.log("put back files missing from the copy:\n  " + r.files.join("\n  "));
   process.exit(okStatuses.has(r.status) ? 0 : 1);
