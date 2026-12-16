@@ -1,10 +1,12 @@
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, cpSync, rmSync, rmdirSync } from "node:fs";
-import { dirname, join, resolve, relative, isAbsolute, sep } from "node:path";
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, cpSync, rmSync, rmdirSync, realpathSync } from "node:fs";
+import { dirname, join, resolve, relative, isAbsolute, sep, posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 
 // Every path extract hands out or records is posix, so output reads the same on every machine.
 const toPosix = (rel) => rel.split(sep).join("/");
+// A manifest path as a key: posix, with "./" and doubled slashes gone.
+const toKey = (entry) => posix.normalize(toPosix(entry));
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -63,11 +65,11 @@ export function planCopy(libraryDir, manifest) {
     if (statSync(abs).isDirectory()) {
       for (const rel of walkFiles(abs, libraryDir)) files.push(rel);
     } else {
-      files.push(toPosix(entry));
+      files.push(toKey(entry));
     }
   }
   // The version file always travels with the copy so the consumer tree is self-describing (#8).
-  const vf = toPosix(manifest.versionFile);
+  const vf = toKey(manifest.versionFile);
   if (existsSync(assertWithinRoot(libraryDir, vf)) && !files.includes(vf)) files.push(vf);
   return files;
 }
@@ -80,7 +82,7 @@ export function readCanonicalVersion(libraryDir, manifest) {
 // to <first include>/index.css; a JS library names its own (e.g. "index.js") —
 // the /* */ header is valid in both.
 export function anchorRel(manifest) {
-  return toPosix(manifest.anchor ?? `${manifest.include[0]}/index.css`);
+  return manifest.anchor ? toKey(manifest.anchor) : posix.join(toPosix(manifest.include[0]), "index.css");
 }
 
 const HEADER_LINE_RE = /^\/\* workbench-lib:.*\*\/\r?\n?/;
@@ -178,14 +180,49 @@ function matchesRecord(recordedHashes, rel, current) {
   return Object.entries(recordedHashes).some(([key, hash]) => key.toLowerCase() === lower && hash === current);
 }
 
+// The file at key, if key is a plain path to a file inside the copy: its real path must be
+// the key itself, so a record key that leaves the copy, takes a detour ("a/../b") or passes
+// through a symlink is never read or removed.
+function fileInCopy(targetLibDir, key) {
+  let abs;
+  try { abs = assertWithinRoot(targetLibDir, key); } catch { return null; }
+  if (!existsSync(abs) || statSync(abs).isDirectory()) return null;
+  if (toPosix(relative(realpathSync(targetLibDir), realpathSync(abs))) !== key) return null;
+  return abs;
+}
+
+function untouched(targetLibDir, key, anchor, recordedHashes) {
+  if (!Object.hasOwn(recordedHashes, key)) return false;
+  const abs = fileInCopy(targetLibDir, key);
+  return abs !== null && contentHash(abs, key === anchor) === recordedHashes[key];
+}
+
+// A path of the wrong kind that the upgrade clears anyway, because planRemovals removes it:
+// an untouched recorded file, or a folder holding only untouched recorded files. A folder
+// with an empty folder inside would survive the removals, so it still blocks.
+function clearable(targetLibDir, path, anchor, recordedHashes) {
+  const abs = join(targetLibDir, path);
+  if (!statSync(abs).isDirectory()) return untouched(targetLibDir, path, anchor, recordedHashes);
+  const entries = readdirSync(abs, { recursive: true, withFileTypes: true });
+  return entries.length > 0 && entries.every((entry) => {
+    const full = join(entry.parentPath, entry.name);
+    if (entry.isDirectory()) return readdirSync(full).length > 0;
+    return untouched(targetLibDir, toPosix(relative(targetLibDir, full)), anchor, recordedHashes);
+  });
+}
+
 // Files a write would overwrite that hold content of the user's own: anything that differs
 // from both the record (empty at the same version) and the library, or a path of the wrong
-// kind. A missing file loses nothing; a file the library no longer ships is left to planRemovals.
+// kind that the upgrade won't clear. A missing file loses nothing; a file the library no
+// longer ships is left to planRemovals.
 function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = {}) {
   const conflicts = new Set();
   for (const rel of files) {
     const blocked = obstruction(targetLibDir, rel);
-    if (blocked) { conflicts.add(blocked); continue; }
+    if (blocked) {
+      if (!clearable(targetLibDir, blocked, anchor, recordedHashes)) conflicts.add(blocked);
+      continue;
+    }
     const targetFile = join(targetLibDir, rel);
     if (!existsSync(targetFile)) continue;
     const current = contentHash(targetFile, rel === anchor);
@@ -229,27 +266,25 @@ const sameFile = (a, b) => {
 
 // Recorded files the new version no longer ships. An untouched one is removed, so the copy
 // holds only what the library ships; an edited one stays and is reported as kept. Only a
-// plain relative path inside the copy counts: a record key that leaves it, takes a detour
-// ("a/../b") or names a folder is never touched. A key that is a shipped file under another
-// case (Windows, macOS) is removed when untouched, so the new name's case lands; when
-// edited, the copy overwrites it, so it isn't kept either.
+// key fileInCopy accepts is ever touched. A key that is a shipped file under another case
+// (Windows, macOS) is renamed: removed before the copy so the new name's case lands, and
+// reported as neither, since the copy rewrites it. An edited one only gets here with --force.
 function planRemovals(targetLibDir, files, anchor, recordedHashes) {
   const shipped = new Set(files);
   const shippedByCase = new Map(files.map((rel) => [rel.toLowerCase(), rel]));
-  const remove = [];
+  const removed = [];
   const kept = [];
-  for (const [key, hash] of Object.entries(recordedHashes)) {
+  const renamed = [];
+  for (const key of Object.keys(recordedHashes)) {
     if (shipped.has(key)) continue;
-    let abs;
-    try { abs = assertWithinRoot(targetLibDir, key); } catch { continue; }
-    if (toPosix(relative(targetLibDir, abs)) !== key) continue;
-    if (!existsSync(abs) || statSync(abs).isDirectory()) continue;
-    if (contentHash(abs, key === anchor) === hash) { remove.push(key); continue; }
+    const abs = fileInCopy(targetLibDir, key);
+    if (!abs) continue;
     const twin = shippedByCase.get(key.toLowerCase());
-    if (twin && existsSync(join(targetLibDir, twin)) && sameFile(abs, join(targetLibDir, twin))) continue;
-    kept.push(key);
+    if (twin && existsSync(join(targetLibDir, twin)) && sameFile(abs, join(targetLibDir, twin))) renamed.push(key);
+    else if (untouched(targetLibDir, key, anchor, recordedHashes)) removed.push(key);
+    else kept.push(key);
   }
-  return { remove: remove.sort(), kept: kept.sort() };
+  return { removed: removed.sort(), kept: kept.sort(), renamed };
 }
 
 // Deletes each file, then every folder on its way up that the delete left empty.
@@ -336,12 +371,15 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   }
 
   // Without a record there is no telling an untouched dropped file from an edited one, so nothing goes.
-  const { remove, kept } = lock ? planRemovals(targetLibDir, files, anchor, lock.files) : { remove: [], kept: [] };
-  removeFiles(targetLibDir, remove); // before the copy, so a case-only rename lands its new name
+  const { removed, kept, renamed } = lock
+    ? planRemovals(targetLibDir, files, anchor, lock.files)
+    : { removed: [], kept: [], renamed: [] };
+  // Before the copy, so a case-only rename lands its new name and a path that changes kind is clear.
+  removeFiles(targetLibDir, [...removed, ...renamed]);
   doCopy(libraryDir, targetLibDir, manifest);
   writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
   writeLock(targetLibDir, libraryName, canonical, libHashes);
-  return { status: "synced", canonical, recorded, files, removed: remove, kept };
+  return { status: "synced", canonical, recorded, files, removed, kept };
 }
 
 // ---- CLI ----
@@ -372,9 +410,11 @@ function main(argv) {
       "Check the copy for edits, then pass --force once to upgrade and start recording.");
   }
   if (r.unrecorded) {
-    const fix = r.status === "stale"
-      ? "the upgrade will halt unverified: check the copy for edits, then pass --force once."
-      : "run extract once without --check to write it.";
+    const fix = {
+      stale: "the upgrade will halt unverified: check the copy for edits, then pass --force once.",
+      drifted: "resolve the drift above first; the run that syncs it writes the record.",
+      current: "run extract once without --check to write it.",
+    }[r.status];
     console.error(`note: no hash record from an earlier extract of v${r.recorded} (extract-lock.json); ${fix}`);
   }
   if (r.status === "restored") console.log("put back files missing from the copy:\n  " + r.files.join("\n  "));

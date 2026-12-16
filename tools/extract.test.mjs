@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -422,10 +422,94 @@ test("a case-only rename over an edited file halts where the names collide, and 
     assert.deepEqual(r.conflicts, ["tokens/Colors.css"]);
     const forced = run({ force: true });
     assert.deepEqual(forced.kept, [], "a forced copy overwrote it, so it is not reported as kept");
+    assert.deepEqual(forced.removed, []);
+    const names = readdirSync(copy("tokens"));
+    assert.ok(names.includes("Colors.css") && !names.includes("colors.css"), `got ${names}`);
   } else {
     assert.equal(r.status, "synced");
     assert.deepEqual(r.kept, ["tokens/colors.css"]);
   }
+  cleanup();
+});
+
+test("an upgrade turns an untouched file into the folder the new version ships", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "tokens", "palettes"), ".p{}");
+  run(); // same version: copies it in and records it
+  bump();
+  rmSync(join(lib, "tokens", "palettes"));
+  mkdirSync(join(lib, "tokens", "palettes"));
+  writeFileSync(join(lib, "tokens", "palettes", "ocean.css"), ".o{}");
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, ["tokens/palettes"]);
+  assert.equal(readFileSync(copy("tokens", "palettes", "ocean.css"), "utf8"), ".o{}");
+  cleanup();
+});
+
+test("an upgrade turns an untouched folder into the file the new version ships", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  mkdirSync(join(lib, "tokens", "palettes", "deep"), { recursive: true });
+  writeFileSync(join(lib, "tokens", "palettes", "ocean.css"), ".o{}");
+  writeFileSync(join(lib, "tokens", "palettes", "deep", "abyss.css"), ".a{}");
+  run();
+  bump();
+  rmSync(join(lib, "tokens", "palettes"), { recursive: true });
+  writeFileSync(join(lib, "tokens", "palettes"), ".p{}");
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, ["tokens/palettes/deep/abyss.css", "tokens/palettes/ocean.css"]);
+  assert.equal(readFileSync(copy("tokens", "palettes"), "utf8"), ".p{}");
+  cleanup();
+});
+
+test("a folder in the way still halts when it holds an edit, a hand-made file or an empty folder", () => {
+  for (const spoil of [
+    (copy) => writeFileSync(copy("tokens", "palettes", "ocean.css"), ".o{color:hotpink}"),
+    (copy) => writeFileSync(copy("tokens", "palettes", "mine.css"), ".mine{}"),
+    (copy) => mkdirSync(copy("tokens", "palettes", "empty")),
+  ]) {
+    const { lib, bump, copy, run, cleanup } = upgradeFixture();
+    mkdirSync(join(lib, "tokens", "palettes"));
+    writeFileSync(join(lib, "tokens", "palettes", "ocean.css"), ".o{}");
+    run();
+    spoil(copy);
+    bump();
+    rmSync(join(lib, "tokens", "palettes"), { recursive: true });
+    writeFileSync(join(lib, "tokens", "palettes"), ".p{}");
+    const r = run();
+    assert.equal(r.status, "halted-modified");
+    assert.deepEqual(r.conflicts, ["tokens/palettes"]);
+    cleanup();
+  }
+});
+
+test("an upgrade never removes a file reached through a symlinked folder", () => {
+  const { bump, copy, run, lock, cleanup } = upgradeFixture();
+  const outside = mkdtempSync(join(tmpdir(), "wb-outside-"));
+  writeFileSync(join(outside, "victim.css"), ".v{}");
+  symlinkSync(outside, copy("tokens", "ext"), "junction");
+  const record = lock();
+  record.files["tokens/ext/victim.css"] = "sha256-" + createHash("sha256").update(".v{}").digest("hex");
+  writeFileSync(copy(LOCK), JSON.stringify(record));
+  bump();
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, []);
+  assert.ok(exists(join(outside, "victim.css")));
+  rmSync(copy("tokens", "ext")); // the link only, before cleanup walks the copy
+  rmSync(outside, { recursive: true, force: true });
+  cleanup();
+});
+
+test("a manifest path with a trailing slash or ./ still finds its anchor", () => {
+  const { lib, bump, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "extract.json"), JSON.stringify({ versionFile: "./VERSION", include: ["tokens/"] }));
+  run({ force: true });
+  assert.equal(run({ check: true }).status, "current");
+  assert.equal(run().status, "noop");
+  bump();
+  assert.equal(run().status, "synced");
   cleanup();
 });
 
