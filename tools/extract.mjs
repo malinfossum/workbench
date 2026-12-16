@@ -286,7 +286,9 @@ function readLock(targetLibDir, libraryName, version) {
 // Shipped paths whose name in the copy differs only in case, as "copy name → shipped name".
 // Windows and macOS would write the new content under the old name, so a case-only rename
 // halts on every platform and the user renames by hand (git mv), which git also needs to see.
+// A copy name the library still ships at that path is a case variant, not an old name.
 function findCaseRenames(targetLibDir, files) {
+  const shippedPaths = new Set(files.flatMap((rel) => rel.split("/").map((_, i, s) => s.slice(0, i + 1).join("/"))));
   const listings = new Map();
   const list = (dir) => {
     const abs = join(targetLibDir, dir);
@@ -300,7 +302,8 @@ function findCaseRenames(targetLibDir, files) {
       const parent = segments.slice(0, i).join("/");
       const names = list(parent);
       if (names.includes(segments[i])) continue;
-      const onDisk = names.find((name) => name.toLowerCase() === segments[i].toLowerCase());
+      const lower = segments[i].toLowerCase();
+      const onDisk = names.find((name) => name.toLowerCase() === lower && !shippedPaths.has([...segments.slice(0, i), name].join("/")));
       if (onDisk) renames.add(`${[...segments.slice(0, i), onDisk].join("/")} → ${segments.slice(0, i + 1).join("/")}`);
       break;
     }

@@ -593,7 +593,7 @@ test("on a case-sensitive disk, a dropped file with a shipped case variant is st
   const { lib, bump, copy, run, lock, cleanup } = upgradeFixture();
   if (exists(copy("tokens", "COLORS.CSS"))) { cleanup(); return t.skip("case-insensitive file system"); }
   writeFileSync(join(lib, "tokens", "Colors.css"), ".C{}");
-  run(); // same version: copies it in next to colors.css and records both
+  assert.equal(run().status, "restored"); // same version: copies it in next to colors.css and records both
   bump();
   rmSync(join(lib, "tokens", "Colors.css"));
   const r = run();
