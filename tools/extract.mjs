@@ -295,14 +295,21 @@ function findCaseRenames(targetLibDir, files) {
 
 // Recorded files the library no longer ships. An untouched one is removed, so the copy
 // holds only what the library ships; an edited one stays and is reported as kept. Only a
-// key fileInCopy accepts is ever touched. A key that matches a shipped path in all but case
-// is a rename already done by hand: on Windows and macOS it names the shipped file itself.
+// key fileInCopy accepts is ever touched. A key that matches a shipped path in all but case,
+// with no file of its exact name, is a rename already done by hand: on Windows and macOS it
+// names the shipped file itself.
 function planRemovals(targetLibDir, files, anchor, recordedHashes) {
-  const shipped = new Set(files.map((rel) => rel.toLowerCase()));
+  const shipped = new Set(files);
+  const shippedByCase = new Set(files.map((rel) => rel.toLowerCase()));
+  const hasExactName = (key) => {
+    const dir = join(targetLibDir, dirname(key));
+    return existsSync(dir) && statSync(dir).isDirectory() && readdirSync(dir).includes(posix.basename(key));
+  };
   const removed = [];
   const kept = [];
   for (const key of Object.keys(recordedHashes)) {
-    if (shipped.has(key.toLowerCase()) || !fileInCopy(targetLibDir, key)) continue;
+    if (shipped.has(key) || (shippedByCase.has(key.toLowerCase()) && !hasExactName(key))) continue;
+    if (!fileInCopy(targetLibDir, key)) continue;
     (untouched(targetLibDir, key, anchor, recordedHashes) ? removed : kept).push(key);
   }
   return { removed: removed.sort(), kept: kept.sort() };
@@ -353,8 +360,9 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
     // Without it the next upgrade halts unverified.
     const unrecorded = recorded !== null && !readLock(targetLibDir, libraryName, recorded);
     if (recorded !== canonical) return { status: "stale", canonical, recorded, unrecorded };
-    // Same version string can still hide content drift — compare the files themselves.
-    const conflicts = findDrift(targetLibDir, files, anchor, libHashes);
+    // Same version string can still hide content drift — compare the files themselves. A
+    // name that differs only in case passes the compare on Windows and macOS, so check it too.
+    const conflicts = [...findCaseRenames(targetLibDir, files), ...findDrift(targetLibDir, files, anchor, libHashes)];
     if (conflicts.length) return { status: "drifted", canonical, recorded, conflicts, unrecorded };
     return { status: "current", canonical, recorded, unrecorded };
   }
@@ -458,9 +466,9 @@ function main(argv) {
     console.error(`note: no hash record from an earlier extract of v${r.recorded} (extract-lock.json); ${fix}`);
   }
   if (r.status === "restored") console.log("put back files missing from the copy:\n  " + r.files.join("\n  "));
-  if (r.removed?.length) console.log("removed untouched files the new version no longer ships:\n  " + r.removed.join("\n  "));
+  if (r.removed?.length) console.log("removed untouched files the library no longer ships:\n  " + r.removed.join("\n  "));
   if (r.kept?.length) {
-    console.log("kept files the new version no longer ships, because they hold local edits (delete them once unused):\n  " +
+    console.log("kept files the library no longer ships, because they hold local edits (delete them once unused):\n  " +
       r.kept.join("\n  "));
   }
   process.exit(okStatuses.has(r.status) ? 0 : 1);

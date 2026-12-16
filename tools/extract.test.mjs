@@ -557,6 +557,32 @@ test("a manifest path with a trailing slash or ./ still finds its anchor", () =>
   cleanup();
 });
 
+test("--check reports a name that differs only in case as drift, as a real run halts on it", () => {
+  const { lib, copy, run, cleanup } = upgradeFixture();
+  rmSync(join(lib, "tokens", "colors.css"));
+  writeFileSync(join(lib, "tokens", "Colors.css"), ".c{color:red}");
+  const r = run({ check: true });
+  assert.equal(r.status, "drifted");
+  assert.ok(r.conflicts.includes("tokens/colors.css → tokens/Colors.css"), `got ${r.conflicts}`);
+  assert.equal(run().status, "halted-renamed");
+  assert.ok(exists(copy("tokens", "colors.css")));
+  cleanup();
+});
+
+test("on a case-sensitive disk, a dropped file with a shipped case variant is still removed", (t) => {
+  const { lib, bump, copy, run, lock, cleanup } = upgradeFixture();
+  if (exists(copy("tokens", "COLORS.CSS"))) { cleanup(); return t.skip("case-insensitive file system"); }
+  writeFileSync(join(lib, "tokens", "Colors.css"), ".C{}");
+  run(); // same version: copies it in next to colors.css and records both
+  bump();
+  rmSync(join(lib, "tokens", "Colors.css"));
+  const r = run();
+  assert.equal(r.status, "synced");
+  assert.deepEqual(r.removed, ["tokens/Colors.css"]);
+  assert.ok(!Object.hasOwn(lock().files, "tokens/Colors.css"));
+  cleanup();
+});
+
 test("--check notes a missing hash record without failing", () => {
   const { bump, copy, run, cleanup } = upgradeFixture();
   assert.equal(run({ check: true }).unrecorded, false);
