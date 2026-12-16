@@ -447,3 +447,47 @@ test("a current-version run leaves a CRLF checkout of the record alone", () => {
   assert.equal(readFileSync(copy(LOCK), "utf8"), crlf);
   cleanup();
 });
+
+test("an upgrade halts when a file sits where the new version ships a folder", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(copy("tokens", "palettes"), "mine");
+  bump();
+  mkdirSync(join(lib, "tokens", "palettes"));
+  writeFileSync(join(lib, "tokens", "palettes", "ocean.css"), ".o{}");
+  const r = run();
+  assert.equal(r.status, "halted-modified");
+  assert.deepEqual(r.conflicts, [join("tokens", "palettes")]);
+  assert.match(readFileSync(copy("tokens", "index.css"), "utf8"), /v1\.3\.0/, "nothing is written");
+  cleanup();
+});
+
+test("a same-version run treats a CRLF checkout of any text file as unchanged", () => {
+  const { lib, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "tokens", "types.d.ts"), "export {};\n");
+  run({ force: true });
+  writeFileSync(copy("tokens", "types.d.ts"), "export {};\r\n");
+  writeFileSync(copy("VERSION"), "1.3.0\r\n");
+  assert.equal(run().status, "noop");
+  cleanup();
+});
+
+test("the version header keeps the anchor's bytes, so an untouched anchor passes an upgrade", () => {
+  const { lib, bump, copy, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "tokens", "index.css"), Buffer.concat([Buffer.from("/* caf"), Buffer.from([0xe9]), Buffer.from(" */\n.t{}")]));
+  run({ force: true });
+  assert.ok(readFileSync(copy("tokens", "index.css")).includes(Buffer.from([0x20, 0x63, 0x61, 0x66, 0xe9])));
+  bump();
+  assert.equal(run().status, "synced");
+  cleanup();
+});
+
+test("a manifest anchor written with a forward slash is still hashed without its header", () => {
+  const { lib, bump, run, cleanup } = upgradeFixture();
+  writeFileSync(join(lib, "extract.json"), JSON.stringify({
+    versionFile: "VERSION", include: ["tokens", "gallery"], exclude: ["gallery"], anchor: "tokens/index.css",
+  }));
+  run({ force: true });
+  bump();
+  assert.equal(run().status, "synced");
+  cleanup();
+});

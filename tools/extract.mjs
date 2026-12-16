@@ -94,24 +94,46 @@ export function readRecordedVersion(targetLibDir, anchor) {
 export function writeVersionHeader(targetLibDir, anchor, libraryName, version) {
   const file = join(targetLibDir, anchor);
   const header = `/* workbench-lib: ${libraryName} v${version}, extracted; edit in the workbench, not here */`;
-  const existing = existsSync(file) ? readFileSync(file, "utf8") : "";
-  writeFileSync(file, `${header}\n${existing.replace(HEADER_LINE_RE, "")}`);
+  const existing = existsSync(file) ? readFileSync(file) : Buffer.alloc(0);
+  // Bytes, not text: a UTF-8 round trip would turn any invalid byte into U+FFFD.
+  writeFileSync(file, Buffer.concat([Buffer.from(`${header}\n`), stripHeader(existing)]));
 }
 
 // Text compares must ignore CRLF/LF: a Windows working tree can hold CRLF for a
-// file git stores as LF, and that is not content drift. Binary stays byte-exact.
-const TEXT_FILE_RE = /\.(css|js|mjs|html|md|json|txt)$/i;
+// file git stores as LF, and that is not content drift. A file is text by git's own
+// test (no NUL byte in its first 8000 bytes); binary stays byte-exact. Everything stays
+// bytes: decoding first would fold distinct invalid UTF-8 into one U+FFFD.
+const isText = (buf) => !buf.subarray(0, 8000).includes(0);
+const toPosix = (rel) => rel.split(sep).join("/");
+const isAnchor = (rel, anchor) => toPosix(rel) === toPosix(anchor);
 
 function normalizeEol(buffer) {
   return buffer.toString("utf8").replaceAll("\r\n", "\n");
 }
 
-function filesDiffer(a, b) {
-  if (!existsSync(a) || !existsSync(b)) return true;
-  const bufA = readFileSync(a);
-  const bufB = readFileSync(b);
-  if (TEXT_FILE_RE.test(a)) return normalizeEol(bufA) !== normalizeEol(bufB);
-  return !bufA.equals(bufB);
+function stripHeader(buf) {
+  const header = buf.toString("latin1", 0, Math.min(buf.length, 512)).match(HEADER_LINE_RE);
+  return header ? buf.subarray(header[0].length) : buf; // latin1 keeps one char per byte
+}
+
+function stripCr(buf) {
+  const parts = [];
+  let from = 0;
+  for (let i = 0; i < buf.length - 1; i++) {
+    if (buf[i] === 0x0d && buf[i + 1] === 0x0a) {
+      parts.push(buf.subarray(from, i));
+      from = i + 1;
+    }
+  }
+  parts.push(buf.subarray(from));
+  return Buffer.concat(parts);
+}
+
+// The bytes two copies of a file are compared by: LF endings for text, the anchor
+// without its version header.
+function comparable(buf, anchor) {
+  if (!isText(buf)) return buf;
+  return stripCr(anchor ? stripHeader(buf) : buf);
 }
 
 // Files whose target copy differs from canonical (anchor compared without its version header).
@@ -119,13 +141,9 @@ function findDrift(libraryDir, targetLibDir, manifest, anchor, { requirePresent 
   return planCopy(libraryDir, manifest).filter((rel) => {
     const targetFile = join(targetLibDir, rel);
     if (!existsSync(targetFile)) return requirePresent;
-    if (rel === anchor) {
-      // the anchor legitimately carries the version header — compare without it
-      const src = normalizeEol(readFileSync(join(libraryDir, rel)));
-      const tgt = normalizeEol(readFileSync(targetFile)).replace(HEADER_LINE_RE, "");
-      return src !== tgt;
-    }
-    return filesDiffer(join(libraryDir, rel), targetFile);
+    if (statSync(targetFile).isDirectory()) return true;
+    const a = isAnchor(rel, anchor);
+    return !comparable(readFileSync(join(libraryDir, rel)), a).equals(comparable(readFileSync(targetFile), a));
   });
 }
 
@@ -135,39 +153,15 @@ function findDrift(libraryDir, targetLibDir, manifest, anchor, { requirePresent 
 // purpose), so a local edit is a file whose hash no longer matches the record.
 const LOCK_FILE = "extract-lock.json";
 
-const toPosix = (rel) => rel.split(sep).join("/");
-
-// Text is hashed with LF endings (git's own test: no NUL byte in the first 8000 bytes),
-// so a checkout with CRLF is not an edit. The anchor is hashed without its version header.
-// Everything stays bytes: decoding first would fold distinct invalid UTF-8 into one U+FFFD.
-function hashInput(buf, isAnchor) {
-  if (buf.subarray(0, 8000).includes(0)) return buf;
-  let bytes = buf;
-  if (isAnchor) {
-    const header = buf.toString("latin1", 0, Math.min(buf.length, 512)).match(HEADER_LINE_RE);
-    if (header) bytes = buf.subarray(header[0].length); // latin1 keeps one char per byte
-  }
-  const parts = [];
-  let from = 0;
-  for (let i = 0; i < bytes.length - 1; i++) {
-    if (bytes[i] === 0x0d && bytes[i + 1] === 0x0a) {
-      parts.push(bytes.subarray(from, i));
-      from = i + 1;
-    }
-  }
-  parts.push(bytes.subarray(from));
-  return Buffer.concat(parts);
-}
-
-function contentHash(absFile, isAnchor) {
-  return "sha256-" + createHash("sha256").update(hashInput(readFileSync(absFile), isAnchor)).digest("hex");
+function contentHash(absFile, anchor) {
+  return "sha256-" + createHash("sha256").update(comparable(readFileSync(absFile), anchor)).digest("hex");
 }
 
 function lockJson(libraryDir, manifest, anchor, libraryName, version) {
   const files = {};
   // Code-point order, not locale order, so the record is byte-identical on every machine.
   for (const rel of planCopy(libraryDir, manifest).sort((a, b) => (toPosix(a) < toPosix(b) ? -1 : 1))) {
-    files[toPosix(rel)] = contentHash(join(libraryDir, rel), rel === anchor);
+    files[toPosix(rel)] = contentHash(join(libraryDir, rel), isAnchor(rel, anchor));
   }
   return JSON.stringify({ library: libraryName, version, files }, null, 2) + "\n";
 }
@@ -198,19 +192,34 @@ function readLock(targetLibDir, libraryName, version) {
 // starts shipping. A missing file, or one that already matches the new version, loses nothing.
 // A file the new version no longer ships is never touched, so it is not checked.
 function findLocalEdits(libraryDir, targetLibDir, manifest, anchor, lock) {
-  const edits = [];
+  const edits = new Set();
   for (const rel of planCopy(libraryDir, manifest)) {
+    // A file where the new version needs a folder would make the copy fail halfway.
+    const blocker = blockingParent(targetLibDir, rel);
+    if (blocker) { edits.add(blocker); continue; }
     const targetFile = join(targetLibDir, rel);
     if (!existsSync(targetFile)) continue;
-    if (statSync(targetFile).isDirectory()) { edits.push(rel); continue; }
+    if (statSync(targetFile).isDirectory()) { edits.add(rel); continue; }
     const key = toPosix(rel);
     const recorded = Object.hasOwn(lock.files, key) ? lock.files[key] : null;
-    const current = contentHash(targetFile, rel === anchor);
+    const current = contentHash(targetFile, isAnchor(rel, anchor));
     if (current === recorded) continue;
-    if (current === contentHash(join(libraryDir, rel), rel === anchor)) continue;
-    edits.push(rel);
+    if (current === contentHash(join(libraryDir, rel), isAnchor(rel, anchor))) continue;
+    edits.add(rel);
   }
-  return edits.sort();
+  return [...edits].sort();
+}
+
+// The first folder on the way to rel that exists in the copy as a file, or null.
+function blockingParent(targetLibDir, rel) {
+  const segments = rel.split(sep);
+  for (let i = 1; i < segments.length; i++) {
+    const parent = join(...segments.slice(0, i));
+    const abs = join(targetLibDir, parent);
+    if (!existsSync(abs)) return null;
+    if (!statSync(abs).isDirectory()) return parent;
+  }
+  return null;
 }
 
 function doCopy(libraryDir, targetLibDir, manifest) {
