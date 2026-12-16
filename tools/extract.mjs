@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, cpSync } from "node:fs";
-import { dirname, join, resolve, relative, isAbsolute } from "node:path";
+import { dirname, join, resolve, relative, isAbsolute, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -80,7 +81,9 @@ export function anchorRel(manifest) {
 }
 
 const HEADER_LINE_RE = /^\/\* workbench-lib:.*\*\/\r?\n?/;
-const HEADER_READ_RE = /^\/\* workbench-lib:\s*\S+\s+v(\S+?)\s*(?:,|—|-).*\*\//;
+// The version ends at the comma the writer emits, or at the spaced dash of older stamps,
+// so a pre-release like 1.4.0-beta reads back whole.
+const HEADER_READ_RE = /^\/\* workbench-lib:\s*\S+\s+v(\S+?)(?:,|\s+(?:—|-)).*\*\//;
 
 export function readRecordedVersion(targetLibDir, anchor) {
   const file = join(targetLibDir, anchor);
@@ -93,39 +96,122 @@ export function readRecordedVersion(targetLibDir, anchor) {
 export function writeVersionHeader(targetLibDir, anchor, libraryName, version) {
   const file = join(targetLibDir, anchor);
   const header = `/* workbench-lib: ${libraryName} v${version}, extracted; edit in the workbench, not here */`;
-  const existing = existsSync(file) ? readFileSync(file, "utf8") : "";
-  writeFileSync(file, `${header}\n${existing.replace(HEADER_LINE_RE, "")}`);
+  const existing = existsSync(file) ? readFileSync(file) : Buffer.alloc(0);
+  // Bytes, not text: a UTF-8 round trip would turn any invalid byte into U+FFFD.
+  writeFileSync(file, Buffer.concat([Buffer.from(`${header}\n`), stripHeader(existing)]));
 }
 
 // Text compares must ignore CRLF/LF: a Windows working tree can hold CRLF for a
-// file git stores as LF, and that is not content drift. Binary stays byte-exact.
-const TEXT_FILE_RE = /\.(css|js|mjs|html|md|json|txt)$/i;
+// file git stores as LF, and that is not content drift. A file is text by git's own
+// test (no NUL byte in its first 8000 bytes); binary stays byte-exact. Everything stays
+// bytes: decoding first would fold distinct invalid UTF-8 into one U+FFFD.
+const isText = (buf) => !buf.subarray(0, 8000).includes(0);
+const toPosix = (rel) => rel.split(sep).join("/");
 
-function normalizeEol(buffer) {
-  return buffer.toString("utf8").replaceAll("\r\n", "\n");
+function stripHeader(buf) {
+  const header = buf.toString("latin1", 0, Math.min(buf.length, 512)).match(HEADER_LINE_RE);
+  return header ? buf.subarray(header[0].length) : buf; // latin1 keeps one char per byte
 }
 
-function filesDiffer(a, b) {
-  if (!existsSync(a) || !existsSync(b)) return true;
-  const bufA = readFileSync(a);
-  const bufB = readFileSync(b);
-  if (TEXT_FILE_RE.test(a)) return normalizeEol(bufA) !== normalizeEol(bufB);
-  return !bufA.equals(bufB);
-}
-
-// Files whose target copy differs from canonical (anchor compared without its version header).
-function findDrift(libraryDir, targetLibDir, manifest, anchor, { requirePresent = false } = {}) {
-  return planCopy(libraryDir, manifest).filter((rel) => {
-    const targetFile = join(targetLibDir, rel);
-    if (!existsSync(targetFile)) return requirePresent;
-    if (rel === anchor) {
-      // the anchor legitimately carries the version header — compare without it
-      const src = normalizeEol(readFileSync(join(libraryDir, rel)));
-      const tgt = normalizeEol(readFileSync(targetFile)).replace(HEADER_LINE_RE, "");
-      return src !== tgt;
+function stripCr(buf) {
+  const parts = [];
+  let from = 0;
+  for (let i = 0; i < buf.length - 1; i++) {
+    if (buf[i] === 0x0d && buf[i + 1] === 0x0a) {
+      parts.push(buf.subarray(from, i));
+      from = i + 1;
     }
-    return filesDiffer(join(libraryDir, rel), targetFile);
+  }
+  parts.push(buf.subarray(from));
+  return Buffer.concat(parts);
+}
+
+// The bytes two copies of a file are compared by: LF endings for text, the anchor
+// without its version header.
+function comparable(buf, isAnchorFile) {
+  if (!isText(buf)) return buf;
+  return stripCr(isAnchorFile ? stripHeader(buf) : buf);
+}
+
+function contentHash(absFile, isAnchorFile) {
+  return "sha256-" + createHash("sha256").update(comparable(readFileSync(absFile), isAnchorFile)).digest("hex");
+}
+
+// Posix key → hash for each file, keys in code-unit order so the record is identical on every machine.
+function hashFiles(dir, files, anchor) {
+  const hashes = {};
+  for (const rel of files.map(toPosix).sort()) hashes[rel] = contentHash(join(dir, rel), rel === toPosix(anchor));
+  return hashes;
+}
+
+// The first path on the way to rel that has the wrong kind in the copy: a file where a
+// folder must go, or a folder where rel's file must go. Either would make the copy fail.
+function obstruction(targetLibDir, rel) {
+  const segments = rel.split(/[\\/]/); // a manifest entry may use "/" on Windows
+  for (let i = 1; i <= segments.length; i++) {
+    const path = join(...segments.slice(0, i));
+    const abs = join(targetLibDir, path);
+    if (!existsSync(abs)) return null;
+    const isLast = i === segments.length;
+    if (statSync(abs).isDirectory() === isLast) return isLast ? rel : path;
+  }
+  return null;
+}
+
+// --check: files whose copy is missing or differs from the library.
+function findDrift(targetLibDir, files, anchor, libHashes) {
+  return files.filter((rel) => {
+    const targetFile = join(targetLibDir, rel);
+    if (!existsSync(targetFile) || statSync(targetFile).isDirectory()) return true;
+    const key = toPosix(rel);
+    return contentHash(targetFile, key === toPosix(anchor)) !== libHashes[key];
   });
+}
+
+// Files a write would overwrite that hold content of the user's own: anything that differs
+// from both the record (empty at the same version) and the library, or a path of the wrong
+// kind. A missing file loses nothing; a file the library no longer ships is never touched.
+function findConflicts(targetLibDir, files, anchor, libHashes, recordedHashes = {}) {
+  const conflicts = new Set();
+  for (const rel of files) {
+    const blocked = obstruction(targetLibDir, rel);
+    if (blocked) { conflicts.add(blocked); continue; }
+    const targetFile = join(targetLibDir, rel);
+    if (!existsSync(targetFile)) continue;
+    const key = toPosix(rel);
+    const current = contentHash(targetFile, key === toPosix(anchor));
+    if (current === libHashes[key]) continue;
+    if (Object.hasOwn(recordedHashes, key) && current === recordedHashes[key]) continue;
+    conflicts.add(rel);
+  }
+  return [...conflicts].sort();
+}
+
+// ---- Hash record ----
+// Every write leaves extract-lock.json in the copy: a hash per file as it was copied.
+// On a version upgrade the copy can't be compared with the library (it changed on
+// purpose), so a local edit is a file whose hash no longer matches the record.
+const LOCK_FILE = "extract-lock.json";
+
+// Writes only when the content changes, so a noop run leaves the file alone
+// (a CRLF checkout of the same record counts as unchanged).
+function writeLock(targetLibDir, libraryName, version, libHashes) {
+  const file = join(targetLibDir, LOCK_FILE);
+  const json = Buffer.from(JSON.stringify({ library: libraryName, version, files: libHashes }, null, 2) + "\n");
+  if (!existsSync(file) || !stripCr(readFileSync(file)).equals(json)) writeFileSync(file, json);
+}
+
+// The record for this library at the version the copy carries, or null when it is
+// missing, unreadable, or written for another library or version.
+function readLock(targetLibDir, libraryName, version) {
+  try {
+    const lock = JSON.parse(readFileSync(join(targetLibDir, LOCK_FILE), "utf8"));
+    if (lock?.library !== libraryName || lock.version !== version) return null;
+    if (!lock.files || typeof lock.files !== "object") return null;
+    return lock;
+  } catch {
+    return null;
+  }
 }
 
 function doCopy(libraryDir, targetLibDir, manifest) {
@@ -152,11 +238,13 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   assertWithinRoot(libraryDir, anchor); // a manifest anchor of "../x" must not escape
   const targetLibDir = join(resolve(targetDir), libraryName);
   const recorded = readRecordedVersion(targetLibDir, anchor);
+  const files = planCopy(libraryDir, manifest);
+  const libHashes = hashFiles(libraryDir, files, anchor);
 
   if (check) {
     if (recorded !== canonical) return { status: "stale", canonical, recorded };
     // Same version string can still hide content drift — compare the files themselves.
-    const conflicts = findDrift(libraryDir, targetLibDir, manifest, anchor, { requirePresent: true });
+    const conflicts = findDrift(targetLibDir, files, anchor, libHashes);
     if (conflicts.length) return { status: "drifted", canonical, recorded, conflicts };
     return { status: "current", canonical, recorded };
   }
@@ -164,19 +252,22 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
   if (!existsSync(targetLibDir)) {
     doCopy(libraryDir, targetLibDir, manifest);
     writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
-    return { status: "copied-fresh", canonical, files: planCopy(libraryDir, manifest) };
+    writeLock(targetLibDir, libraryName, canonical, libHashes);
+    return { status: "copied-fresh", canonical, files };
   }
 
   if (recorded === canonical && !force) {
-    const conflicts = findDrift(libraryDir, targetLibDir, manifest, anchor);
+    const conflicts = findConflicts(targetLibDir, files, anchor, libHashes);
     if (conflicts.length) return { status: "halted-modified", canonical, conflicts };
     // A deleted file has no local edit to lose, so put it back without --force.
-    const missing = planCopy(libraryDir, manifest).filter((rel) => !existsSync(join(targetLibDir, rel)));
-    if (!missing.length) return { status: "noop", canonical };
+    const missing = files.filter((rel) => !existsSync(join(targetLibDir, rel)));
     for (const rel of missing) {
       mkdirSync(dirname(join(targetLibDir, rel)), { recursive: true });
       cpSync(join(libraryDir, rel), join(targetLibDir, rel));
     }
+    // The copy now matches the library, so a copy from before the record can start one here.
+    writeLock(targetLibDir, libraryName, canonical, libHashes);
+    if (!missing.length) return { status: "noop", canonical };
     return { status: "restored", canonical, files: missing };
   }
 
@@ -184,9 +275,18 @@ export function extract({ libraryName, workbenchRoot, targetDir, check = false, 
     return { status: "halted-unknown", canonical };
   }
 
+  // An upgrade: halt on a local edit the new version would overwrite.
+  if (recorded !== null && !force) {
+    const lock = readLock(targetLibDir, libraryName, recorded);
+    if (!lock) return { status: "halted-unverified", canonical, recorded };
+    const conflicts = findConflicts(targetLibDir, files, anchor, libHashes, lock.files);
+    if (conflicts.length) return { status: "halted-modified", canonical, recorded, conflicts };
+  }
+
   doCopy(libraryDir, targetLibDir, manifest);
   writeVersionHeader(targetLibDir, anchor, libraryName, canonical);
-  return { status: "synced", canonical, recorded, files: planCopy(libraryDir, manifest) };
+  writeLock(targetLibDir, libraryName, canonical, libHashes);
+  return { status: "synced", canonical, recorded, files };
 }
 
 // ---- CLI ----
@@ -211,6 +311,10 @@ function main(argv) {
   if (r.conflicts?.length) {
     const hint = r.status === "drifted" ? "content drift within the same version (re-run extract to sync)" : "locally-modified files (pass --force to overwrite)";
     console.error(`${hint}:\n  ` + r.conflicts.join("\n  "));
+  }
+  if (r.status === "halted-unverified") {
+    console.error(`no hash record from an earlier extract of v${r.recorded}, so local edits can't be ruled out.\n` +
+      "Check the copy for edits, then pass --force once to upgrade and start recording.");
   }
   if (r.status === "restored") console.log("put back files missing from the copy:\n  " + r.files.join("\n  "));
   process.exit(okStatuses.has(r.status) ? 0 : 1);
