@@ -18,7 +18,7 @@ test("theme-toggle: a click on [data-theme-set] applies and stores the theme, Sy
 	assert.equal(localStorage.getItem("theme"), "light");
 	document.querySelector('[data-theme-set="system"]').click();
 	assert.equal(localStorage.getItem("theme"), null, "System removes the key");
-	assert.equal(document.documentElement.dataset.theme, "dark", "no matchMedia in jsdom, so System resolves to dark, the DS default");
+	assert.equal(document.documentElement.dataset.theme, "dark", "no matchMedia in the harness, so System resolves to dark, the DS default");
 });
 
 test("tooltip.js: Escape hides every tip container; the pointer entering or focus landing on a host reveals that container", () => {
