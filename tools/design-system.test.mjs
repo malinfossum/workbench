@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { colorOf, contrast, declaredIn, loadTokens, paletteContexts, tokenColor } from "./design-md.mjs";
@@ -630,14 +630,16 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.14.0 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
-	assert.equal(read("VERSION").trim(), "3.14.0");
+test("VERSION is 3.14.1 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+	assert.equal(read("VERSION").trim(), "3.14.1");
 	const readme = read("README.md");
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);
 	}
 	assert.match(read("CHANGELOG.md"), /^## 3\.11\.0 \(2026-11-09\)$/m, "CHANGELOG must carry the 3.11.0 entry");
 	assert.match(read("CHANGELOG.md"), /^## 3\.14\.0 \(\d{4}-\d{2}-\d{2}\)$/m, "CHANGELOG must carry the 3.14.0 entry");
+	const version = read("VERSION").trim();
+	assert.ok(new RegExp(`^## ${version.replaceAll(".", "\\.")} \\(\\d{4}-\\d{2}-\\d{2}\\)$`, "m").test(read("CHANGELOG.md")), `CHANGELOG must carry the ${version} entry`);
 	const rules = read("docs/component-rules.md");
 	assert.match(rules, /## Icons or text/);
 	assert.match(rules, /A safety, legal or trust link is always text/);
@@ -826,4 +828,24 @@ test("gallery: horizontal padding on the column and the stage scales with the sh
 		assert.match(block, /padding-inline: min\(var\(--space-6\), 5cqi\);/, `.gallery-${name === "main" ? "main" : "stage"}: two rem-sized layers at 200 % text left 62 px of a 320 px viewport for content`);
 		assert.doesNotMatch(block, /\n\s*padding: /, `${name} must not set shorthand padding over the scaled inline padding`);
 	}
+});
+
+test("every var() with no fallback names a custom property the design system defines", () => {
+	// What extract ships, read from its manifest. The Tailwind bridge is left out: it is not in
+	// tokens/index.css, so a plain consumer never gets its --color-* names.
+	const { include, exclude } = JSON.parse(read("extract.json"));
+	const files = [];
+	const walk = (rel) => {
+		if (statSync(join(DS, rel)).isDirectory()) {
+			for (const name of readdirSync(join(DS, rel))) walk(`${rel}/${name}`);
+		} else if (rel.endsWith(".css") && rel !== "tokens/tailwind.css") files.push(rel);
+	};
+	for (const entry of include.filter((e) => !exclude.includes(e))) walk(entry);
+	const code = new Map(files.map((f) => [f, read(f).replace(/\/\*[\s\S]*?\*\//g, "")]));
+	const defined = new Set([...code.values()].flatMap((css) => [...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])));
+	const missing = [...code].flatMap(([f, css]) =>
+		[...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].filter((m) => !defined.has(m[1])).map((m) => `${f}: ${m[1]}`),
+	);
+	assert.ok(files.length > 40, `walked only ${files.length} CSS files`);
+	assert.deepEqual(missing, [], "an undefined token makes the whole declaration invalid, so the browser drops it");
 });

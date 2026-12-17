@@ -1,0 +1,13 @@
+{
+  "library": "layout-audit",
+  "version": "1.1.0",
+  "files": {
+    "VERSION": "sha256-1575e1af4a95f12f70b4ee6a6adce8160953d93ea17dc2611b90883ccc3ad3b8",
+    "audit.js": "sha256-9a22d9a116ec38680b14768dfd101582e6e6f89b988f108cf97b3043d71be545",
+    "playwright.d.ts": "sha256-d394803a35749dd3b0246be6c054d32939f548de89885b655a9f254fa09196c1",
+    "playwright.js": "sha256-b3252f9f539fe6020411ab2a5c4886ba61ea55041d2d21f82ee7850f23fdd04b",
+    "puppeteer.js": "sha256-6287aad60b6b84e9f0796241b814ae6679aee635f93128bcfc3ebe6082bb5567",
+    "shared.js": "sha256-e04d4f0cdd4454b5854f317933d4d023b10cd0cd1d114d72db1c8c7baf89832b",
+    "vitals.js": "sha256-7259741b18c48e7993263e7da8d020cadaab86b6d4f79af7a0bb57ea3afdc98a"
+  }
+}

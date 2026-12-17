@@ -1,0 +1,9 @@
+{
+  "library": "i18n",
+  "version": "2.1.0",
+  "files": {
+    "VERSION": "sha256-c89b87c262e9d5ffd20e73aac74a1772adcc9f5a21682cc33adcf5086e5fef5c",
+    "index.d.ts": "sha256-3054d423392f2ee2e11f10f2ff68f3f88d36b415e13534bb4f3362cd8dca0739",
+    "index.js": "sha256-0bac636eea243d47882d64a18275399756c7c213935f3f7cf1a42e2e0e59c387"
+  }
+}
