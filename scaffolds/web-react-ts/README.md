@@ -49,7 +49,7 @@ The installer and the skill's own `npx` calls send usage data unless `DISABLE_TE
 $env:DISABLE_TELEMETRY = "1"; npx -y modern-web-guidance@latest install --agent claude-code --copy
 ```
 
-Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with a symlink in `.claude/skills/` that breaks when the project is copied or cloned on Windows. The command runs the newest release, and Claude follows the skill with full agent permissions, so read the diff of `.claude/skills/` before you commit an update.
+Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with a symlink in `.claude/skills/` that breaks when the project is copied or cloned on Windows. The command runs the newest release, and Claude follows the skill with full agent permissions, so read the diff of `.claude/skills/` before you commit an update. Then run `gitleaks dir .`: an update can move the lines `.gitleaksignore` names, and the pre-commit hook only scans lines a commit changes.
 
 ## Folder layout
 
@@ -74,6 +74,8 @@ Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with
 - `.claude/settings.json`: project settings for Claude Code; switches telemetry off for the skill
 - `i18n/`: read-only translator (`t`, `plural`, `resolveLang`) with its type declarations, refresh with the extract tool
 - `biome.json`: formatter and linter config
+- `.gitattributes`: checks every text file out LF whatever `core.autocrlf` says, so `format:check` passes on Windows
+- `.gitleaksignore`: gitleaks false positives in the vendored skill (a WebCrypto algorithm name). After a skill update, run `gitleaks dir .` and move any line number it reports here.
 - `tsconfig.json`: strict TS, single config
 - `vite.config.ts`: Vite config with the React plugin and the two Vitest projects
 - `playwright.config.ts`: builds, serves and scans the app for `test:e2e`

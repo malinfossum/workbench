@@ -47,7 +47,7 @@ The installer and the skill's own `npx` calls send usage data unless `DISABLE_TE
 $env:DISABLE_TELEMETRY = "1"; npx -y modern-web-guidance@latest install --agent claude-code --copy
 ```
 
-Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with a symlink in `.claude/skills/` that breaks when the project is copied or cloned on Windows. The command runs the newest release, and Claude follows the skill with full agent permissions, so read the diff of `.claude/skills/` before you commit an update.
+Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with a symlink in `.claude/skills/` that breaks when the project is copied or cloned on Windows. The command runs the newest release, and Claude follows the skill with full agent permissions, so read the diff of `.claude/skills/` before you commit an update. Then run `gitleaks dir .`: an update can move the lines `.gitleaksignore` names, and the pre-commit hook only scans lines a commit changes.
 
 ## Folder layout
 
@@ -64,12 +64,14 @@ Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with
 - `.claude/settings.json`: project settings for Claude Code; switches telemetry off for the skill
 - `i18n/`: read-only translator (`t`, `plural`, `resolveLang`, `displayName`, `money`), refresh with the extract tool
 - `docs/`: `glossary.md` holds one term per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
+- `biome.json`: formatter and linter config
+- `vite.config.js`: Vite config
+- `.gitattributes`: checks every text file out LF whatever `core.autocrlf` says, so `format:check` passes on Windows
+- `.gitleaksignore`: gitleaks false positives in the vendored skill (a WebCrypto algorithm name). After a skill update, run `gitleaks dir .` and move any line number it reports here.
 
 ## Preferences: language, theme, currency
 
 One rule for all three: `value = stored key (if valid) ?? system value`. The keys are `lang`, `theme` and `currency` in `localStorage`; System is the absence of a key, never a stored `"system"`, and the System row removes it. An invalid stored value is removed on first read. Language resolves from `navigator.languages` through `i18n.resolveLang`, theme from `prefers-color-scheme` (followed live while no key is stored, and across tabs), currency from the region of `navigator.languages` through the table in `src/model/model.js` (`currencies`, `baseCurrency`, `regions`, `flags`), else the base currency. The controller reads and writes the keys through `design-system/theme/preferences.js`; the model holds the values; the view renders the header pickers in `renderHeader(state)`, re-rendered only when a preference changes. Picker rows need the bundle keys `picker.language`, `picker.theme`, `picker.currency`, `picker.system`, `theme.light` and `theme.dark`; language and currency names come from `Intl.DisplayNames`, prices from `money(lang, amount, currency)`, so no bundle carries a language name or a price string.
-- `biome.json`: formatter and linter config
-- `vite.config.js`: Vite config
 
 ## Accessibility
 
