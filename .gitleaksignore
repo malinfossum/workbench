@@ -8,3 +8,7 @@ scaffolds/web-react-ts/.claude/skills/modern-web-guidance/guides/security/client
 scaffolds/web-react-ts/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:201
 scaffolds/web-vite/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:187
 scaffolds/web-vite/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:201
+
+# History only, for full `gitleaks git` scans: the deliberately invalid reset token in a csharp-api test,
+# as committed in 12315d5. The line itself now carries a gitleaks:allow comment.
+12315d578c9cd0a1387e106523f9ea0e58dc8c63:scaffolds/csharp-api/App.Tests/Auth/HttpTests.cs:generic-api-key:454

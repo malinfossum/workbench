@@ -105,7 +105,9 @@ for (const s of WEB) {
 	});
 }
 
+// History fingerprints start with a commit SHA and only matter to full `gitleaks git` scans of workbench.
+const HISTORY = /^[0-9a-f]{40}:/;
 test("the workbench root .gitleaksignore holds every scaffold's fingerprints with the scaffold path", () => {
 	const expected = WEB.flatMap((s) => entries(read("scaffolds", s, ".gitleaksignore")).map((e) => `scaffolds/${s}/${e}`));
-	assert.deepEqual(entries(read(".gitleaksignore")), expected);
+	assert.deepEqual(entries(read(".gitleaksignore")).filter((e) => !HISTORY.test(e)), expected);
 });

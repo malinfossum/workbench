@@ -543,7 +543,7 @@ public class HttpTests
     {
         var mfa = await _app.SeedUser("mfa@example.test", twoFactor: true);
         var codes = await _app.NewRecoveryCodes(mfa);
-        var res = await _app.Client().PostAsJsonAsync("/auth/reset/confirm", new { userId = mfa.Id, token = "bm90LWEtdG9rZW4", code = codes[0], newPassword = NewPw });
+        var res = await _app.Client().PostAsJsonAsync("/auth/reset/confirm", new { userId = mfa.Id, token = "bm90LWEtdG9rZW4", code = codes[0], newPassword = NewPw }); // gitleaks:allow (deliberately invalid reset token)
         Assert.That(res.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That(await ErrorOf(res), Is.EqualTo("auth.error.expiredLink"));
         var left = await _app.With(async sp =>

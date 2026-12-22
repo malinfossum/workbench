@@ -1,9 +1,9 @@
 // tools/design-md.test.mjs
 // The DESIGN.md generator and the one cascade model behind it.
 // Spec: docs/specs/2026-12-11-design-md.md.
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -28,9 +28,13 @@ import {
 	tokenColor,
 } from "./design-md.mjs";
 
+// Every temp dir lives under one folder, removed after the run even when a test fails.
+const TMP = mkdtempSync(join(tmpdir(), "design-md-"));
+after(() => rmSync(TMP, { recursive: true, force: true }));
+
 // Writes files into a fresh temp dir and returns the path of its index.css.
 function fixture(files) {
-	const dir = mkdtempSync(join(tmpdir(), "design-md-"));
+	const dir = mkdtempSync(join(TMP, "fixture-"));
 	for (const [name, text] of Object.entries(files)) {
 		mkdirSync(dirname(join(dir, name)), { recursive: true });
 		writeFileSync(join(dir, name), text);
@@ -263,7 +267,7 @@ const MARKERS = ["tokens:surface-roles", "tokens:palettes", "tokens:element-note
 
 // A source with every section and every marker, on the real tokens.
 function miniSource({ markers = MARKERS, extra = [] } = {}) {
-	const dir = mkdtempSync(join(tmpdir(), "design-md-src-"));
+	const dir = mkdtempSync(join(TMP, "src-"));
 	mkdirSync(join(dir, "docs"));
 	writeFileSync(join(dir, "docs", "rules.md"), "# Rules\n\nIntro.\n\n## Buttons\n\n- **Do:** fill with `var(--accent-solid)`.\n");
 	const body = SECTIONS.flatMap((s, i) => [`## ${s}`, "", ...(i === 0 ? markers.map((m) => `<!-- ${m} -->`) : []), ""]);
@@ -320,7 +324,7 @@ test("source errors name the source line", () => {
 });
 
 test("a token tree with no named palettes and no type skins still generates", () => {
-	const dir = mkdtempSync(join(tmpdir(), "design-md-own-"));
+	const dir = mkdtempSync(join(TMP, "own-"));
 	cpSync(join(DS, "tokens"), join(dir, "tokens"), { recursive: true });
 	writeFileSync(join(dir, "tokens", "palettes", "index.css"), "");
 	const text = generate({ entry: join(dir, "tokens", "index.css"), source: miniSource() });
@@ -385,7 +389,7 @@ test("every token is shown in DESIGN.md or hidden on purpose", () => {
 });
 
 test("CRLF sources give byte-identical output", () => {
-	const dir = mkdtempSync(join(tmpdir(), "design-md-crlf-"));
+	const dir = mkdtempSync(join(TMP, "crlf-"));
 	for (const sub of ["tokens", "base", "primitives", "docs"]) cpSync(join(DS, sub), join(dir, sub), { recursive: true });
 	cpSync(DEFAULTS.source, join(dir, "design-md.source.md"));
 	const crlf = (d) => {
