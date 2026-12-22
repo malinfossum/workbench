@@ -12,6 +12,7 @@
 @import "./tidsro.css";
 @import "./hugin.css";
 @import "./classic.css";
+@import "./graphite.css";
 
 /* Type skins — opt-in via <html data-typeskin="NAME">; compose with any palette.
    Imported after palettes so a skin's type tokens win on specificity ties (order decides). */
