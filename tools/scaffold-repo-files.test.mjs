@@ -65,6 +65,7 @@ for (const s of WEB) {
 }
 
 // C# sources stay CRLF on every OS: .editorconfig says crlf and Ward runs dotnet format on Linux.
+// The four files are held identical, so checking the first one's attributes covers them all.
 test("the C# scaffolds ship one identical .gitattributes", () => {
 	const [first, ...rest] = CSHARP;
 	const expected = read("scaffolds", first, ".gitattributes");
@@ -73,13 +74,11 @@ test("the C# scaffolds ship one identical .gitattributes", () => {
 	}
 });
 
-for (const s of CSHARP) {
-	test(`${s}: .gitattributes keeps .cs files CRLF and shell scripts LF`, () => {
-		const attrs = attributesInFreshRepo(join(ROOT, "scaffolds", s, ".gitattributes"), ["App/Program.cs", "init.sh"]);
-		assert.equal(attrs["App/Program.cs"]?.eol, "crlf", ".cs files must check out CRLF");
-		assert.equal(attrs["init.sh"]?.eol, "lf", "shell scripts must check out LF");
-	});
-}
+test("the C# .gitattributes keeps .cs files CRLF and shell scripts LF", () => {
+	const attrs = attributesInFreshRepo(join(ROOT, "scaffolds", CSHARP[0], ".gitattributes"), ["App/Program.cs", "init.sh"]);
+	assert.equal(attrs["App/Program.cs"]?.eol, "crlf", ".cs files must check out CRLF");
+	assert.equal(attrs["init.sh"]?.eol, "lf", "shell scripts must check out LF");
+});
 
 // The vendored guide passes a WebCrypto algorithm name to supports('encapsulateKey', ...), which gitleaks
 // reads as a generic API key. The fingerprints are line numbers, so derive the flagged lines from the guide:
@@ -94,14 +93,10 @@ const flaggedLines = (s) =>
 	read("scaffolds", s, GUIDE)
 		.split("\n")
 		.flatMap((line, i) => (FLAGGED.test(line) ? [i + 1] : []));
-const VENDORS_GUIDE = WEB.filter((s) => existsSync(join(ROOT, "scaffolds", s, GUIDE)));
 
-test("both web scaffolds vendor the client-side encryption guide", () => {
-	assert.deepEqual(VENDORS_GUIDE, WEB);
-});
-
-for (const s of VENDORS_GUIDE) {
+for (const s of WEB) {
 	test(`${s}: .gitleaksignore holds exactly the guide's false-positive fingerprints`, () => {
+		assert.ok(existsSync(join(ROOT, "scaffolds", s, GUIDE)), `scaffolds/${s} no longer vendors the guide`);
 		const lines = flaggedLines(s);
 		assert.ok(lines.length > 0, "the guide no longer has the flagged lines; drop the fingerprints");
 		const expected = lines.map((n) => `${GUIDE}:generic-api-key:${n}`);
@@ -111,6 +106,6 @@ for (const s of VENDORS_GUIDE) {
 }
 
 test("the workbench root .gitleaksignore holds every scaffold's fingerprints with the scaffold path", () => {
-	const expected = VENDORS_GUIDE.flatMap((s) => entries(read("scaffolds", s, ".gitleaksignore")).map((e) => `scaffolds/${s}/${e}`));
+	const expected = WEB.flatMap((s) => entries(read("scaffolds", s, ".gitleaksignore")).map((e) => `scaffolds/${s}/${e}`));
 	assert.deepEqual(entries(read(".gitleaksignore")), expected);
 });
