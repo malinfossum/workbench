@@ -1,8 +1,9 @@
 # gitleaks false positives in the vendored modern-web-guidance skill. Lines 187 and 201 of the
 # client-side encryption guide pass a WebCrypto algorithm name to supports(), not a secret.
 # The guide stays as vendored.
-# A re-vendor that moves those lines fails tools/scaffold-repo-files.test.mjs, which names the new
-# fingerprints. Each web scaffold ships its own .gitleaksignore with them, so copies inherit it.
+# A re-vendor that moves those lines fails tools/scaffold-repo-files.test.mjs. It knows only this call
+# shape, so run `gitleaks dir scaffolds/<name>` after a re-vendor too. Each web scaffold ships its own
+# .gitleaksignore with the same fingerprints, so copies inherit it.
 scaffolds/web-react-ts/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:187
 scaffolds/web-react-ts/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:201
 scaffolds/web-vite/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:187

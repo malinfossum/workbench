@@ -23,12 +23,14 @@ const entries = (text) =>
 
 // Asks git what a fresh repo holding only this .gitattributes would do with each path, which is the
 // situation of a new project copied from the scaffold. Returns { path: { text, eol } }.
+// Every GIT_* variable is dropped: inside a git hook, GIT_DIR and its kin would point both calls at workbench.
+const gitEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith("GIT_")));
 function attributesInFreshRepo(gitattributes, paths) {
 	const dir = mkdtempSync(join(tmpdir(), "workbench-attr-"));
 	try {
-		execFileSync("git", ["init", "-q"], { cwd: dir });
+		execFileSync("git", ["init", "-q"], { cwd: dir, env: gitEnv });
 		copyFileSync(gitattributes, join(dir, ".gitattributes"));
-		const out = execFileSync("git", ["check-attr", "text", "eol", "--", ...paths], { cwd: dir, encoding: "utf8" });
+		const out = execFileSync("git", ["check-attr", "text", "eol", "--", ...paths], { cwd: dir, env: gitEnv, encoding: "utf8" });
 		const result = {};
 		for (const line of out.trim().split("\n")) {
 			const [path, attr, value] = line.split(": ");
@@ -82,7 +84,8 @@ for (const s of CSHARP) {
 // The vendored guide passes a WebCrypto algorithm name to supports('encapsulateKey', ...), which gitleaks
 // reads as a generic API key. The fingerprints are line numbers, so derive the flagged lines from the guide:
 // a re-vendor that moves them fails here. The pre-commit hook scans added lines only, so it stays silent
-// when they just shift. Only fingerprints are printed, never the lines.
+// when they just shift. This tracks only the known call shape: after a re-vendor, run `gitleaks dir` over
+// each web scaffold too. Only fingerprints are printed, never the lines.
 const GUIDE = ".claude/skills/modern-web-guidance/guides/security/client-side-encryption.md";
 // Composed from parts, or gitleaks flags this file too.
 const ALGORITHM = "MLKEM768" + "-X25519";

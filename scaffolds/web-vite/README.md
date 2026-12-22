@@ -47,7 +47,7 @@ The installer and the skill's own `npx` calls send usage data unless `DISABLE_TE
 $env:DISABLE_TELEMETRY = "1"; npx -y modern-web-guidance@latest install --agent claude-code --copy
 ```
 
-Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with a symlink in `.claude/skills/` that breaks when the project is copied or cloned on Windows. The command runs the newest release, and Claude follows the skill with full agent permissions, so read the diff of `.claude/skills/` before you commit an update.
+Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with a symlink in `.claude/skills/` that breaks when the project is copied or cloned on Windows. The command runs the newest release, and Claude follows the skill with full agent permissions, so read the diff of `.claude/skills/` before you commit an update. Then run `gitleaks dir .`: an update can move the lines `.gitleaksignore` names, and the pre-commit hook only scans lines a commit changes.
 
 ## Folder layout
 
