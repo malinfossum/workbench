@@ -46,7 +46,7 @@ figcaption {
 	overflow-wrap: break-word;
 }
 /* A term beside its value reads as a label: stronger ink and weight than the
-   value. Contract (layout-audit "label"): weight, size or colour differs. */
+   value. Contract (layout-audit "label"): weight, size or color differs. */
 dt,
 [data-align="label"] {
 	color: var(--text);
