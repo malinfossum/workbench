@@ -72,6 +72,18 @@ hr {
 a {
 	color: var(--accent-strong);
 }
+
+/* Links take their underline from --link-decoration (none by default, as
+   before). A palette whose accent has no hue sets it to underline, so links
+   never rely on lightness alone (SC 1.4.1). Navigation, footers and link
+   components (.btn, .skip-link, anything with a role) are skipped. Specificity
+   is (0,0,1): it beats reset.css, and a consumer's own unlayered link rule
+   loaded later (or one in a later cascade layer) still wins. */
+a:where(:not(nav a, footer a, .site-footer a, .btn, .skip-link, [role])) {
+	text-decoration: var(--link-decoration, none);
+	text-underline-offset: 0.2em;
+}
+
 a:hover,
 a:focus-visible {
 	color: var(--text);

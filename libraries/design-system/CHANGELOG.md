@@ -3,6 +3,12 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
+## 3.15.0 (2026-12-22)
+
+New palette: `graphite` (`<html data-palette="graphite">`). Neutral zero-hue black and gray: in dark mode every surface, text, border and accent channel has R = G = B, so separation comes from lightness steps alone. Dark values come from the tech inventory mockup (cards on `#131313`, borders `#262626` and `#363636`, accent `#d4d4d4`). Light mode keeps the base light surfaces with a `#525252` accent and white ink on the solid button. A test pins the zero-hue rule and the registration. `DESIGN.md` now lists 10 palettes, so 20 palette contexts.
+
+New token hook: `--link-decoration`. `base/base.css` reads it (fallback `none`, so nothing changes elsewhere) for every link outside `nav` and `footer`, skipping link components (`.btn`, `.skip-link`, anything with a `role`). At (0,0,1) it beats `reset.css`, and a consumer's own unlayered link rule loaded later (or one in a later cascade layer) still wins. Graphite sets it to `underline`, because its accent sits too close to `--text` in lightness for color alone to mark a link (SC 1.4.1).
+
 ## 3.14.1 (2026-12-15)
 
 A fix in `base/base.css`: the `.skip-link` transition named `--motion-base` and `--ease-out`, which no token defines. That made the declaration invalid at computed-value time, so it fell back to no transition and the link jumped into view. It now uses `--duration-base` and `--ease-standard`. A test in `tools/design-system.test.mjs` now fails on any `var()` with no fallback that names an undefined token.

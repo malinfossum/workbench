@@ -630,10 +630,10 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.14.1 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
-	assert.equal(read("VERSION").trim(), "3.14.1");
+test("VERSION is 3.15.0 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+	assert.equal(read("VERSION").trim(), "3.15.0");
 	const readme = read("README.md");
-	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
+	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "graphite", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);
 	}
 	assert.match(read("CHANGELOG.md"), /^## 3\.11\.0 \(2026-11-09\)$/m, "CHANGELOG must carry the 3.11.0 entry");
@@ -848,4 +848,45 @@ test("every var() with no fallback names a custom property the design system def
 	);
 	assert.ok(files.length > 40, `walked only ${files.length} CSS files`);
 	assert.deepEqual(missing, [], "an undefined token makes the whole declaration invalid, so the browser drops it");
+});
+
+test("graphite is registered: imported, in the gallery, and scoped by data-palette", () => {
+	const index = read("tokens/palettes/index.css");
+	assert.ok(index.includes('@import "./graphite.css";'), "palettes/index.css must import graphite.css");
+	const gallery = read("gallery/index.html");
+	assert.ok(gallery.includes('data-palette-set="graphite"'), "the gallery must offer a Graphite button");
+	const oled = read("tokens/palettes/_oled.css");
+	assert.ok(!/\[data-palette="graphite"\]/.test(oled), "_oled.css must not list graphite; graphite.css is its sole source");
+	const galleryCss = read("gallery/gallery.css");
+	assert.ok(galleryCss.includes('[data-palette="graphite"] .gallery-palettes [data-palette-set="graphite"]'), "gallery.css must highlight the Graphite button when it is active");
+});
+
+test("graphite underlines links outside navigation, since its accent has no hue (SC 1.4.1)", () => {
+	const g = declaredIn(TOKENS, '[data-palette="graphite"]', "graphite.css");
+	assert.equal(g["--link-decoration"], "underline", "graphite must set --link-decoration: underline");
+	const base = read("base/base.css");
+	const rule = base.indexOf("text-decoration: var(--link-decoration, none)");
+	assert.ok(rule > -1, "base.css must read --link-decoration with a none fallback");
+	assert.ok(rule < base.indexOf("a:hover"), "the --link-decoration rule must come before a:hover so the hover underline wins");
+	// Specificity (0,0,1): beats reset.css's `a`, and a consumer's own later link rule still wins.
+	// Every link outside navigation is covered, classed or not; only link components are skipped.
+	assert.ok(base.includes("a:where(:not(nav a, footer a, .site-footer a, .btn, .skip-link, [role])) {"), "the link rule must cover every link outside nav, footer and link components at (0,0,1)");
+});
+
+test("graphite is zero-hue: every dark ramp, text, border and accent channel has R = G = B", () => {
+	// The tech inventory asked for a classic gray/black theme with no cast at all,
+	// so separation comes from lightness steps, never from hue.
+	const g = declaredIn(TOKENS, '[data-palette="graphite"]', "graphite.css");
+	for (const token of ["--surface-0", "--surface-1", "--surface-2", "--surface-3", "--surface-4", "--surface-5", "--text", "--text-muted", "--text-faint", "--border", "--border-strong", "--border-soft", "--control-border", "--on-accent"]) {
+		const [r, gr, b] = colorOf(g[token]);
+		assert.ok(r === gr && gr === b, `graphite ${token} (${g[token]}) must be neutral, got ${r},${gr},${b}`);
+	}
+	assert.equal(g["--surface-3"], "#131313", "card ground is the approved mockup value");
+	const light = declaredIn(TOKENS, '[data-theme="light"][data-palette="graphite"]', "graphite.css");
+	for (const [mode, block] of [["dark", g], ["light", light]]) {
+		for (const token of ["--accent-rgb", "--accent-strong-rgb"]) {
+			const [r, gr, b] = block[token].split(" ").map(Number);
+			assert.ok(r === gr && gr === b, `graphite ${mode} ${token} (${block[token]}) must be neutral`);
+		}
+	}
 });

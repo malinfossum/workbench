@@ -149,6 +149,7 @@ Accent:
 
 - `--accent` is for UI parts: borders, indicators, icons and the active nav marker, which need 3:1. It is never body or link text, because it falls under 4.5:1 on the page in some palettes and themes.
 - Links and any text in the accent color use `--accent-strong`.
+- Links take their underline from `--link-decoration`, `none` by default. Links inside `nav` or `footer`, and link components (`.btn`, `.skip-link`, anything with a `role`), are skipped and style their own decoration. A palette whose accent has no hue, like `graphite`, sets it to `underline` so a link never relies on lightness alone (SC 1.4.1).
 - The solid primary button fills with `--accent-solid`, hovers to `--accent-solid-strong` and writes its label in `--on-accent`.
 - `--accent-soft` and `--accent-ghost` are washes for active and hover fills.
 - Use the accent for the primary action, the active nav state, focus and selection, and progress emphasis.
@@ -178,6 +179,8 @@ Palettes: set `data-palette` on `<html>`. Each row is the resolved value in that
 | `hugin` | light | `#f7f8f9` | `#ffffff` | `#12161b` | `#4e565f` | `#9e3e16` | `#843210` | `#843210` | `#ffffff` | `#82888f` | `"Space Grotesk", "Figtree", sans-serif` |
 | `classic` | dark | `#000000` | `#11161b` | `#f4f7fa` | `#b4bdc7` | `#7c9ab3` | `#90adc5` | `#7c9ab3` | `#0a0d10` | `#56697e` | `"Sora", "Figtree", sans-serif` |
 | `classic` | light | `#f7f8f9` | `#ffffff` | `#12161b` | `#4e565f` | `#5f7890` | `#526a81` | `#526a81` | `#ffffff` | `#82888f` | `"Sora", "Figtree", sans-serif` |
+| `graphite` | dark | `#000000` | `#131313` | `#f5f5f5` | `#b3b3b3` | `#d4d4d4` | `#e5e5e5` | `#d4d4d4` | `#0b0b0b` | `#6b6b6b` | `"Sora", "Figtree", sans-serif` |
+| `graphite` | light | `#f7f8f9` | `#ffffff` | `#12161b` | `#4e565f` | `#525252` | `#404040` | `#525252` | `#ffffff` | `#82888f` | `"Sora", "Figtree", sans-serif` |
 
 Some palettes and skins also style elements directly:
 

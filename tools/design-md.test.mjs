@@ -198,10 +198,10 @@ test("tokenColor and contrast refuse what they cannot answer", () => {
 const TOKENS = loadTokens();
 const CONTEXTS = paletteContexts(TOKENS);
 
-test("the CSS gives 9 palettes and 3 type skins, so 18 palette contexts", () => {
-	assert.deepEqual(TOKENS.names.palettes, ["default", "daily", "ignite", "gold", "wend", "kenaz", "tidsro", "hugin", "classic"]);
+test("the CSS gives 10 palettes and 3 type skins, so 20 palette contexts", () => {
+	assert.deepEqual(TOKENS.names.palettes, ["default", "daily", "ignite", "gold", "wend", "kenaz", "tidsro", "hugin", "classic", "graphite"]);
 	assert.deepEqual(TOKENS.names.typeskins, ["fraunces", "instrument", "nordic"]);
-	assert.equal(CONTEXTS.length, 18);
+	assert.equal(CONTEXTS.length, 20);
 });
 
 test('data-palette="default" resolves to the same tokens as no data-palette, in both themes', () => {
@@ -290,11 +290,11 @@ test("front matter: the default identity in dark, in the format's keys", () => {
 	assert.ok(yaml.includes('  duration-base: "180ms"'));
 });
 
-test("body: every marker is replaced, the palette table has 18 rows, the include drops its H1 and steps headings down", () => {
+test("body: every marker is replaced, the palette table has 20 rows, the include drops its H1 and steps headings down", () => {
 	const text = generate({ source: miniSource() });
 	assert.ok(!text.includes("<!-- tokens:") && !text.includes("<!-- include:"));
 	const paletteRows = text.split("\n").filter((l) => /^\| `[a-z]+` \| (dark|light) \|/.test(l));
-	assert.equal(paletteRows.length, 18);
+	assert.equal(paletteRows.length, 20);
 	assert.match(paletteRows[0], /^\| `default` \| dark \| `#000000` \|/);
 	assert.ok(text.includes("### Buttons"));
 	assert.ok(!text.includes("# Rules"));
