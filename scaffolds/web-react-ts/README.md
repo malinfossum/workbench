@@ -75,7 +75,7 @@ Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with
 - `i18n/`: read-only translator (`t`, `plural`, `resolveLang`) with its type declarations, refresh with the extract tool
 - `biome.json`: formatter and linter config
 - `.gitattributes`: checks every text file out LF whatever `core.autocrlf` says, so `format:check` passes on Windows
-- `.gitleaksignore`: two gitleaks false positives in the vendored skill (a WebCrypto algorithm name). A skill update that moves those lines needs new line numbers here.
+- `.gitleaksignore`: gitleaks false positives in the vendored skill (a WebCrypto algorithm name). After a skill update, run `gitleaks dir .` and move any line number it reports here.
 - `tsconfig.json`: strict TS, single config
 - `vite.config.ts`: Vite config with the React plugin and the two Vitest projects
 - `playwright.config.ts`: builds, serves and scans the app for `test:e2e`

@@ -1,6 +1,7 @@
 # gitleaks false positives in the vendored modern-web-guidance skill. Lines 187 and 201 of the
 # client-side encryption guide pass a WebCrypto algorithm name to supports(), not a secret.
-# The guide stays as vendored. If a re-vendor moves those lines, the pre-commit hook reports the new
-# line numbers: confirm they are the same algorithm name, then update the fingerprints here.
+# The guide stays as vendored.
+# A skill update can move those lines, and the pre-commit hook only sees lines it changes.
+# After an update, run `gitleaks dir .` and move any line number it reports here.
 .claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:187
 .claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:201

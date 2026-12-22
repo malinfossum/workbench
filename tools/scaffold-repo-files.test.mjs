@@ -81,15 +81,16 @@ for (const s of CSHARP) {
 
 // The vendored guide passes a WebCrypto algorithm name to supports('encapsulateKey', ...), which gitleaks
 // reads as a generic API key. The fingerprints are line numbers, so derive the flagged lines from the guide:
-// a re-vendor that moves them fails here instead of in the pre-commit hook. Only fingerprints are printed.
+// a re-vendor that moves them fails here. The pre-commit hook scans added lines only, so it stays silent
+// when they just shift. Only fingerprints are printed, never the lines.
 const GUIDE = ".claude/skills/modern-web-guidance/guides/security/client-side-encryption.md";
 // Composed from parts, or gitleaks flags this file too.
 const ALGORITHM = "MLKEM768" + "-X25519";
-const FLAGGED = `encapsulateKey', '${ALGORITHM}'`;
+const FLAGGED = new RegExp(`encapsulateKey['"\`]\\s*,\\s*['"\`]${ALGORITHM}['"\`]`);
 const flaggedLines = (s) =>
 	read("scaffolds", s, GUIDE)
 		.split("\n")
-		.flatMap((line, i) => (line.includes(FLAGGED) ? [i + 1] : []));
+		.flatMap((line, i) => (FLAGGED.test(line) ? [i + 1] : []));
 const VENDORS_GUIDE = WEB.filter((s) => existsSync(join(ROOT, "scaffolds", s, GUIDE)));
 
 test("both web scaffolds vendor the client-side encryption guide", () => {
