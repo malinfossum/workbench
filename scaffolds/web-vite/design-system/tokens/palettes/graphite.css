@@ -34,8 +34,8 @@
 	--accent-solid-strong: var(--accent-strong);
 	--on-accent: #0b0b0b;
 
-	/* The accent has no hue and sits close to --text in lightness, so plain
-	   links in running text keep their underline (base.css, SC 1.4.1). */
+	/* The accent has no hue and sits close to --text in lightness, so links
+	   outside navigation keep their underline (base.css, SC 1.4.1). */
 	--link-decoration: underline;
 }
 

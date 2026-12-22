@@ -861,15 +861,16 @@ test("graphite is registered: imported, in the gallery, and scoped by data-palet
 	assert.ok(galleryCss.includes('[data-palette="graphite"] .gallery-palettes [data-palette-set="graphite"]'), "gallery.css must highlight the Graphite button when it is active");
 });
 
-test("graphite underlines plain links in running text, since its accent has no hue (SC 1.4.1)", () => {
+test("graphite underlines links outside navigation, since its accent has no hue (SC 1.4.1)", () => {
 	const g = declaredIn(TOKENS, '[data-palette="graphite"]', "graphite.css");
 	assert.equal(g["--link-decoration"], "underline", "graphite must set --link-decoration: underline");
 	const base = read("base/base.css");
 	const rule = base.indexOf("text-decoration: var(--link-decoration, none)");
 	assert.ok(rule > -1, "base.css must read --link-decoration with a none fallback");
 	assert.ok(rule < base.indexOf("a:hover"), "the --link-decoration rule must come before a:hover so the hover underline wins");
-	// Zero added specificity (0,0,1): a consumer's own later link rule must still win in every palette.
-	assert.ok(base.includes(":where(p, li, dd, dt, td, th, caption, label, blockquote, figcaption) a:where(:not([class], nav a)) {"), "the link rule must add no specificity and skip classed and nav links");
+	// Specificity (0,0,1): beats reset.css's `a`, and a consumer's own later link rule still wins.
+	// Every link outside navigation is covered, classed or not; only link components are skipped.
+	assert.ok(base.includes("a:where(:not(nav a, footer a, .site-footer a, .btn, .skip-link, [role])) {"), "the link rule must cover every link outside nav, footer and link components at (0,0,1)");
 });
 
 test("graphite is zero-hue: every dark ramp, text, border and accent channel has R = G = B", () => {

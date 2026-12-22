@@ -43,7 +43,7 @@ with no hue at all: in dark mode every surface, text, border and accent channel
 has R = G = B, and the light-gray accent is meant only as a small mark. Like
 `hugin` it declares its own ramp and is not in `_oled.css`. Light mode keeps the
 base light surfaces with a `#525252` accent. Because the accent carries no hue,
-graphite sets `--link-decoration: underline` so links in running text never
+graphite sets `--link-decoration: underline` so links outside navigation never
 rely on lightness alone.
 
 ## daily — general-purpose
