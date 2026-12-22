@@ -881,14 +881,12 @@ test("graphite is zero-hue: every dark ramp, text, border and accent channel has
 		const [r, gr, b] = colorOf(g[token]);
 		assert.ok(r === gr && gr === b, `graphite ${token} (${g[token]}) must be neutral, got ${r},${gr},${b}`);
 	}
-	for (const token of ["--accent-rgb", "--accent-strong-rgb"]) {
-		const [r, gr, b] = g[token].split(" ").map(Number);
-		assert.ok(r === gr && gr === b, `graphite ${token} (${g[token]}) must be neutral`);
-	}
 	assert.equal(g["--surface-3"], "#131313", "card ground is the approved mockup value");
 	const light = declaredIn(TOKENS, '[data-theme="light"][data-palette="graphite"]', "graphite.css");
-	for (const token of ["--accent-rgb", "--accent-strong-rgb"]) {
-		const [lr, lg, lb] = light[token].split(" ").map(Number);
-		assert.ok(lr === lg && lg === lb, `graphite light ${token} (${light[token]}) must be neutral too`);
+	for (const [mode, block] of [["dark", g], ["light", light]]) {
+		for (const token of ["--accent-rgb", "--accent-strong-rgb"]) {
+			const [r, gr, b] = block[token].split(" ").map(Number);
+			assert.ok(r === gr && gr === b, `graphite ${mode} ${token} (${block[token]}) must be neutral`);
+		}
 	}
 });
