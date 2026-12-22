@@ -75,9 +75,10 @@ a {
 
 /* Plain links in running text take their underline from --link-decoration
    (none by default, as before). A palette whose accent has no hue sets it to
-   underline, so links never rely on lightness alone (SC 1.4.1). Placed above
-   the hover rule so its underline still wins at equal specificity. */
-:where(p, li, dd, td, blockquote, figcaption) a:not([class]) {
+   underline, so links never rely on lightness alone (SC 1.4.1). Specificity
+   stays at (0,0,1), so a consumer's own later link rule still wins; links with
+   a class or inside nav style themselves. */
+:where(p, li, dd, dt, td, th, caption, label, blockquote, figcaption) a:where(:not([class], nav a)) {
 	text-decoration: var(--link-decoration, none);
 	text-underline-offset: 0.2em;
 }

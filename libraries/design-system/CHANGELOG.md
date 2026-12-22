@@ -7,7 +7,7 @@ re-run `node tools/extract.mjs design-system <target>` to catch up.
 
 New palette: `graphite` (`<html data-palette="graphite">`). Neutral zero-hue black and gray: in dark mode every surface, text, border and accent channel has R = G = B, so separation comes from lightness steps alone. Dark values come from the tech inventory mockup (cards on `#131313`, borders `#262626` and `#363636`, accent `#d4d4d4`). Light mode keeps the base light surfaces with a `#525252` accent and white ink on the solid button. A test pins the zero-hue rule and the registration. `DESIGN.md` now lists 10 palettes, so 20 palette contexts.
 
-New token hook: `--link-decoration`. `base/base.css` reads it (fallback `none`, so nothing changes elsewhere) for plain links inside `p`, `li`, `dd`, `td`, `blockquote` and `figcaption`. Graphite sets it to `underline`, because its accent sits too close to `--text` in lightness for color alone to mark a link (SC 1.4.1).
+New token hook: `--link-decoration`. `base/base.css` reads it (fallback `none`, so nothing changes elsewhere) for plain links (no class, not inside `nav`) in running text: `p`, `li`, `dd`, `dt`, `td`, `th`, `caption`, `label`, `blockquote` and `figcaption`. The rule adds no specificity, so a consumer's own link rule still wins. Graphite sets it to `underline`, because its accent sits too close to `--text` in lightness for color alone to mark a link (SC 1.4.1).
 
 ## 3.14.1 (2026-12-15)
 

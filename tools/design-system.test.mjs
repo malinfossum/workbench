@@ -868,6 +868,8 @@ test("graphite underlines plain links in running text, since its accent has no h
 	const rule = base.indexOf("text-decoration: var(--link-decoration, none)");
 	assert.ok(rule > -1, "base.css must read --link-decoration with a none fallback");
 	assert.ok(rule < base.indexOf("a:hover"), "the --link-decoration rule must come before a:hover so the hover underline wins");
+	// Zero added specificity (0,0,1): a consumer's own later link rule must still win in every palette.
+	assert.ok(base.includes(":where(p, li, dd, dt, td, th, caption, label, blockquote, figcaption) a:where(:not([class], nav a)) {"), "the link rule must add no specificity and skip classed and nav links");
 });
 
 test("graphite is zero-hue: every dark ramp, text, border and accent channel has R = G = B", () => {

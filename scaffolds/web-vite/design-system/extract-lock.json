@@ -2,7 +2,7 @@
   "library": "design-system",
   "version": "3.15.0",
   "files": {
-    "DESIGN.md": "sha256-9eb08c9c40a2c80a2ce7f810dbc3dbdf8f0a07648c1d6b3528b6829d2ffa8df3",
+    "DESIGN.md": "sha256-8bf57771665923fddbdae2fd86081521e67c78565835286da90bc024a111e00b",
     "VERSION": "sha256-8effb955f195345405c0cf4d0fb35f65165b59f444ad1a5fd9ff1ca9194fde29",
     "assets/flags/LICENSE": "sha256-9ef248a32ebbb1587b7c4caa3203a33065de29aa6098a6933bad67de2057e72f",
     "assets/flags/dk.svg": "sha256-a046fb2c8845158ff43c0e648cd948f7e03acea9baf17e72bf4c0b5ab86a1f10",
@@ -37,7 +37,7 @@
     "assets/fonts/sora-latin-600-normal.woff2": "sha256-fa9ab76f30510ad92153c6d6d72d0508884b85e9f0148abdfa963231b2a4845a",
     "assets/fonts/space-grotesk-latin-500-normal.woff2": "sha256-1b1a8131d9edf975d9decee81e2f2bf504812f7a4f498e5500f28a613e22e64c",
     "assets/fonts/space-grotesk-latin-700-normal.woff2": "sha256-35f8aec56cfd5cbfdb03cc68733a54a0b05bb3617ffcd5fd332badc0b045ca55",
-    "base/base.css": "sha256-3ef53b6f96184a4f2633ec61165ff312935faecc5df9a0204295e65481ce1cc5",
+    "base/base.css": "sha256-d12fbf8a36522b5cc79ed5f4118b8d4acd852f06d64a1bd38371815c8c643a13",
     "base/reset.css": "sha256-c58a9ee670d63bd16c9e309b63c8fec2df61b993531896e97a9bfc48e1e5af5f",
     "components/alert.css": "sha256-9633b1103b7603f5f35eacfd6a46435aa8b5d9849e5e4936428ef215fa0b726d",
     "components/badge.css": "sha256-6784a1f4ecc2bbd24fde0d3f0c2e98a7e8b9c7e62192f0657888ade6d76d1930",
