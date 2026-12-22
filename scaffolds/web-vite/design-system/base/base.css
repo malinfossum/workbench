@@ -72,6 +72,16 @@ hr {
 a {
 	color: var(--accent-strong);
 }
+
+/* Plain links in running text take their underline from --link-decoration
+   (none by default, as before). A palette whose accent has no hue sets it to
+   underline, so links never rely on lightness alone (SC 1.4.1). Placed above
+   the hover rule so its underline still wins at equal specificity. */
+:where(p, li, dd, td, blockquote, figcaption) a:not([class]) {
+	text-decoration: var(--link-decoration, none);
+	text-underline-offset: 0.2em;
+}
+
 a:hover,
 a:focus-visible {
 	color: var(--text);

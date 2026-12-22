@@ -1,7 +1,7 @@
 /*
- * Graphite: neutral zero-hue black and grey, made for the tech inventory.
- * Every grey has R = G = B, so the only thing separating surfaces is the
- * lightness step, and the accent is a light grey used only as a small mark
+ * Graphite: neutral zero-hue black and gray, made for the tech inventory.
+ * Every gray has R = G = B, so the only thing separating surfaces is the
+ * lightness step, and the accent is a light gray used only as a small mark
  * (active tab, status dot). Dark values come from the approved 22.12.2026
  * mockup. Graphite isn't in _oled.css's selector list, so every value here
  * is its sole source. Opt in with <html data-palette="graphite">.
@@ -29,10 +29,14 @@
 	--accent-rgb: 212 212 212;
 	--accent-strong-rgb: 229 229 229;
 
-	/* Light accent: dark ink on the light-grey fill passes AA on its own. */
+	/* Light accent: dark ink on the light-gray fill passes AA on its own. */
 	--accent-solid: var(--accent);
 	--accent-solid-strong: var(--accent-strong);
 	--on-accent: #0b0b0b;
+
+	/* The accent has no hue and sits close to --text in lightness, so plain
+	   links in running text keep their underline (base.css, SC 1.4.1). */
+	--link-decoration: underline;
 }
 
 /* Light mode keeps the base light surfaces; a dark neutral accent for contrast

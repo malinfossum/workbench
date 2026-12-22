@@ -47,6 +47,7 @@ Accent:
 
 - `--accent` is for UI parts: borders, indicators, icons and the active nav marker, which need 3:1. It is never body or link text, because it falls under 4.5:1 on the page in some palettes and themes.
 - Links and any text in the accent color use `--accent-strong`.
+- Plain links in running text (inside `p`, `li`, `dd`, `td`, `blockquote`, `figcaption`) take their underline from `--link-decoration`, `none` by default. A palette whose accent has no hue, like `graphite`, sets it to `underline` so a link never relies on lightness alone (SC 1.4.1).
 - The solid primary button fills with `--accent-solid`, hovers to `--accent-solid-strong` and writes its label in `--on-accent`.
 - `--accent-soft` and `--accent-ghost` are washes for active and hover fills.
 - Use the accent for the primary action, the active nav state, focus and selection, and progress emphasis.
