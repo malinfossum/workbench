@@ -5,5 +5,5 @@
 @import "./motion.css";
 @import "./shadows.css";
 @import "./layers.css";
-/* palettes last: they override colour AND type tokens, so must win the cascade */
+/* palettes last: they override color AND type tokens, so must win the cascade */
 @import "./palettes/index.css";

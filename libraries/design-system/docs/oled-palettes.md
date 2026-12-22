@@ -2,7 +2,7 @@
 
 Opt-in palettes built on a warm, near-black ground. Unlike the accent-only
 brand palettes (`gold`, `wend`, `tidsro`, `kenaz`), these also carry **typography** —
-switching to one swaps colour *and* type, so the whole feel changes. They're dark-first
+switching to one swaps color *and* type, so the whole feel changes. They're dark-first
 ("OLED-focused"); in light mode they fall back to the base light surfaces with a
 contrast-tuned accent.
 
