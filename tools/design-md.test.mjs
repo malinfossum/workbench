@@ -30,7 +30,7 @@ import {
 
 // Every temp dir lives under one folder, removed after the run even when a test fails.
 const TMP = mkdtempSync(join(tmpdir(), "design-md-"));
-after(() => rmSync(TMP, { recursive: true, force: true }));
+after(() => rmSync(TMP, { recursive: true, force: true, maxRetries: 3 }));
 
 // Writes files into a fresh temp dir and returns the path of its index.css.
 function fixture(files) {

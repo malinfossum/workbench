@@ -11,7 +11,7 @@ const TOOL = fileURLToPath(new URL("./translate.mjs", import.meta.url));
 const WEB_VITE = fileURLToPath(new URL("../scaffolds/web-vite", import.meta.url));
 // Every temp project lives under one folder, removed after the run even when a test fails.
 const TMP = mkdtempSync(join(tmpdir(), "wb-translate-"));
-after(() => rmSync(TMP, { recursive: true, force: true }));
+after(() => rmSync(TMP, { recursive: true, force: true, maxRetries: 3 }));
 
 function project(bundles, stamps) {
   const dir = mkdtempSync(join(TMP, "project-"));

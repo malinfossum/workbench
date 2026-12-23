@@ -12,5 +12,6 @@ scaffolds/web-vite/.claude/skills/modern-web-guidance/guides/security/client-sid
 
 # History only, for full `gitleaks git` scans of workbench. No scaffold ships these.
 # The deliberately invalid reset token in a csharp-api test, as committed in 12315d5. The line itself
-# now carries a gitleaks:allow comment.
+# now carries a gitleaks:allow comment. tools/scaffold-repo-files.test.mjs checks each entry against
+# its commit, on a full clone only (CI is shallow).
 12315d578c9cd0a1387e106523f9ea0e58dc8c63:scaffolds/csharp-api/App.Tests/Auth/HttpTests.cs:generic-api-key:454
