@@ -5,7 +5,7 @@ re-run `node tools/extract.mjs design-system <target>` to catch up.
 
 ## 3.15.1 (2026-12-23)
 
-A fix in `components/picker.css`: `.picker-row` now uses `--radius-xs` (4 px) instead of `--radius-sm` (6 px). The row sits inside an 8 px `.picker-list` with 4 px padding and a 1 px border. The nested-radius rule in `DESIGN.md` gives 8 − 5 = 3 px, which the rule's `--radius-xs` floor lifts to 4 px. At 6 px the row corners looked rounder than the list around them.
+A fix in `components/picker.css`: `.picker-row` now uses `--radius-xs` (4 px) instead of `--radius-sm` (6 px). The row sits inside an 8 px `.picker-list` with 4 px padding and a 1 px border. The nested-radius rule in `DESIGN.md` gives 8 − 5 = 3 px, which the rule's `--radius-xs` floor lifts to 4 px. At 6 px the row corners looked rounder than the list around them. A test now computes the expected radius from the list's tokens, and the Shapes paragraph in `DESIGN.md` names picker rows as the exception to "buttons use `--radius-sm`".
 
 ## 3.15.0 (2026-12-22)
 

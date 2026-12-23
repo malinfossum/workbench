@@ -2,7 +2,7 @@
   "library": "design-system",
   "version": "3.15.1",
   "files": {
-    "DESIGN.md": "sha256-5aac25db921c0f91cbc72fb15641761cc6e29410f8e77fb4d1aadb671983a3b5",
+    "DESIGN.md": "sha256-f8cb232828b96652cca9b4080dafd8acd0e940072d641f97dc7347fd9c2dd2bc",
     "VERSION": "sha256-fd81c059718aeb990462ccbf0282b57d9488a7213420e8cc637d3182b6fa7697",
     "assets/flags/LICENSE": "sha256-9ef248a32ebbb1587b7c4caa3203a33065de29aa6098a6933bad67de2057e72f",
     "assets/flags/dk.svg": "sha256-a046fb2c8845158ff43c0e648cd948f7e03acea9baf17e72bf4c0b5ab86a1f10",

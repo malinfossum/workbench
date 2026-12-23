@@ -89,7 +89,7 @@ Separate layers with surface steps and borders first. Shadows only suggest eleva
 
 ## Shapes
 
-Badges and chips use `--radius-xs`. Buttons and inputs use `--radius-sm`, except rows inside a padded list (picker rows), which follow the nested-radius rule under Components. Cards, tables and alerts use `--radius-md`. Modals use `--radius-lg`. Hero surfaces use `--radius-xl`, and pills use `--radius-pill`.
+Badges and chips use `--radius-xs`. Buttons and inputs use `--radius-sm`, except rows inside a padded list (picker rows), which follow the nested-radius rule under Components > Cards. Cards, tables and alerts use `--radius-md`. Modals use `--radius-lg`. Hero surfaces use `--radius-xl`, and pills use `--radius-pill`.
 
 <!-- tokens:radius -->
 
