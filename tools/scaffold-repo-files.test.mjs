@@ -113,16 +113,17 @@ test("the workbench root .gitleaksignore holds every scaffold's fingerprints wit
 });
 
 // CI checks out one commit, so the history the fingerprints point at is only there in a full clone:
-// this check runs locally. A copy that is not a git checkout skips it too.
+// this check runs locally. A copy that is not its own git checkout (even one inside another repo) skips it too.
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 function historySkipReason() {
 	try {
+		if (git("rev-parse", "--show-cdup").trim() !== "") return "not a git checkout";
 		return git("rev-parse", "--is-shallow-repository").trim() === "true" && "shallow clone";
 	} catch {
 		return "not a git checkout";
 	}
 }
-test("each history fingerprint in the root .gitleaksignore points at a key-like line in its commit", { skip: historySkipReason() }, () => {
+test("each history fingerprint in the root .gitleaksignore names a real commit and an assignment-shaped line in it", { skip: historySkipReason() }, () => {
 	for (const entry of entries(read(".gitleaksignore")).filter((e) => HISTORY.test(e))) {
 		const [sha, path, rule, line] = entry.split(":");
 		assert.equal(rule, "generic-api-key", `${entry}: unexpected rule`);
