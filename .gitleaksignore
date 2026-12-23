@@ -1,14 +1,16 @@
-# gitleaks false positives in the vendored modern-web-guidance skill. Lines 187 and 201 of the
-# client-side encryption guide pass a WebCrypto algorithm name to supports(), not a secret.
-# The guide stays as vendored.
+# Known gitleaks false positives in workbench, one fingerprint per line.
+
+# Vendored modern-web-guidance skill. Lines 187 and 201 of the client-side encryption guide pass a
+# WebCrypto algorithm name to supports(), not a secret. The guide stays as vendored. Each web scaffold
+# ships its own .gitleaksignore with these fingerprints, so copies inherit them.
 # A re-vendor that moves those lines fails tools/scaffold-repo-files.test.mjs. It knows only this call
-# shape, so run `gitleaks dir scaffolds/<name>` after a re-vendor too. Each web scaffold ships its own
-# .gitleaksignore with the same fingerprints, so copies inherit it.
+# shape, so run `gitleaks dir scaffolds/<name>` after a re-vendor too.
 scaffolds/web-react-ts/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:187
 scaffolds/web-react-ts/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:201
 scaffolds/web-vite/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:187
 scaffolds/web-vite/.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:201
 
-# History only, for full `gitleaks git` scans: the deliberately invalid reset token in a csharp-api test,
-# as committed in 12315d5. The line itself now carries a gitleaks:allow comment.
+# History only, for full `gitleaks git` scans of workbench. No scaffold ships these.
+# The deliberately invalid reset token in a csharp-api test, as committed in 12315d5. The line itself
+# now carries a gitleaks:allow comment.
 12315d578c9cd0a1387e106523f9ea0e58dc8c63:scaffolds/csharp-api/App.Tests/Auth/HttpTests.cs:generic-api-key:454

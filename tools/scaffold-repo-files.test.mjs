@@ -111,3 +111,18 @@ test("the workbench root .gitleaksignore holds every scaffold's fingerprints wit
 	const expected = WEB.flatMap((s) => entries(read("scaffolds", s, ".gitleaksignore")).map((e) => `scaffolds/${s}/${e}`));
 	assert.deepEqual(entries(read(".gitleaksignore")).filter((e) => !HISTORY.test(e)), expected);
 });
+
+// CI checks out one commit, so the history the fingerprints point at is only there in a full clone.
+const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const shallow = git("rev-parse", "--is-shallow-repository").trim() === "true";
+test("each history fingerprint in the root .gitleaksignore points at a key-like line in its commit", { skip: shallow && "shallow clone" }, () => {
+	for (const entry of entries(read(".gitleaksignore")).filter((e) => HISTORY.test(e))) {
+		const [sha, path, rule, line] = entry.split(":");
+		assert.equal(rule, "generic-api-key", `${entry}: unexpected rule`);
+		let text;
+		assert.doesNotThrow(() => (text = git("show", `${sha}:${path}`)), `${entry}: the commit or the path does not exist`);
+		const flagged = text.split(/\r?\n/)[Number(line) - 1] ?? "";
+		// Only true or false comes back, never the line.
+		assert.ok(/(key|token|secret|passw|auth|api|credential)\w*\s*[=:,]\s*["'`]/i.test(flagged), `${entry}: line ${line} holds no key-like assignment`);
+	}
+});
