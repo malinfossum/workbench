@@ -3,6 +3,10 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
+## 3.15.1 (2026-12-23)
+
+A fix in `components/picker.css`: `.picker-row` now uses `--radius-xs` (4 px) instead of `--radius-sm` (6 px). The row sits inside an 8 px `.picker-list` with 4 px padding and a 1 px border. The nested-radius rule in `DESIGN.md` gives 8 − 5 = 3 px, which the rule's `--radius-xs` floor lifts to 4 px. At 6 px the row corners looked rounder than the list around them.
+
 ## 3.15.0 (2026-12-22)
 
 New palette: `graphite` (`<html data-palette="graphite">`). Neutral zero-hue black and gray: in dark mode every surface, text, border and accent channel has R = G = B, so separation comes from lightness steps alone. Dark values come from the tech inventory mockup (cards on `#131313`, borders `#262626` and `#363636`, accent `#d4d4d4`). Light mode keeps the base light surfaces with a `#525252` accent and white ink on the solid button. A test pins the zero-hue rule and the registration. `DESIGN.md` now lists 10 palettes, so 20 palette contexts.
