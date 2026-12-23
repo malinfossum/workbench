@@ -14,7 +14,7 @@ One source-of-truth home for reusable libraries and copy-to-start scaffolds. Lib
 | [`scaffolds/`](./scaffolds) | Starters you copy once to begin a project, then own |
 | [`tools/`](./tools) | `extract.mjs`, `translate.mjs`, `design-md.mjs` (`npm run design-md`) plus the test suite CI runs (extract, translate, structure, scaffold drift, links). The repo-hygiene checker moved to [Ward](https://github.com/malinfossum/ward/blob/main/docs/repo-hygiene.md) |
 | [`guide/`](./guide) | Setup guide. The dashboard's scaffold cards link into it |
-| [`docs/`](./docs) | Specs, plans, and workbench notes |
+| [`docs/`](./docs) | Specs, plans, and workbench notes, plus [`readme-template.md`](./docs/readme-template.md), the README every new project starts from |
 | [`reference/`](./reference) | Read-only reference material |
 | [`archive/`](./archive) | Retired experiments, kept for history |
 
