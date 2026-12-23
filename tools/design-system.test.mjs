@@ -522,8 +522,8 @@ test("picker: a row's radius follows the nested-radius rule inside the list", ()
 		return value;
 	};
 	const css = read("components/picker.css");
-	const list = css.match(/\.picker-list \{([^}]*)\}/s)?.[1];
-	const row = css.match(/\.picker-row \{([^}]*)\}/s)?.[1];
+	const list = css.match(/^\.picker-list \{([^}]*)\}/m)?.[1];
+	const row = css.match(/^\.picker-row \{([^}]*)\}/m)?.[1];
 	assert.ok(list, "picker.css must define .picker-list");
 	assert.ok(row, "picker.css must define .picker-row");
 	const outer = tokenPx("radius.css", pick(list, /border-radius: var\((--radius-[a-z]+)\);/, ".picker-list border-radius"));
