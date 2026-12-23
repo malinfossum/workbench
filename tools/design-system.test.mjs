@@ -506,6 +506,35 @@ test("picker: rows keep the 44px floor, the trigger gets a focus ring, and the l
 	assert.match(js, /addEventListener\(\s*"toggle"[\s\S]*?true,?\s*\)/, "toggle does not bubble, so it must be caught in the capture phase");
 });
 
+test("picker: a row's radius follows the nested-radius rule inside the list", () => {
+	// DESIGN.md (Components > Cards): an inner element gets the outer radius minus
+	// (padding + border), never less than --radius-xs. Once that gap reaches the
+	// outer radius, the inner element keeps its own token (--radius-sm for a row,
+	// which is a button). Token values are rem; 1rem = 16px.
+	const tokenPx = (file, name) => {
+		const rem = read(`tokens/${file}`).match(new RegExp(`${name}:\\s*([\\d.]+)rem;`))?.[1];
+		assert.ok(rem, `tokens/${file} must define ${name} in rem`);
+		return Number(rem) * 16;
+	};
+	const pick = (block, re, what) => {
+		const value = block.match(re)?.[1];
+		assert.ok(value, `${what} must match ${re}`);
+		return value;
+	};
+	const css = read("components/picker.css");
+	const list = css.match(/^\.picker-list \{([^}]*)\}/m)?.[1];
+	const row = css.match(/^\.picker-row \{([^}]*)\}/m)?.[1];
+	assert.ok(list, "picker.css must define .picker-list");
+	assert.ok(row, "picker.css must define .picker-row");
+	const outer = tokenPx("radius.css", pick(list, /border-radius: var\((--radius-[a-z]+)\);/, ".picker-list border-radius"));
+	const padding = tokenPx("spacing.css", pick(list, /padding: var\((--space-\d+)\);/, ".picker-list padding (one token)"));
+	const border = Number(pick(list, /border: (\d+)px solid/, ".picker-list border (px width)"));
+	const gap = padding + border;
+	const expected = gap >= outer ? tokenPx("radius.css", "--radius-sm") : Math.max(outer - gap, tokenPx("radius.css", "--radius-xs"));
+	const actual = tokenPx("radius.css", pick(row, /border-radius: var\((--radius-[a-z]+)\);/, ".picker-row border-radius"));
+	assert.equal(actual, expected, `.picker-row radius must be ${expected}px (list radius ${outer}px, gap ${gap}px = padding ${padding} + border ${border})`);
+});
+
 test("icons: the pickers' triggers exist in the set", async () => {
 	const { ICON_NAMES } = await import(pathToFileURL(join(DS, "components", "icons.js")).href);
 	for (const name of ["globe", "sun", "moon", "check"]) {
@@ -630,8 +659,8 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.15.0 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
-	assert.equal(read("VERSION").trim(), "3.15.0");
+test("VERSION is 3.15.1 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+	assert.equal(read("VERSION").trim(), "3.15.1");
 	const readme = read("README.md");
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "graphite", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);

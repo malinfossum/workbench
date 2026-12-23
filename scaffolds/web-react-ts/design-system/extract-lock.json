@@ -1,9 +1,9 @@
 {
   "library": "design-system",
-  "version": "3.15.0",
+  "version": "3.15.1",
   "files": {
-    "DESIGN.md": "sha256-30c256ed944bb9e9cc320ee760205b0e6011c603ef8c37a63d2c5da7bc46de2f",
-    "VERSION": "sha256-8effb955f195345405c0cf4d0fb35f65165b59f444ad1a5fd9ff1ca9194fde29",
+    "DESIGN.md": "sha256-f8cb232828b96652cca9b4080dafd8acd0e940072d641f97dc7347fd9c2dd2bc",
+    "VERSION": "sha256-fd81c059718aeb990462ccbf0282b57d9488a7213420e8cc637d3182b6fa7697",
     "assets/flags/LICENSE": "sha256-9ef248a32ebbb1587b7c4caa3203a33065de29aa6098a6933bad67de2057e72f",
     "assets/flags/dk.svg": "sha256-a046fb2c8845158ff43c0e648cd948f7e03acea9baf17e72bf4c0b5ab86a1f10",
     "assets/flags/eu.svg": "sha256-ab8ecf50455aa0d03b8680dcdc88697c5ab363fb0382d6f52b8dfa73a5bca96b",
@@ -50,7 +50,7 @@
     "components/input.css": "sha256-51f1832563ba00befa2af0ee6c88c240d074c3b019e4f80d86a9ecb0c7c6265c",
     "components/modal.css": "sha256-59ba2742a65e80d34d8f24bd38a921003c7f154428de5fb31f7b221cc5bdd812",
     "components/nav.css": "sha256-382a967990827bdc36d3c2bfff21fa9f3fb85bab9a9fb4c4c93064b9f3d414d3",
-    "components/picker.css": "sha256-c0fa1e2f0d7e32d9f864e5d04edf19495fa746a785f91d47a91398fb2649694d",
+    "components/picker.css": "sha256-a159de01bfeaed0009f9a10050fdcb26fd6256b0859e15b6f9b0d368118cdaba",
     "components/picker.js": "sha256-bf71232a5d52d3be50861eec212addc71ce541e87aa517fdcf86f0cbc3ed5b6c",
     "components/progress.css": "sha256-adc3e964c3bb8aa863e2df05efb866c42d0899d22c486b1ae75b746f6ace341b",
     "components/skeleton.css": "sha256-e6e68aafb0ec45f0ff9be2d06df4e6a766262c9a7291bc7651ab6347585b8b9c",
