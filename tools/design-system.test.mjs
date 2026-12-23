@@ -506,6 +506,25 @@ test("picker: rows keep the 44px floor, the trigger gets a focus ring, and the l
 	assert.match(js, /addEventListener\(\s*"toggle"[\s\S]*?true,?\s*\)/, "toggle does not bubble, so it must be caught in the capture phase");
 });
 
+test("picker: a row's radius follows the nested-radius rule inside the list", () => {
+	// DESIGN.md: an inner element gets the outer radius minus padding plus border,
+	// never less than --radius-xs. Token values are rem; 1rem = 16px.
+	const tokenPx = (file, name) => {
+		const rem = read(`tokens/${file}`).match(new RegExp(`${name}:\\s*([\\d.]+)rem;`))?.[1];
+		assert.ok(rem, `tokens/${file} must define ${name} in rem`);
+		return Number(rem) * 16;
+	};
+	const css = read("components/picker.css");
+	const list = css.match(/\.picker-list \{([^}]*)\}/s)?.[1];
+	const row = css.match(/\.picker-row \{([^}]*)\}/s)?.[1];
+	const outer = tokenPx("radius.css", list.match(/border-radius: var\((--radius-[a-z]+)\);/)[1]);
+	const padding = tokenPx("spacing.css", list.match(/padding: var\((--space-\d+)\);/)[1]);
+	const border = Number(list.match(/border: (\d+)px solid/)[1]);
+	const expected = Math.max(outer - padding - border, tokenPx("radius.css", "--radius-xs"));
+	const actual = tokenPx("radius.css", row.match(/border-radius: var\((--radius-[a-z]+)\);/)[1]);
+	assert.equal(actual, expected, `.picker-row radius must be ${expected}px (outer ${outer} - padding ${padding} - border ${border}, floor --radius-xs)`);
+});
+
 test("icons: the pickers' triggers exist in the set", async () => {
 	const { ICON_NAMES } = await import(pathToFileURL(join(DS, "components", "icons.js")).href);
 	for (const name of ["globe", "sun", "moon", "check"]) {
