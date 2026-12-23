@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,9 +9,12 @@ import { hashValue, readProject, computeStatus, buildWorklist, buildStamps, form
 
 const TOOL = fileURLToPath(new URL("./translate.mjs", import.meta.url));
 const WEB_VITE = fileURLToPath(new URL("../scaffolds/web-vite", import.meta.url));
+// Every temp project lives under one folder, removed after the run even when a test fails.
+const TMP = mkdtempSync(join(tmpdir(), "wb-translate-"));
+after(() => rmSync(TMP, { recursive: true, force: true, maxRetries: 3 }));
 
 function project(bundles, stamps) {
-  const dir = mkdtempSync(join(tmpdir(), "wb-translate-"));
+  const dir = mkdtempSync(join(TMP, "project-"));
   const locales = join(dir, "src", "locales");
   mkdirSync(locales, { recursive: true });
   for (const [lang, data] of Object.entries(bundles)) {
@@ -118,7 +121,7 @@ test("formatStatus names the language, the group and the key", () => {
 });
 
 test("readProject refuses a project without src/locales/en.json", () => {
-  const dir = mkdtempSync(join(tmpdir(), "wb-translate-empty-"));
+  const dir = mkdtempSync(join(TMP, "empty-"));
   assert.throws(() => readProject(dir), /en\.json/);
 });
 
@@ -156,16 +159,16 @@ test("CLI: --worklist writes the JSON file", () => {
 
 test("CLI: --stamp writes .translated.json and a following --status is green", () => {
   const dir = project({ en: EN, sv: { "app.title": "Projekt", "app.tagline": "En start", "ok": "Okej" } });
-  const before = spawnSync(process.execPath, [TOOL, dir], { encoding: "utf8" });
-  assert.equal(before.status, 1);
+  const unstampedRun = spawnSync(process.execPath, [TOOL, dir], { encoding: "utf8" });
+  assert.equal(unstampedRun.status, 1);
   execFileSync(process.execPath, [TOOL, dir, "--stamp"], { encoding: "utf8" });
   const stampsPath = join(dir, "src", "locales", ".translated.json");
   assert.ok(existsSync(stampsPath));
   const stamps = JSON.parse(readFileSync(stampsPath, "utf8"));
   assert.equal(stamps.sv["app.title"], hashValue("Project"));
   assert.ok(readFileSync(stampsPath, "utf8").endsWith("}\n"));
-  const after = spawnSync(process.execPath, [TOOL, dir], { encoding: "utf8" });
-  assert.equal(after.status, 0, after.stdout + after.stderr);
+  const stampedRun = spawnSync(process.execPath, [TOOL, dir], { encoding: "utf8" });
+  assert.equal(stampedRun.status, 0, stampedRun.stdout + stampedRun.stderr);
 });
 
 test("CLI: usage error without a project dir, and on a worklist flag without a path", () => {
@@ -178,7 +181,7 @@ test("CLI: usage error without a project dir, and on a worklist flag without a p
 });
 
 test("acceptance: web-vite copy with sv added and one key removed names the key", () => {
-  const dir = mkdtempSync(join(tmpdir(), "wb-translate-vite-"));
+  const dir = mkdtempSync(join(TMP, "vite-"));
   cpSync(join(WEB_VITE, "src", "locales"), join(dir, "src", "locales"), { recursive: true });
   const en = JSON.parse(readFileSync(join(dir, "src", "locales", "en.json"), "utf8"));
   const sv = { ...en, "app.title": "Projekt" };
@@ -189,5 +192,4 @@ test("acceptance: web-vite copy with sv added and one key removed names the key"
   const r = spawnSync(process.execPath, [TOOL, dir], { encoding: "utf8" });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /sv[\s\S]*missing \(1\)[\s\S]*picker\.currency/);
-  rmSync(dir, { recursive: true, force: true });
 });
