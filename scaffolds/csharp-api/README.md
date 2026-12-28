@@ -28,3 +28,9 @@ C#, .NET 10, ASP.NET Core, EF Core, SQLite · NUnit · CI via Ward
 ## Development
 
 First steps in a new project, folder structure, sign-in, working rules and the checklist before you ship: [docs/development.md](docs/development.md)
+
+---
+
+## License
+
+MIT, see [LICENSE](LICENSE).

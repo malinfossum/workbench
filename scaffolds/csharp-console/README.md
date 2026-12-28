@@ -33,3 +33,9 @@ C#, .NET 10 · VS Code · CI via Ward
 ## Development
 
 What the script adds, a one-word alias and the manual steps without bash: [docs/development.md](docs/development.md)
+
+---
+
+## License
+
+MIT, see [LICENSE](LICENSE).

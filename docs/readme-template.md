@@ -5,6 +5,7 @@ README template. Copy it to the project root as README.md, fill it in, then dele
 - Badges: at most three (release, CI, license), and only once the project has those things.
 - No UI? Drop the screenshot, or use a terminal capture.
 - Folder layout, scripts and testing go in docs/development.md, not here.
+- Put the repo's own name in the issue link. Private repo: delete the link, Ward's link check gets a 404 there.
 -->
 
 # Project Name
@@ -52,7 +53,7 @@ Folder layout, scripts and testing: [docs/development.md](docs/development.md)
 ## Links
 
 - [Live demo](https://example.com)
-- [Report an issue](../../issues)
+- [Report an issue](https://github.com/malinfossum/repo-name/issues)
 
 ## License
 

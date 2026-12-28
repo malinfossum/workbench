@@ -11,7 +11,7 @@ C# starter for console-based projects. Solution with a class library, a console 
 
 ## First 5 steps in a new project
 
-1. Copy this folder to wherever the project lives. Replace the title and the one-sentence description in `README.md` with the project's own.
+1. Copy this folder to wherever the project lives. Replace the title and the one-sentence description in `README.md` with the project's own. Check the year and the name in `LICENSE`.
 2. Rename `App.slnx` and each `App.*` project + folder to `<YourName>.*` (find/replace `App.` across files).
 3. Run `dotnet restore && dotnet build && dotnet test`.
 4. Open the folder in VS Code.

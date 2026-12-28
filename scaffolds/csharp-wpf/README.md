@@ -24,3 +24,9 @@ C#, .NET 10, WPF, CommunityToolkit.Mvvm · xUnit · CI via Ward
 ## Development
 
 First steps in a new project, folder structure, working rules and language handling: [docs/development.md](docs/development.md)
+
+---
+
+## License
+
+MIT, see [LICENSE](LICENSE).

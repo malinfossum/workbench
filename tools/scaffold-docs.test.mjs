@@ -54,6 +54,16 @@ test("every scaffold ships its own docs/development.md, and its README links to 
   }
 });
 
+// Without a LICENSE a published copy is all rights reserved, so every scaffold ships workbench's own.
+test("every scaffold ships workbench's LICENSE, and its README links to it", () => {
+  const expected = readFileSync(join(WORKBENCH, "LICENSE"), "utf8").replaceAll("\r\n", "\n");
+  for (const s of SCAFFOLDS) {
+    assert.ok(existsSync(path(s, ["LICENSE"])), `scaffolds/${s} is missing LICENSE`);
+    assert.equal(read(s, ["LICENSE"]), expected, `scaffolds/${s}/LICENSE differs from workbench's`);
+    assert.match(read(s, ["README.md"]), /\]\(LICENSE\)/, `scaffolds/${s}/README.md does not link to LICENSE`);
+  }
+});
+
 test("the glossary and the decision records link to each other", () => {
   const [first] = SCAFFOLDS;
   assert.match(read(first, DOCS[0]), /\]\(adr\/\)/, "docs/glossary.md does not link to adr/");
@@ -139,6 +149,29 @@ test("csharp-console's init.sh keeps a glossary that is already there and still 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("csharp-console's init.sh adds the MIT license to a project that has none", { skip: noBash }, () => {
+  const { root, project, result } = runInit();
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    assert.equal(readFileSync(join(project, "LICENSE"), "utf8").replaceAll("\r\n", "\n"), read("csharp-console", ["LICENSE"]));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+for (const name of ["LICENSE", "License.md", "LICENCE.txt"]) {
+  test(`csharp-console's init.sh leaves an existing ${name} as the only license`, { skip: noBash }, () => {
+    const { root, project, result } = runInit((dir) => writeFileSync(join(dir, name), "my own license\n"));
+    try {
+      assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+      assert.deepEqual(readdirSync(project).filter((file) => /^licen[sc]e/i.test(file)), [name]);
+      assert.equal(readFileSync(join(project, name), "utf8"), "my own license\n");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
 
 test("csharp-console's init.sh finishes the setup when something named docs is in the way", { skip: noBash }, () => {
   const { root, project, result } = runInit((dir) => {

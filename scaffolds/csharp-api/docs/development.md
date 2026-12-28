@@ -19,7 +19,7 @@ layered API + repository shape: controller → service → repository → DbCont
 
 ## First 5 steps in a new project
 
-1. Copy this folder to wherever the project lives. Replace the title and the one-sentence description in `README.md` with the project's own.
+1. Copy this folder to wherever the project lives. Replace the title and the one-sentence description in `README.md` with the project's own. Check the year and the name in `LICENSE`.
 2. Rename `App.slnx`, each `App.*` project + folder, and `App.Api.http` to `<YourName>.*`
    (find/replace `App.` across files).
 3. `dotnet tool restore && dotnet restore && dotnet build && dotnet test`

@@ -4,7 +4,8 @@
 #
 # Auto-detects project name and TargetFramework from the .csproj in the
 # current directory, copies in the VS Code editor configs, the .github folder,
-# the C# baseline files and the starter docs, and replaces placeholders.
+# the C# baseline files, the starter docs and the MIT license, and replaces
+# placeholders.
 # Verifies the build at the end.
 
 set -e
@@ -37,6 +38,10 @@ for doc in docs/glossary.md docs/adr/README.md; do
         fi
     fi
 done
+# A project that already has a license, under any spelling or extension, keeps it.
+if [ -z "$(find . -maxdepth 1 -iname 'licen[sc]e*')" ]; then
+    cp "$TEMPLATE_DIR/LICENSE" LICENSE
+fi
 
 # Replace placeholders
 find .vscode -type f -name "*.json" -exec sed -i "s/TemplateProject/$PROJECT_NAME/g" {} +
