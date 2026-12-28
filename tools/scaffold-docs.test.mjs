@@ -152,10 +152,10 @@ test("csharp-console's init.sh keeps a glossary that is already there and still 
   }
 });
 
-test("csharp-console's init.sh adds the MIT license when only source files are named after one", { skip: noBash }, () => {
+test("csharp-console's init.sh adds the MIT license when only source files and folders are named after one", { skip: noBash }, () => {
   const { root, project, result } = runInit((dir) => {
     for (const name of ["LicenseServer.csproj", "License.cs", "License-Server.csproj"]) writeFileSync(join(dir, name), "");
-    mkdirSync(join(dir, "Licenses"));
+    mkdirSync(join(dir, "LicenseServer"));
   });
   try {
     assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
@@ -166,7 +166,7 @@ test("csharp-console's init.sh adds the MIT license when only source files are n
   }
 });
 
-for (const name of ["LICENSE", "License.md", "LICENCE.txt", "LICENSE-APACHE-2.0", "UNLICENSE", "COPYING"]) {
+for (const name of ["LICENSE", "License.md", "LICENCE.txt", "LICENSE.MIT", "LICENSE_1_0.txt", "MIT-LICENSE", "UNLICENSE", "COPYING"]) {
   test(`csharp-console's init.sh leaves an existing ${name} as the only license`, { skip: noBash }, () => {
     const { root, project, result } = runInit((dir) => writeFileSync(join(dir, name), "my own license\n"));
     try {
@@ -190,7 +190,22 @@ test("csharp-console's init.sh adds no license inside a git repo that has one at
   try {
     assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
     assert.ok(!existsSync(join(project, "LICENSE")), "a second license was added below the repo's own");
-    assert.match(result.stdout, /Kept the license/);
+    assert.match(result.stdout, /Found \.\.\/COPYING/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("csharp-console's init.sh finds a license in any folder up to the git root, and a LICENSES folder", { skip: noBash }, () => {
+  const { root, project, result } = runInit((dir) => {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith("GIT_")));
+    assert.equal(spawnSync("git", ["init", "-q"], { cwd: join(dir, ".."), env }).status, 0, "git init failed");
+    mkdirSync(join(dir, "..", "LICENSES"));
+  });
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    assert.ok(!existsSync(join(project, "LICENSE")), "a second license was added below LICENSES/");
+    assert.match(result.stdout, /Found \.\.\/LICENSES/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

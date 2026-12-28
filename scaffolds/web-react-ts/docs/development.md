@@ -18,7 +18,7 @@ React + TypeScript starter, Vite + Biome + Vitest. Use this for web projects bui
 
 ## First 5 steps
 
-1. Replace the title and the one-sentence description in `README.md` with the project's own. Check the year and the name in `LICENSE`. Then run `npm install` and `npx playwright install --only-shell chromium` (once per machine, about 270 MB; headless tests need only the shell, not full Chrome)
+1. Replace the title and the one-sentence description in `README.md` with the project's own, and add a screenshot below them once there is a UI to show. Check the year and the name in `LICENSE`. Then run `npm install` and `npx playwright install --only-shell chromium` (once per machine, about 270 MB; headless tests need only the shell, not full Chrome)
 2. Set `<title>` and `<meta name="description">` in `index.html`
 3. Replace the Counter example: your logic in `src/services/`, state in `src/hooks/`, UI in `src/components/`, every UI string in `src/locales/en.json` and `nb.json`
 4. Add project-specific styles in `src/styles/main.css` (mobile-first, no `max-width` queries)

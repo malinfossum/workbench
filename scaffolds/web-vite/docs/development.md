@@ -16,7 +16,7 @@ Module-based MVC starter, Vite + Biome. Use this for personal projects and anyth
 
 ## First 5 steps
 
-1. Replace the title and the one-sentence description in `README.md` with the project's own. Check the year and the name in `LICENSE`. Then run `npm install`.
+1. Replace the title and the one-sentence description in `README.md` with the project's own, and add a screenshot below them once there is a UI to show. Check the year and the name in `LICENSE`. Then run `npm install`.
 2. Set `<title>` and `<meta name="description">` in `index.html`
 3. Put every UI string in `src/locales/en.json` and `nb.json`, render it with `t("key")` in the view
 4. Add project-specific styles in `src/styles/main.css` (mobile-first, no `max-width` queries)

@@ -15,7 +15,7 @@ WPF/MVVM starter for desktop projects. CommunityToolkit.Mvvm, a Services I/O bou
 
 ## First 5 steps in a new project
 
-1. Copy this folder to wherever the project lives. Replace the title and the one-sentence description in `README.md` with the project's own. Check the year and the name in `LICENSE`.
+1. Copy this folder to wherever the project lives. Replace the title and the one-sentence description in `README.md` with the project's own, and add a screenshot below them once there is a UI to show. Check the year and the name in `LICENSE`.
 2. Rename by find/replace `MyApp` → `<YourName>` across files and folder names (`MyApp.slnx`, `MyApp/`, `MyApp.Tests/`). Check `x:Class` and `RootNamespace` too. Keep the Application class named `App`, and don't name the project literally `App`. A WPF project by that name fails to compile (namespace/class collision in the generated entry point).
 3. Run `dotnet restore && dotnet build && dotnet test`.
 4. Run `dotnet run --project MyApp`. The window opens dark; the button proves the binding chain; the language picker switches every string.

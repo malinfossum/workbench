@@ -11,7 +11,7 @@ Auto-scaffolds into a new project. No placeholders to remember.
 - `.github/`: the Ward caller (`ward.yml`, dotnet module off until the repo has a solution and a test project), the Dependabot baseline and the repo-hygiene check
 - `.editorconfig`, `.gitattributes`, `Directory.Build.props`: the C# baseline (CRLF sources, analyzers on, warnings fail the build)
 - `docs/`: `glossary.md` holds one term per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates, and a file that already exists is left alone.
-- `LICENSE`: MIT, skipped when the project folder or the root of its git repo already has a license file. Check the year and the name in it.
+- `LICENSE`: MIT, skipped when the project, or a folder above it in the same git repo, already has a license. Check the year and the name in it.
 
 `init.sh` copies neither `README.md` nor this file: both describe the overlay, not the new project. Start the project's own README from
 [`docs/readme-template.md`](https://github.com/malinfossum/workbench/blob/main/docs/readme-template.md) in the workbench.
@@ -35,4 +35,4 @@ live in [`scaffolds/csharp-api/`](https://github.com/malinfossum/workbench/tree/
 
 Copy `.vscode/`, `.github/`, `Properties/`, `docs/glossary.md`, `docs/adr/`, `LICENSE`, `.editorconfig`,
 `.gitattributes` and `Directory.Build.props` into your new project manually, then find-replace `TemplateProject`
-with your project name in `.vscode/launch.json` and `.vscode/tasks.json`.
+with your project name in `.vscode/launch.json` and `.vscode/tasks.json`. Skip `LICENSE` if the project or its repo already has a license.

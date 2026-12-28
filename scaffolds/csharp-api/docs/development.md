@@ -64,7 +64,7 @@ tenant, so sharing with a second signed-up account answers 204 and changes nothi
 sharing locally, move that account into yours with this line (from `App.Api.http`):
 
 ```bash
-sqlite3 app.db "UPDATE AspNetUsers SET TenantId = (SELECT TenantId FROM AspNetUsers WHERE NormalizedEmail = 'YOU@EXAMPLE.TEST') WHERE NormalizedEmail = 'THEM@EXAMPLE.TEST';"
+sqlite3 App.Api/app.db "UPDATE AspNetUsers SET TenantId = (SELECT TenantId FROM AspNetUsers WHERE NormalizedEmail = 'YOU@EXAMPLE.TEST') WHERE NormalizedEmail = 'THEM@EXAMPLE.TEST';"
 ```
 
 A real project decides how accounts join a tenant: an invite, an admin or a domain rule.

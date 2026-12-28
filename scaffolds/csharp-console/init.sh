@@ -38,15 +38,29 @@ for doc in docs/glossary.md docs/adr/README.md; do
         fi
     fi
 done
-# The MIT license goes in only when the project has none, here or at the root of
-# the git repo it sits in. The pattern takes LICENSE, LICENSE.md, LICENSE-MIT,
-# UNLICENSE and COPYING, and leaves out source files such as LicenseServer.csproj.
-has_license() {
-    find "$1" -maxdepth 1 ! -type d | grep -qiE '/((un)?licen[sc]e|copying)(-[a-z0-9]+(\.[0-9]+)*)*(\.(md|txt|rst|lesser))?$'
-}
-REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-if has_license . || has_license "$REPO_ROOT"; then
-    echo "Kept the license the project already has."
+# The MIT license goes in only when nothing that looks like a license is found, here or
+# in a folder above, up to the root of the git repo. A wrong hit costs one copy by hand,
+# a miss would put two licenses in one repo, so the match is wide and the hit is printed.
+EXISTING_LICENSE=""
+dir=""
+up="$(git rev-parse --show-cdup 2>/dev/null || true)"
+while :; do
+    for entry in "$dir"*; do
+        name="${entry##*/}"
+        name="${name,,}"
+        # A folder counts only as LICENSES/. LicenseServer/ is a project.
+        if [ -d "$entry" ] && [[ "$name" != licen[sc]es ]]; then continue; fi
+        case "$name" in
+            *.cs* | *.sln*) ;;
+            *licen[sc]e* | copying*) EXISTING_LICENSE="$entry"; break 2 ;;
+        esac
+    done
+    if [ -z "$up" ]; then break; fi
+    up="${up#../}"
+    dir="../$dir"
+done
+if [ -n "$EXISTING_LICENSE" ]; then
+    echo "Found $EXISTING_LICENSE, so no LICENSE was added. Not this project's license? Copy $TEMPLATE_DIR/LICENSE in."
 else
     cp "$TEMPLATE_DIR/LICENSE" LICENSE
     echo "Added LICENSE (MIT). Check the year and the name in it."
