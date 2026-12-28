@@ -151,32 +151,44 @@
 
 	const CHECKS = { "control-row": checkRow, switcher: checkSwitch, "row-list": checkRows, "card-grid": checkSlots };
 
-	// The element whose style most of the visible text in el is drawn with. A
+	const lookOf = ({ fontWeight, fontSize, color }) => `${fontWeight} ${fontSize} ${color}`;
+
+	// An element that carries the most common look of the visible text in el. A
 	// wrapper's own style says nothing when a child sets the weight, size or color.
-	// Falls back to el when it shows no text (an input, an icon).
+	// el's own look goes in first, so it wins a tie and stands in when el shows no
+	// text (an input, an icon).
 	function textHolder(el) {
-		const looks = new Map();
+		const looks = new Map([[lookOf(getComputedStyle(el)), { holder: el, length: 0 }]]);
 		const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
 		while (walker.nextNode()) {
 			const length = walker.currentNode.data.replace(/\s+/g, "").length;
 			const holder = walker.currentNode.parentElement;
 			if (length === 0 || !textShown(holder, el)) continue;
-			const { fontWeight, fontSize, color } = getComputedStyle(holder);
-			const key = `${fontWeight} ${fontSize} ${color}`;
-			const look = looks.get(key) ?? { holder, length: 0 };
-			look.length += length;
-			looks.set(key, look);
+			const key = lookOf(getComputedStyle(holder));
+			if (!looks.has(key)) looks.set(key, { holder, length: 0 });
+			looks.get(key).length += length;
 		}
-		return [...looks.values()].reduce((a, b) => (b.length > a.length ? b : a), { holder: el, length: 0 }).holder;
+		return [...looks.values()].reduce((a, b) => (b.length > a.length ? b : a)).holder;
 	}
 
-	// Checked up to root, because a child of a visually hidden box has a full-size box
-	// of its own. A display: contents element has no box, so its parent decides.
+	// Whether text directly inside holder is painted. Not shown(): the box of holder
+	// can be empty (floated text) or missing (display: contents) while its text shows.
 	function textShown(holder, root) {
-		for (let node = holder; node; node = node === root ? null : node.parentElement) {
-			if (getComputedStyle(node).display !== "contents" && !shown(node)) return false;
-		}
+		if (getComputedStyle(holder).visibility !== "visible") return false;
+		let boxed = holder;
+		while (boxed !== root && getComputedStyle(boxed).display === "contents") boxed = boxed.parentElement;
+		if (!boxed.checkVisibility({ opacityProperty: true })) return false;
+		for (let node = boxed; node; node = node === root ? null : node.parentElement) if (clipsAway(node)) return false;
 		return true;
+	}
+
+	// The visually hidden patterns: a 1 px box that clips, or a clip-path that leaves nothing.
+	function clipsAway(el) {
+		const { overflowX, overflowY, clipPath, display } = getComputedStyle(el);
+		if (display === "contents") return false;
+		if (/^inset\((50|100)%\)$/.test(clipPath)) return true;
+		const box = el.getBoundingClientRect();
+		return (CLIPPING.has(overflowX) && box.width <= TOLERANCE) || (CLIPPING.has(overflowY) && box.height <= TOLERANCE);
 	}
 
 	function checkLabel(label, value, add) {

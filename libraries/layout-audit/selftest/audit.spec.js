@@ -94,3 +94,39 @@ test("a known entry on a wrapper that contains main is refused", async ({ page }
 	});
 	expect(error).toMatch(/^known entry selector covers the whole page: \.app-shell/);
 });
+
+// Which text decides how a label or value looks. [case, dt, dd, looks alike]
+// PLAIN is the look of a value, STRONG the look of a label.
+const PLAIN = "font-weight: 400; color: rgb(120, 120, 120)";
+const STRONG = "font-weight: 700; color: rgb(0, 0, 0)";
+const plain = (html) => `style="${PLAIN}">${html}`;
+const strong = (html) => `style="${STRONG}">${html}`;
+const LABEL_CASES = [
+	["a styled child of a visually hidden box", plain(`<span class="sr-only"><b style="${STRONG}">Long hidden text here</b></span>Kort`), plain("Value"), true],
+	["text at opacity 0", plain(`<span style="opacity: 0; ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
+	["text clipped away at full size", plain(`<span style="position: absolute; clip-path: inset(50%); ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
+	["hidden text in a display: contents child", plain(`<span style="display: contents; visibility: hidden; ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
+	["text in a closed details", plain("Kort"), plain(`<details><summary style="${PLAIN}">Mer</summary><b style="${STRONG}">Long hidden text here</b></details>`), true],
+	["visible text in a display: contents child", strong(`<span style="display: contents; ${PLAIN}">Label</span>`), plain("Value"), true],
+	["floated text in a box without height", strong("Label"), plain(`<div><span style="float: left; ${STRONG}">Value</span></div>`), true],
+	["text made visible again inside a hidden parent", strong("Label"), plain(`<span style="visibility: hidden"><b style="visibility: visible; ${STRONG}">Value</b></span>`), true],
+	["a tie, strong word last", plain("Label"), plain(`Hele <b style="${STRONG}">natt</b>`), true],
+	["a tie, strong word first", plain("Label"), plain(`<b style="${STRONG}">Hele</b> natt`), true],
+	["a closed select, which shows no text node", strong("Label"), plain(`<select><option style="${STRONG}">Value</option></select>`), false],
+];
+
+test("the label check compares the text people see", async ({ page }) => {
+	await audit(page, "good.html", 1280);
+	for (const [name, dt, dd, alike] of LABEL_CASES) {
+		const found = await page.evaluate((html) => {
+			const list = document.createElement("dl");
+			list.id = "label-case";
+			list.innerHTML = html;
+			document.querySelector("main").append(list);
+			const { violations } = globalThis.auditLayout(document);
+			list.remove();
+			return violations.filter((v) => v.contract === "label" && v.selector.startsWith("#label-case")).length;
+		}, `<dt ${dt}</dt><dd ${dd}</dd>`);
+		expect.soft(found, name).toBe(alike ? 1 : 0);
+	}
+});
