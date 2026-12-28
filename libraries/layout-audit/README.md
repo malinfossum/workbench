@@ -10,7 +10,7 @@ Checks that UI built from my design system primitives lines up, in a real browse
 | `switcher` | `.switcher`, `data-align="switch"` | All items in one row, or all in one column |
 | `row-list` | `.row-list`, `data-align="rows"` | One arrangement for all rows; one left edge for the actions |
 | `card-grid` | `.card-grid`, `data-align="slots"` | Slot k of every card on one visual row shares one top edge; no card has more parts than `--card-slots` |
-| `label` | `dt` before `dd`, `data-align="label"` before its value | Label and value differ in weight, size or color |
+| `label` | `dt` before `dd`, `data-align="label"` before its value | Label and value differ in weight, size or color, read off the element that holds most of the visible text |
 | `control-floor` | any control inside a primitive | At least 44 px tall |
 | `clipped-text` | any element inside a primitive | Text is never cut off by `overflow: hidden` or `clip` |
 | `no-sideways-scroll` | the page | The page is never wider than the viewport |

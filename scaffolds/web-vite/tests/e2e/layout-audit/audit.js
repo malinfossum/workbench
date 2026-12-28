@@ -1,4 +1,4 @@
-/* workbench-lib: layout-audit v1.1.1, extracted; edit in the workbench, not here */
+/* workbench-lib: layout-audit v1.1.2, extracted; edit in the workbench, not here */
 /* ======================================================================
    layout-audit: auditLayout(document, options)
    Checks the layout contracts of the design system primitives in a live page
@@ -151,13 +151,41 @@
 
 	const CHECKS = { "control-row": checkRow, switcher: checkSwitch, "row-list": checkRows, "card-grid": checkSlots };
 
+	// The element whose style most of the visible text in el is drawn with. A
+	// wrapper's own style says nothing when a child sets the weight, size or color.
+	// Falls back to el when it shows no text (an input, an icon).
+	function textHolder(el) {
+		const looks = new Map();
+		const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+		while (walker.nextNode()) {
+			const length = walker.currentNode.data.replace(/\s+/g, "").length;
+			const holder = walker.currentNode.parentElement;
+			if (length === 0 || !textShown(holder, el)) continue;
+			const { fontWeight, fontSize, color } = getComputedStyle(holder);
+			const key = `${fontWeight} ${fontSize} ${color}`;
+			const look = looks.get(key) ?? { holder, length: 0 };
+			look.length += length;
+			looks.set(key, look);
+		}
+		return [...looks.values()].reduce((a, b) => (b.length > a.length ? b : a), { holder: el, length: 0 }).holder;
+	}
+
+	// Checked up to root, because a child of a visually hidden box has a full-size box
+	// of its own. A display: contents element has no box, so its parent decides.
+	function textShown(holder, root) {
+		for (let node = holder; node; node = node === root ? null : node.parentElement) {
+			if (getComputedStyle(node).display !== "contents" && !shown(node)) return false;
+		}
+		return true;
+	}
+
 	function checkLabel(label, value, add) {
 		if (!value) {
 			add("label", label, `${labelOf(label)} has no value element after it`);
 			return;
 		}
-		const a = getComputedStyle(label);
-		const b = getComputedStyle(value);
+		const a = getComputedStyle(textHolder(label));
+		const b = getComputedStyle(textHolder(value));
 		if (a.fontWeight === b.fontWeight && a.fontSize === b.fontSize && a.color === b.color) {
 			add("label", label, `${labelOf(label)} looks like its value (weight ${a.fontWeight}, size ${a.fontSize}, color ${a.color})`);
 		}
