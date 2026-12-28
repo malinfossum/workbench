@@ -11,7 +11,7 @@ public static class StartupGuard
         var local = env.IsDevelopment() || env.IsEnvironment("Testing");
         if (!local && DevMailers.Contains(mailer.GetType()))
         {
-            throw new InvalidOperationException($"No real email provider is registered for {env.EnvironmentName}. Register one as IAuthEmail (README, adoption checklist).");
+            throw new InvalidOperationException($"No real email provider is registered for {env.EnvironmentName}. Register one as IAuthEmail (docs/development.md, adoption checklist).");
         }
         if (local && !(Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback))
         {

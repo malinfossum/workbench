@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: run from inside a freshly `dotnet new console` directory.
-#   bash ~/Documents/Development/workbench/scaffolds/csharp-console/init.sh
+#   bash ~/Documents/Development/GitHub/repos/workbench/scaffolds/csharp-console/init.sh
 #
 # Auto-detects project name and TargetFramework from the .csproj in the
 # current directory, copies in the VS Code editor configs, the .github folder,
@@ -26,7 +26,8 @@ cp "$TEMPLATE_DIR/.editorconfig" "$TEMPLATE_DIR/.gitattributes" "$TEMPLATE_DIR/D
 mkdir -p Properties
 cp "$TEMPLATE_DIR/Properties/launchSettings.json" Properties/
 # Starter docs. A file that is already there is left alone, so a glossary or a
-# decision index someone wrote is never overwritten.
+# decision index someone wrote is never overwritten. docs/development.md is not in
+# the list: it describes this overlay, not the project.
 for doc in docs/glossary.md docs/adr/README.md; do
     if [ ! -e "$doc" ] && [ ! -L "$doc" ]; then
         if mkdir -p "$(dirname "$doc")" 2>/dev/null; then

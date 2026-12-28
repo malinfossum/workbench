@@ -2,6 +2,7 @@
 // Every scaffold ships the same two starter docs: docs/glossary.md and
 // docs/adr/README.md. They are plain copies with no extract step behind them,
 // so this test is the only thing that keeps them from drifting apart.
+// docs/development.md is each scaffold's own, so it only has to exist and be linked.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -19,6 +20,7 @@ const DOCS = [
   ["docs", "glossary.md"],
   ["docs", "adr", "README.md"],
 ];
+const DEVELOPMENT = ["docs", "development.md"];
 
 const path = (s, parts) => join(WORKBENCH, "scaffolds", s, ...parts);
 const read = (s, parts) => readFileSync(path(s, parts), "utf8").replaceAll("\r\n", "\n");
@@ -44,6 +46,13 @@ for (const parts of DOCS) {
     }
   });
 }
+
+test("every scaffold ships its own docs/development.md, and its README links to it", () => {
+  for (const s of SCAFFOLDS) {
+    assert.ok(existsSync(path(s, DEVELOPMENT)), `scaffolds/${s} is missing docs/development.md`);
+    assert.match(read(s, ["README.md"]), /\]\(docs\/development\.md\)/, `scaffolds/${s}/README.md does not link to docs/development.md`);
+  }
+});
 
 test("the glossary and the decision records link to each other", () => {
   const [first] = SCAFFOLDS;
@@ -100,7 +109,7 @@ function runInit(prepare = () => {}) {
   return { root, project, result };
 }
 
-test("csharp-console's init.sh copies both starter docs into a new project", { skip: noBash }, () => {
+test("csharp-console's init.sh copies both starter docs into a new project, and not its own docs/development.md", { skip: noBash }, () => {
   const { root, project, result } = runInit();
   try {
     assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
@@ -108,6 +117,7 @@ test("csharp-console's init.sh copies both starter docs into a new project", { s
       const copied = readFileSync(join(project, ...parts), "utf8").replaceAll("\r\n", "\n");
       assert.equal(copied, read("csharp-console", parts), `${parts.join("/")} is not the scaffold's copy`);
     }
+    assert.ok(!existsSync(join(project, ...DEVELOPMENT)), "docs/development.md describes the overlay and does not belong in the project");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -150,5 +160,5 @@ test("both web scaffolds ship the same DESIGN.md, and it points at the design sy
   const [a, b] = ["web-vite", "web-react-ts"].map((s) => read(s, ["DESIGN.md"]));
   assert.equal(a, b, "scaffolds/web-vite/DESIGN.md and scaffolds/web-react-ts/DESIGN.md differ");
   assert.match(a, /^# DESIGN\.md\n\nRead `design-system\/DESIGN\.md` first\./);
-  for (const s of ["web-vite", "web-react-ts"]) assert.ok(read(s, ["README.md"]).includes("DESIGN.md"), `scaffolds/${s}/README.md must point at DESIGN.md`);
+  for (const s of ["web-vite", "web-react-ts"]) assert.ok(read(s, DEVELOPMENT).includes("DESIGN.md"), `scaffolds/${s}/docs/development.md must point at DESIGN.md`);
 });

@@ -1,166 +1,32 @@
-# web-react-ts
+# React + TypeScript
 
-React + TypeScript starter, Vite + Biome + Vitest. Use this for web projects built with React; for vanilla-JS MVC use `web-vite` instead.
+A starter for React apps with a **bundled design system**, **language, theme and currency pickers** and **accessibility tests in a real browser**.
 
-## What's included
+---
 
-- Full design system (`design-system/`): tokens, primitives, components, compositions, utilities, theme
-- shadcn/ui on Base UI and Tailwind 4 (`src/components/ui/`): button, dialog, dropdown-menu, popover, combobox, painted with the design-system tokens through `design-system/tokens/tailwind.css`, with three examples (ResetDialog, ExampleMenu, CurrencyCombobox) and a page-level status region
-- Translations (`i18n/` + `src/locales/`): `t()`, `plural()` and `money()` from `useI18n()`, English + Norwegian bundles, typed keys, `<html lang>` and the tab title kept in sync
-- Language, theme and currency pickers in the header (`PreferencesProvider` + `Header`), System as the default, no-flash theme on first load
-- Component → hook → service layering with a small Counter example (delete it when you start)
-- Strict TypeScript (`tsc --noEmit` runs before every build)
-- Biome (formatter + linter with the React rules domain + import organizer)
-- VS Code setup (`.vscode/`): recommends Biome, Tailwind CSS IntelliSense and EditorConfig, formats, fixes and sorts imports on save
-- Tests via Vitest (`tests/`): service tests in Node, component tests in real Chromium (axe-core, ARIA snapshots, keyboard)
-- Full-page accessibility scan via Playwright + axe (`e2e/`), both themes, gated in CI
-- Google's [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) skill for Claude Code (`.claude/skills/modern-web-guidance/`, source commit pinned in `skills-lock.json`): Claude searches its guides before it writes HTML, CSS or client-side JS. Copied unmodified from that repository; code under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), guides under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+## Quick start
 
-## First 5 steps
-
-1. `npm install`, then `npx playwright install --only-shell chromium` (once per machine, about 270 MB; headless tests need only the shell, not full Chrome)
-2. Set `<title>` and `<meta name="description">` in `index.html`
-3. Replace the Counter example: your logic in `src/services/`, state in `src/hooks/`, UI in `src/components/`, every UI string in `src/locales/en.json` and `nb.json`
-4. Add project-specific styles in `src/styles/main.css` (mobile-first, no `max-width` queries)
-5. `npm run dev` and start building
-
-## Scripts
+> **Requires:** Node 22.12 or a newer LTS release
 
 ```bash
-npm run dev            # start dev server
-npm run build          # typecheck, then build for production
-npm run preview        # preview the build
-npm test               # service tests in Node (vitest)
-npm run test:browser   # component tests in real Chromium (vitest)
-npm run test:e2e       # component tests, then build, serve and scan the page with axe (playwright)
-npm run typecheck      # tsc --noEmit only
-
-npm run format         # format files in place
-npm run format:check   # report files that would be reformatted
-npm run lint           # run linter
-npm run check          # format + lint + organize imports (write changes)
+npm install
+npm run dev
 ```
 
-## Modern Web Guidance
+---
 
-The installer and the skill's own `npx` calls send usage data unless `DISABLE_TELEMETRY=1` is set. `.claude/settings.json` sets it for every Claude Code session in this project, so the skill's calls stay off on any machine. The installer runs in your own shell, so set it there too (the command below does). To update the skill, run this in PowerShell from the project root (it replaces the folder and `skills-lock.json`):
+## Stack
 
-```powershell
-$env:DISABLE_TELEMETRY = "1"; npx -y modern-web-guidance@latest install --agent claude-code --copy
-```
+React, TypeScript, Vite, Tailwind CSS, shadcn/ui on Base UI · Vitest, Playwright, axe-core · Biome · CI via Ward
 
-Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with a symlink in `.claude/skills/` that breaks when the project is copied or cloned on Windows. The command runs the newest release, and Claude follows the skill with full agent permissions, so read the diff of `.claude/skills/` before you commit an update. Then run `gitleaks dir .`: an update can move the lines `.gitleaksignore` names, and the pre-commit hook only scans lines a commit changes.
+---
 
-## Folder layout
+## Development
 
-- `index.html`: app shell, React mounts into `#root`
-- `src/main.tsx`: boots the app (StrictMode + createRoot)
-- `src/App.tsx`: top-level layout and composition
-- `src/services/`: pure logic, no React/DOM. This is what unit tests target
-- `src/hooks/`: state + behavior wrapping the services
-- `src/components/`: rendering + event wiring, no business logic
-- `src/components/ui/`: shadcn components, generated by the CLI then house-edited (the comment block at the top of each file lists the edits); `src/lib/utils.ts` re-exports `cn`
-- `src/config/`: the project's options (currencies, base currency, region table)
-- `src/locales/`: UI strings, one JSON bundle per language; `tests/locales.test.ts` fails when bundles drift, a value hard-codes a price, or a picker key is missing
-- `src/types/`: ambient types for the design-system modules the app imports
-- `src/styles/index.css`: the CSS entry, imported once from `main.tsx`: Tailwind's theme and utilities, the token bridge, the ejected shadcn CSS (`shadcn.css`) and the design system, in cascade layers (`theme, base, design-system, components, utilities`); `index.html` carries no stylesheet links
-- `src/styles/main.css`: project-specific overrides, imported after `index.css` and unlayered, so it wins
-- `components.json`: the shadcn CLI config (style `base-nova`, `@/` aliases); committed, so a project never runs `init` again, only `add`
-- `tests/`: service tests (DOM-free, run in Node), `tests/guards.test.ts` (patterns that must never appear in the source) and `tests/components/` component tests (run in Chromium)
-- `e2e/`: full-page axe scan of the built app, the preference model and the keyboard walk against the built page, and `shadcn.spec.ts` for the examples (both themes, Norwegian, 320 px, focus trap, scroll lock)
-- `DESIGN.md`: this project's design notes. Read `design-system/DESIGN.md` first.
-- `design-system/`: read-only foundation, do not edit
-- `.claude/skills/modern-web-guidance/` and `skills-lock.json`: vendored skill, do not edit; the update command replaces both
-- `.claude/settings.json`: project settings for Claude Code; switches telemetry off for the skill
-- `i18n/`: read-only translator (`t`, `plural`, `resolveLang`) with its type declarations, refresh with the extract tool
-- `biome.json`: formatter and linter config
-- `.gitattributes`: checks every text file out LF whatever `core.autocrlf` says, so `format:check` passes on Windows
-- `.gitleaksignore`: gitleaks false positives in the vendored skill (a WebCrypto algorithm name). After a skill update, run `gitleaks dir .` and move any line number it reports here.
-- `tsconfig.json`: strict TS, single config
-- `vite.config.ts`: Vite config with the React plugin and the two Vitest projects
-- `playwright.config.ts`: builds, serves and scans the app for `test:e2e`
-- `docs/`: `glossary.md` holds one term per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
+First steps in a new project, scripts, folder layout, preferences, shadcn and testing: [docs/development.md](docs/development.md)
 
-## Preferences
+---
 
-`PreferencesProvider` wraps the app in `src/main.tsx` and owns language, theme and currency:
+## License
 
-- One rule for each: the stored key if it is valid, else the system value. System is the absence of the key: choosing it removes the key, and nothing is stored until someone picks.
-- Keys: `lang`, `theme`, `currency` in `localStorage`, unprefixed.
-- Language: `navigator.languages` through the i18n library (`no` and `nn` map to `nb`), read once per page load.
-- Theme: `prefers-color-scheme`, live while no key is stored, and mirrored when another tab changes the key.
-- Currency: the region of the first language entry that `src/config/preferences.ts` maps, else the base currency.
-- Storage that refuses a write (Safari private mode) keeps the choice for the open page and shows no message.
-
-`Header` renders the three pickers, each only when the project has more than one option, and is the one place their names, icons and `aria-current` are rendered. `design-system/components/picker.js`, loaded in `index.html`, adds the keyboard and focus rules.
-
-```tsx
-const { t, plural, money, lang } = useI18n()          // strings only, what most components need
-const { lang, theme, currency } = usePreferences()     // { value, stored, system, set } each
-
-t("app.title")                       // "Project" / "Prosjekt"
-plural("items", 3)                    // picks items.one / items.other by the language's rules
-money(949)                            // "949,00 kr" / "NOK 949.00": active language and currency
-theme.set("light"); theme.set("")     // store a choice; "" is the System row, it removes the key
-```
-
-`t()` only accepts keys that every bundle has, so a typo or a key missing in one language is a type error. It returns plain text, which JSX escapes; never pass it to `dangerouslySetInnerHTML`. Every bundle carries the picker keys (`picker.language`, `picker.theme`, `picker.currency`, `picker.system`, `theme.light`, `theme.dark`); language and currency names come from `Intl.DisplayNames`, prices are numbers rendered with `money()`, never strings in a bundle. Component tests render inside the provider with `render(<Thing />, { wrapper: PreferencesProvider })`, and both test browsers are pinned to `en-US` and a dark color scheme so snapshots read the same on every machine.
-
-To add a language, copy `src/locales/en.json` to `<lang>.json`, translate every value, register it in `src/locales/index.ts`, and run the workbench's `tools/translate.mjs` with `--stamp` so later edits to the English text show up as stale translations. To add a currency, add it to `src/config/preferences.ts` with the regions that map to it and the flag file it uses from `design-system/assets/flags/`.
-
-## shadcn
-
-The design system stays the contract; shadcn/ui components sit on top of it for the
-interaction patterns the DS does not ship (dialog, menu, popover, combobox). Spec:
-`docs/specs/2026-10-08-shadcn-web-react-ts.md` in the workbench.
-
-**How it paints.** `design-system/tokens/tailwind.css` maps Tailwind's color names onto DS
-tokens (`bg-primary` is `--accent-solid`, `bg-popover` is `--elevated-bg`, `border-input` is the
-SC 1.4.11 control border, `shadow-ring` is the DS focus ring). Both themes and every brand
-palette flip the components for free. Tailwind's own palette is gone: `bg-red-500` renders
-nothing, and `tests/guards.test.ts` fails on it. Radius, fonts and text sizes come from the DS
-through the cascade order, spacing stays Tailwind's.
-
-**Adding a component.** `npx shadcn@4.21.4 add <name>`, then review the diff before anything
-else: an `add` that writes outside `src/components/ui/`, `src/lib/`, `package.json` and the
-lockfile, or adds a dependency the spec does not list, is reverted and looked at. Then
-`npm run check`, apply the house edits (below), write the component test, commit. Re-adding a
-component is a diff review, never `--overwrite`; the comment block at the top of each file is
-the checklist of edits to re-apply.
-
-**House edits, every file.** Every control and clickable row is at least 44 px on the element
-the pointer hits (`h-11`, `min-h-11`, `size-11`). Focus is `focus-visible:shadow-ring`, never
-`focus-visible:ring-*`. `outline-hidden`, never the outline reset utility (forced colors paint
-a transparent outline, not a missing one). `dark:` variants are dropped: the tokens flip
-themselves. Icon-only controls carry `aria-label` from the bundle (`dialog.close`,
-`combobox.clear`, `combobox.toggle`), and icons are `aria-hidden`. `DialogContent` takes
-`heading` and `description`, both required. `ComboboxEmpty` is a status region that reads
-`combobox.empty`. The combobox input needs a visible `<label htmlFor>` plus `aria-labelledby`
-(Base UI hides the rest of the page while the list is open; the second attribute keeps the
-name), and placeholder text is never the label. `select` is not shipped: when a project adds
-it, label the trigger with `aria-labelledby`, since it takes no name from its content.
-
-**Which button.** Project UI uses the DS `.btn`. `Button` from `ui/` is for inside and beside
-shadcn compositions (a dialog footer, a menu trigger). A page never carries both for the same
-job. A DS button can trigger a shadcn component through the render prop:
-`<DialogTrigger render={<button type="button" className="btn" />}>`.
-
-**Status region.** `App.tsx` renders one `role="status"` paragraph from load. Write the audible
-result of a press there ("Sorted by name", "Currency: EUR"); the examples show how. Keep it
-and do not add a second one.
-
-## Testing
-
-Four layers, cheapest first:
-
-1. **Service tests** (`npm test`, `unit` project): pure logic in `src/services/`, run in Node. Most of your tests belong here.
-2. **Component tests** (`npm run test:browser`, `browser` project): `tests/components/` renders each component in real Chromium with the design-system CSS loaded, then checks axe finds no violations (color contrast included), the accessibility tree matches its ARIA snapshot, and it works from the keyboard. Copy `tests/components/Counter.test.tsx` for every new component. After an intended markup change, update snapshots with `npx vitest -u`. `npm run test:e2e` runs these first, so Ward covers them in CI: it installs Chromium before `test:e2e`, not before `test`.
-3. **Full-page scan** (`npm run test:e2e`): Playwright builds the app, serves the preview and scans it with axe in dark and light theme, in Norwegian, and with each picker open. This is where document-level rules (lang, title, landmarks, one `h1`) are checked. `e2e/preferences.spec.ts` also proves the theme rule against a real color scheme, the storage event between two pages, the keyboard walk and the header at 320 px. Add a test per route as you build them.
-
-4. **Layout audit** (`e2e/layout.spec.ts`, part of `npm run test:e2e`). Every route at 320 to 1920 px, at 100 and 200 % text, in every locale, plus WCAG 1.4.12 text spacing. It fails with the element and the measured numbers when a primitive's contract breaks, and attaches a screenshot with the violators outlined. Build rows of controls, switchers, row lists and card grids from `src/components/layout.tsx`; a row hand-rolled with Tailwind utilities is a review finding. `e2e/layout-audit/` is extracted from the workbench and never ships: `tests/bundle.test.ts` fails if it reaches the build.
-
-`.github/workflows/ward.yml` calls [Ward](https://github.com/malinfossum/ward), which runs the linter, the type check and all four layers on every pull request.
-
-Automated checks catch only a third to a half of WCAG issues, and never keyboard order, focus traps, focus return, or whether labels make sense. Before shipping a component, check it with a keyboard (tab order, arrow and Escape on menus, focus return on close) and a screen reader.
-
-axe skips contrast on very short text (a single digit or glyph), so a low-contrast count or icon label can pass. Check those by eye.
+MIT, see [LICENSE](LICENSE).

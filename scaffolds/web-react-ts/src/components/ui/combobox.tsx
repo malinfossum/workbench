@@ -23,7 +23,7 @@
      reset utility
    - dark: and aria-invalid ring variants dropped
    The input needs a visible <label htmlFor>; placeholder text is never
-   the label (README, "shadcn").
+   the label (docs/development.md, "shadcn").
    ====================================================================== */
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react"

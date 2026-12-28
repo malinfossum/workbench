@@ -1,4 +1,4 @@
-// The browser check from the README, run without hands: Playwright's Chromium with an emulated passkey
+// The browser check from docs/development.md, run without hands: Playwright's Chromium with an emulated passkey
 // authenticator clicks the eleven steps on /dev/auth-check/ in order and prints the eleven status lines.
 //
 //   node App.Tests/Browser/auth-check.mjs [folder whose node_modules holds playwright-core]

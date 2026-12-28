@@ -7,7 +7,8 @@
    - services/    pure logic and data, no React, no DOM, unit-testable
    - hooks/       state + behavior (useState wrapping service functions)
    - components/  rendering + event wiring, no business logic
-   - components/ui/  shadcn components (generated, house-edited; README)
+   - components/ui/  shadcn components (generated, house-edited;
+     docs/development.md)
    - locales/     UI strings, one JSON bundle per language; render with t()
    - config/      the project's options (currencies, region table)
 

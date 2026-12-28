@@ -16,7 +16,7 @@
    - destructive is solid: bg-destructive text-destructive-foreground
    - dark: variants dropped; DS tokens flip themselves per theme
    Project UI uses the DS .btn; Button is for inside and beside shadcn
-   components (README, "shadcn").
+   components (docs/development.md, "shadcn").
    ====================================================================== */
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button"

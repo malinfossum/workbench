@@ -12,7 +12,7 @@ const read = (p) => readFileSync(join(SCAFFOLD, p), "utf8").replaceAll("\r\n", "
 test("scaffold ships every load-bearing file", () => {
   for (const p of [
     "App.slnx", "global.json", ".editorconfig", ".gitignore", ".gitattributes",
-    ".config/dotnet-tools.json", "README.md",
+    ".config/dotnet-tools.json", "README.md", "docs/development.md",
     "App.Api/Program.cs", "App.Api/Controllers/NotesController.cs", "App.Api/App.Api.http",
     "App.Core/Models/Note.cs", "App.Core/Dtos/NoteDtos.cs",
     "App.Core/Interfaces/INoteRepository.cs", "App.Core/Services/NoteService.cs",
@@ -52,10 +52,10 @@ test("Program stays visible to WebApplicationFactory and never EnsureCreates", (
   assert.doesNotMatch(program, /EnsureCreated/);
 });
 
-test("README pins the exact EF commands with both flags", () => {
-  const readme = read("README.md");
-  assert.match(readme, /--project <YourName>\.Data --startup-project <YourName>\.Api/);
-  assert.match(readme, /user-secrets/);
+test("development.md pins the exact EF commands with both flags", () => {
+  const guide = read("docs/development.md");
+  assert.match(guide, /--project <YourName>\.Data --startup-project <YourName>\.Api/);
+  assert.match(guide, /user-secrets/);
 });
 
 test("SDK pin matches csharp-layered", () => {
@@ -75,8 +75,8 @@ test("scaffold CLAUDE.md carries the auth skill line", () => {
   assert.match(read("CLAUDE.md"), /Permissions live in `App\.Core\/Authorization\/`\. Follow the loadout `auth` skill; never check a role outside that folder\./);
 });
 
-test("README names the recipe it was synced from, and the pins match it", () => {
-  const sync = read("README.md").match(/Synced from loadout auth v(\d+\.\d+\.\d+), recipe verified (\d{2}\.\d{2}\.\d{4}) on packages (\d+\.\d+\.\d+)/);
+test("development.md names the recipe it was synced from, and the pins match it", () => {
+  const sync = read("docs/development.md").match(/Synced from loadout auth v(\d+\.\d+\.\d+), recipe verified (\d{2}\.\d{2}\.\d{4}) on packages (\d+\.\d+\.\d+)/);
   assert.ok(sync, "sync line missing");
   const version = sync[3].replaceAll(".", "\\.");
   for (const [file, pkg] of [

@@ -3,8 +3,8 @@
    Vite serves the scaffold in-process and Puppeteer (installed by pa11y-ci)
    drives Chrome. Each test gets a fresh browser context: no stored keys,
    its own prefers-color-scheme. Run with `npm run test:e2e`; `npm test`
-   includes it. Needs the Chrome that `npm install` fetches (README,
-   Accessibility).
+   includes it. Needs the Chrome that `npm install` fetches
+   (docs/development.md, Accessibility).
    ====================================================================== */
 
 import assert from "node:assert/strict"
