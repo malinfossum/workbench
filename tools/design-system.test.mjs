@@ -293,7 +293,7 @@ test("hugin ground is cool slate — ember is the only warm element", () => {
 test("light ground is crisp near-neutral — never pink", () => {
 	// 3.4.0: the shared light ramp carried a visible blue tint (--surface-5 was
 	// #e2e8ee, B-R spread 12). Under a warm display shift — Night Light, or a
-	// QD-OLED's ambient magenta cast — a blue-leaning gray lands in pink/lavender,
+	// QD-OLED's ambient magenta cast: a blue-leaning gray lands in pink/lavender,
 	// which is how "light mode looks pink on every palette" was reported: every
 	// palette shares this one block. Near-neutral grays shift to warm paper
 	// instead. Direction + a tint budget, not exact hexes: cool-cast (R<=G<=B)
