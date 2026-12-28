@@ -6,7 +6,7 @@ A starter for vanilla JavaScript apps in **MVC modules** with a **bundled design
 
 ## Quick start
 
-> **Requires:** Node 22.22.2 or a newer LTS release
+> **Requires:** Node 22.22.2 or later in 22.x, 24.15 or later in 24.x, or 26 and up
 
 ```bash
 npm install

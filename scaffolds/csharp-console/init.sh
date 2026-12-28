@@ -38,9 +38,18 @@ for doc in docs/glossary.md docs/adr/README.md; do
         fi
     fi
 done
-# A project that already has a license, under any spelling or extension, keeps it.
-if [ -z "$(find . -maxdepth 1 -iname 'licen[sc]e*')" ]; then
+# The MIT license goes in only when the project has none, here or at the root of
+# the git repo it sits in. The pattern takes LICENSE, LICENSE.md, LICENSE-MIT,
+# UNLICENSE and COPYING, and leaves out source files such as LicenseServer.csproj.
+has_license() {
+    find "$1" -maxdepth 1 ! -type d | grep -qiE '/((un)?licen[sc]e|copying)(-[a-z0-9]+(\.[0-9]+)*)*(\.(md|txt|rst|lesser))?$'
+}
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+if has_license . || has_license "$REPO_ROOT"; then
+    echo "Kept the license the project already has."
+else
     cp "$TEMPLATE_DIR/LICENSE" LICENSE
+    echo "Added LICENSE (MIT). Check the year and the name in it."
 fi
 
 # Replace placeholders

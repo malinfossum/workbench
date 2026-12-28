@@ -161,7 +161,7 @@
 					and a live controller — and the design system is bundled, ready to use.
 				</p>
 				<ol>
-					<li>Copy <code>scaffolds/web-vite/</code> to wherever the project lives.</li>
+					<li>Copy <code>scaffolds/web-vite/</code> to wherever the project lives. Give <code>README.md</code> the project's own title and description, and check the year and the name in <code>LICENSE</code>.</li>
 					<li><code>npm install</code></li>
 					<li>Set <code>&lt;title&gt;</code> and <code>&lt;meta name="description"&gt;</code> in <code>index.html</code>.</li>
 					<li><code>npm run dev</code> — the shell opens dark with design-system styles applied.</li>
@@ -185,7 +185,7 @@
 					and the design system is bundled, ready to use.
 				</p>
 				<ol>
-					<li>Copy <code>scaffolds/web-react-ts/</code> to wherever the project lives.</li>
+					<li>Copy <code>scaffolds/web-react-ts/</code> to wherever the project lives. Give <code>README.md</code> the project's own title and description, and check the year and the name in <code>LICENSE</code>.</li>
 					<li><code>npm install</code></li>
 					<li>Set <code>&lt;title&gt;</code> and <code>&lt;meta name="description"&gt;</code> in <code>index.html</code>.</li>
 					<li><code>npm run dev</code> — the shell opens dark with design-system styles applied.</li>
@@ -207,12 +207,13 @@
 					An overlay on top of a project you already have. Create a console project the normal way,
 					then run <code>init.sh</code> to inject editor configs (F5 debug, build task,
 					launch profile) with the right project name auto-detected, plus the
-					<code>.github/</code> folder, the C# baseline files and the starter docs.
+					<code>.github/</code> folder, the C# baseline files, the starter docs and an MIT
+					<code>LICENSE</code> if the project has none.
 				</p>
 				<pre><code>dotnet new console -n MyProject -o my-project
 cd my-project
 bash ~/Documents/Development/GitHub/repos/workbench/scaffolds/csharp-console/init.sh</code></pre>
-				<p>No bash? Copy <code>.vscode/</code>, <code>.github/</code>, <code>Properties/</code>, <code>docs/glossary.md</code>, <code>docs/adr/</code>, <code>.editorconfig</code>, <code>.gitattributes</code> and <code>Directory.Build.props</code> in manually and find/replace <code>TemplateProject</code> with your project name.</p>
+				<p>No bash? Copy <code>.vscode/</code>, <code>.github/</code>, <code>Properties/</code>, <code>docs/glossary.md</code>, <code>docs/adr/</code>, <code>LICENSE</code>, <code>.editorconfig</code>, <code>.gitattributes</code> and <code>Directory.Build.props</code> in manually and find/replace <code>TemplateProject</code> with your project name.</p>
 				<a class="wb-ghlink" href="https://github.com/malinfossum/workbench/tree/main/scaffolds/csharp-console">View csharp-console on GitHub →</a>
 			</section>
 
@@ -221,11 +222,11 @@ bash ~/Documents/Development/GitHub/repos/workbench/scaffolds/csharp-console/ini
 				<h2 id="h-layered">csharp-layered</h2>
 				<p>
 					A solution with a class library (<code>App.Core</code> — no IO), a console
-					front-end, and an NUnit test project that references Core only. The same
-					layering later scales to an API with one <code>dotnet new webapi</code>.
+					front-end, and an NUnit test project that references Core only. When a
+					project needs an API, start it from <a href="#csharp-api">csharp-api</a>, which has the same layering.
 				</p>
 				<ol>
-					<li>Copy <code>scaffolds/csharp-layered/</code> to wherever the project lives.</li>
+					<li>Copy <code>scaffolds/csharp-layered/</code> to wherever the project lives. Give <code>README.md</code> the project's own title and description, and check the year and the name in <code>LICENSE</code>.</li>
 					<li>Rename <code>App.slnx</code> and each <code>App.*</code> project + folder to <code>&lt;YourName&gt;.*</code> (find/replace <code>App.</code> across files).</li>
 					<li><code>dotnet restore &amp;&amp; dotnet build &amp;&amp; dotnet test</code></li>
 					<li>Open the folder in VS Code and start writing domain types in <code>Core/Models/</code>.</li>
@@ -248,7 +249,7 @@ bash ~/Documents/Development/GitHub/repos/workbench/scaffolds/csharp-console/ini
 					Ships sign-in (passkeys, TOTP, recovery codes, server-side sessions) and permissions in one folder, with the Note sample showing both.
 				</p>
 				<ol>
-					<li>Copy <code>scaffolds/csharp-api/</code> to wherever the project lives.</li>
+					<li>Copy <code>scaffolds/csharp-api/</code> to wherever the project lives. Give <code>README.md</code> the project's own title and description, and check the year and the name in <code>LICENSE</code>.</li>
 					<li>Rename <code>App.slnx</code> and each <code>App.*</code> project + folder to <code>&lt;YourName&gt;.*</code> (find/replace <code>App.</code> across files). Also rename <code>App.Api.http</code>.</li>
 					<li><code>dotnet tool restore &amp;&amp; dotnet restore &amp;&amp; dotnet build &amp;&amp; dotnet test</code></li>
 					<li>Create the database from the <code>Init</code> migration the scaffold ships: <code>dotnet ef database update --project &lt;YourName&gt;.Data --startup-project &lt;YourName&gt;.Api</code>.</li>
@@ -270,7 +271,7 @@ bash ~/Documents/Development/GitHub/repos/workbench/scaffolds/csharp-console/ini
 					follows it, so screen readers switch voice.
 				</p>
 				<ol>
-					<li>Copy <code>scaffolds/csharp-wpf/</code> to wherever the project lives.</li>
+					<li>Copy <code>scaffolds/csharp-wpf/</code> to wherever the project lives. Give <code>README.md</code> the project's own title and description, and check the year and the name in <code>LICENSE</code>.</li>
 					<li>Find/replace <code>MyApp</code> → <code>&lt;YourName&gt;</code> across files and folder names (check <code>x:Class</code> and <code>RootNamespace</code>).</li>
 					<li><code>dotnet restore &amp;&amp; dotnet build &amp;&amp; dotnet test</code></li>
 					<li><code>dotnet run --project &lt;YourName&gt;</code> — the window opens dark; the button proves the binding chain.</li>

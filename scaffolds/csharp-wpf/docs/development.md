@@ -10,7 +10,7 @@ WPF/MVVM starter for desktop projects. CommunityToolkit.Mvvm, a Services I/O bou
 - `MyApp/Services/`: the **only** I/O boundary (file, network, persistence) behind interfaces, handed to ViewModels from the composition root. `IFileService` is the example; `PreferencesService` keeps the settings file; `Localizer` reads the embedded `Locales/*.json`.
 - `MyApp/Locales/`: `en.json` and `nb.json`, flat dotted keys with `{name}` placeholders, embedded in the exe. Same format as the web i18n library.
 - `MyApp/Resources/tokens.xaml`: colors, spacing, radius, typography, and motion mirroring the web design-system, plus keyboard-only focus visuals and `QuietAction`/`PrimaryAction` button styles.
-- `MyApp.Tests/`: xUnit. Targets ViewModels and Models only, never XAML.
+- `MyApp.Tests/`: xUnit. Covers ViewModels, Models and Services, plus window layout through `MainWindowLayoutTests`.
 - `docs/`: `glossary.md` holds one term per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
 
 ## First 5 steps in a new project

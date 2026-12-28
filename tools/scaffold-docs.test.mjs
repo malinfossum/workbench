@@ -115,6 +115,8 @@ function runInit(prepare = () => {}) {
   // Windows names the variable "Path": reuse the existing key, or the child gets two.
   const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
   const env = { ...process.env, [pathKey]: `${bin}${delimiter}${process.env[pathKey] ?? ""}` };
+  // init.sh asks git for the repo root. Inside a git hook, GIT_DIR and its kin would answer with workbench's.
+  for (const key of Object.keys(env)) if (key.toUpperCase().startsWith("GIT_")) delete env[key];
   const result = spawnSync("bash", [INIT], { cwd: project, env, encoding: "utf8" });
   return { root, project, result };
 }
@@ -150,28 +152,49 @@ test("csharp-console's init.sh keeps a glossary that is already there and still 
   }
 });
 
-test("csharp-console's init.sh adds the MIT license to a project that has none", { skip: noBash }, () => {
-  const { root, project, result } = runInit();
+test("csharp-console's init.sh adds the MIT license when only source files are named after one", { skip: noBash }, () => {
+  const { root, project, result } = runInit((dir) => {
+    for (const name of ["LicenseServer.csproj", "License.cs", "License-Server.csproj"]) writeFileSync(join(dir, name), "");
+    mkdirSync(join(dir, "Licenses"));
+  });
   try {
     assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
     assert.equal(readFileSync(join(project, "LICENSE"), "utf8").replaceAll("\r\n", "\n"), read("csharp-console", ["LICENSE"]));
+    assert.match(result.stdout, /Added LICENSE \(MIT\)/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-for (const name of ["LICENSE", "License.md", "LICENCE.txt"]) {
+for (const name of ["LICENSE", "License.md", "LICENCE.txt", "LICENSE-APACHE-2.0", "UNLICENSE", "COPYING"]) {
   test(`csharp-console's init.sh leaves an existing ${name} as the only license`, { skip: noBash }, () => {
     const { root, project, result } = runInit((dir) => writeFileSync(join(dir, name), "my own license\n"));
     try {
       assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
-      assert.deepEqual(readdirSync(project).filter((file) => /^licen[sc]e/i.test(file)), [name]);
+      assert.deepEqual(readdirSync(project).filter((file) => /licen[sc]e|copying/i.test(file)), [name]);
       assert.equal(readFileSync(join(project, name), "utf8"), "my own license\n");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 }
+
+test("csharp-console's init.sh adds no license inside a git repo that has one at its root", { skip: noBash }, () => {
+  const { root, project, result } = runInit((dir) => {
+    const repo = join(dir, "..");
+    // Inside a git hook, GIT_DIR and its kin would point this at workbench.
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith("GIT_")));
+    assert.equal(spawnSync("git", ["init", "-q"], { cwd: repo, env }).status, 0, "git init failed");
+    writeFileSync(join(repo, "COPYING"), "the repo's license\n");
+  });
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    assert.ok(!existsSync(join(project, "LICENSE")), "a second license was added below the repo's own");
+    assert.match(result.stdout, /Kept the license/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("csharp-console's init.sh finishes the setup when something named docs is in the way", { skip: noBash }, () => {
   const { root, project, result } = runInit((dir) => {
