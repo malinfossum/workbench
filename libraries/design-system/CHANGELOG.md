@@ -3,6 +3,16 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
+## 3.15.2 (2026-12-28)
+
+American spelling in comments, docs and gallery text (color, gray, center, license), and a few em dashes in the same lines rewritten. No token, class, export or CSS rule changes. In `components/brand-icons.js`, the comment block above each mark now says `License:` instead of `Licence:`, and the test that checks it follows.
+
+Three stale notes corrected:
+
+- **`tokens/colors.css`:** of `gold`, `wend` and `tidsro`, only `gold` inherits the `:root` surfaces.
+- **`docs/oled-palettes.md`:** the same mix-up. Only `gold` is accent-only.
+- **The 1.5:1 border ratio** in `colors.css`, `kenaz.css` and `hugin.css` is the library's own floor for decorative borders, not WCAG 1.4.11. That criterion asks for 3:1, which `--control-border` carries.
+
 ## 3.15.1 (2026-12-23)
 
 A fix in `components/picker.css`: `.picker-row` now uses `--radius-xs` (4 px) instead of `--radius-sm` (6 px). The row sits inside an 8 px `.picker-list` with 4 px padding and a 1 px border. The nested-radius rule in `DESIGN.md` gives 8 − 5 = 3 px, which the rule's `--radius-xs` floor lifts to 4 px. At 6 px the row corners looked rounder than the list around them. A test now computes the expected radius from the list's tokens, and the Shapes paragraph in `DESIGN.md` names picker rows as the exception to "buttons use `--radius-sm`".

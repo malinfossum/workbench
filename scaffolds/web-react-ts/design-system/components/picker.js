@@ -1,5 +1,5 @@
 /*
- * Picker behaviour for details[data-picker] (components/picker.css).
+ * Picker behavior for details[data-picker] (components/picker.css).
  * Without this script the disclosure still opens and closes. With it: opening
  * focuses the active row, the arrow keys move and wrap, Home/End jump, Escape
  * closes and refocuses the trigger, a pointer-down outside or focus leaving

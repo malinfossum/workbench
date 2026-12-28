@@ -1,13 +1,13 @@
 // The icon set.
 //
 // Plain inline SVG, one stroke weight, one 24-unit grid. stroke: currentColor so
-// every icon inherits the colour of the control it sits in and follows the theme
+// every icon inherits the color of the control it sits in and follows the theme
 // with it. No dependency, no sprite, no network request: the markup is a template
 // string, which also keeps `img-src` out of a consumer's CSP.
 //
 // Why not emoji: every platform draws them differently, they carry their own
-// colour into a themed UI, they sit on the text baseline instead of on the
-// button's centre, and a screen reader may read the character's name out loud
+// color into a themed UI, they sit on the text baseline instead of on the
+// button's center, and a screen reader may read the character's name out loud
 // in the middle of a label.
 //
 // Every icon is decorative. The control around it carries the name — an

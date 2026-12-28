@@ -1,8 +1,9 @@
 # OLED palettes — daily, ignite & hugin
 
-Opt-in palettes built on a warm, near-black ground. Unlike the accent-only
-brand palettes (`gold`, `wend`, `tidsro`, `kenaz`), these also carry **typography** —
-switching to one swaps color *and* type, so the whole feel changes. They're dark-first
+Opt-in palettes built on a warm, near-black ground. The brand palettes set color only:
+`gold` changes just the accent, while `wend`, `tidsro` and `kenaz` also set their own
+surfaces. `daily`, `ignite` and `hugin` carry **typography** too, so switching to one
+swaps color *and* type, and the whole feel changes. They're dark-first
 ("OLED-focused"); in light mode they fall back to the base light surfaces with a
 contrast-tuned accent.
 
@@ -18,11 +19,11 @@ Opt in on `<html>`:
 `data-palette="default"` — is the house amber-gold**: a warm near-black
 ground with a `222 166 72` accent, Sora display inherited from `:root`.
 It was blended out of the Kenaz and Gold palettes as they stood in 3.0.0;
-as of 3.1.0 `kenaz` is cool blue-grey, so the default no longer mirrors it (see the "Default
+as of 3.1.0 `kenaz` is cool blue-gray, so the default no longer mirrors it (see the "Default
 identity" comment in `tokens/colors.css`, and the design system README).
 In 2.1.0 (the last release) this state rendered the true-black,
-cool-blue-grey, Sora identity carried in the plain `:root` blocks — that
-identity isn't gone, see `classic` below. `daily` is a standalone opt-in
+cool-blue-gray, Sora identity carried in the plain `:root` blocks. That
+identity isn't gone: see `classic` below. `daily` is a standalone opt-in
 palette, exactly like `ignite` and `hugin` — set `data-palette="daily"`
 explicitly to get it.
 
@@ -32,7 +33,7 @@ foundation in `_oled.css` — deeper ground, wider surface steps and less
 background↔text blending than `daily`/`ignite` — see its own section below.
 
 `tokens/palettes/classic.css` (`data-palette="classic"`), also new as of
-3.0.0, restates the 2.1.0 default (true-black surfaces, cool blue-grey
+3.0.0, restates the 2.1.0 default (true-black surfaces, cool blue-gray
 accent, Sora display) byte-for-byte, for a consumer that wants to pin
 exactly what rendered before the amber-gold default, without freezing the
 rest of the library at an old version. `kenaz` carries these same values
@@ -61,7 +62,7 @@ Warm-charcoal ground, ember accent, calm scale. Space Grotesk headings + Figtree
 
 ## ignite — the Ignite app
 
-Greyer, wider-spread ground, flame accent, energetic type. Bricolage Grotesque
+Grayer, wider-spread ground, flame accent, energetic type. Bricolage Grotesque
 headings (tighter tracking) + Hanken Grotesk body, with bigger `.stat-value`
 numbers for streaks and counts.
 
