@@ -4,7 +4,7 @@
 
   <!-- ====================================================================
        tokens.xaml: design-system mirror for WPF
-       Colours, spacing, radius, typography, and motion mirror the
+       Colors, spacing, radius, typography, and motion mirror the
        canonical web design-system (libraries/design-system/tokens/),
        identity 2.0.0 shape (6px controls), 44px control floor (design system 2.0.2),
        solid primary button, heading weight 600.
@@ -32,7 +32,7 @@
   <SolidColorBrush x:Key="BorderStrong" Color="#313C48"/>
   <SolidColorBrush x:Key="BorderSoft"   Color="#1A2128"/>
 
-  <!-- Accent + semantic (design-system accent + semantic colours) -->
+  <!-- Accent + semantic (design-system accent + semantic colors) -->
   <SolidColorBrush x:Key="Accent"       Color="#7C9AB3"/>
   <SolidColorBrush x:Key="AccentStrong" Color="#90ADC5"/>
   <SolidColorBrush x:Key="AccentSoft"   Color="#297C9AB3"/>  <!-- 16% -->

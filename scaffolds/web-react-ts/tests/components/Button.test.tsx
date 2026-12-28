@@ -5,7 +5,7 @@
    is at least 44 px, the DS focus ring is what focus-visible draws,
    rounded-md resolves to the DS 8 px, a DS .btn with a Tailwind margin
    gets it (utilities beat DS component rules), and a brand palette
-   recolours the Button through the bridge.
+   recolors the Button through the bridge.
    ====================================================================== */
 
 import { expect, test, vi } from "vitest"
@@ -92,7 +92,7 @@ test("a brand palette recolours the Button through the bridge", async () => {
 	const before = computed(button, "background-color")
 	try {
 		document.documentElement.dataset.palette = "hugin"
-		// The Button transitions its colours, so poll until the new one lands.
+		// The Button transitions its colors, so poll until the new one lands.
 		await expect.poll(() => computed(button, "background-color")).toBe(tokenColor("--accent-solid"))
 		expect(computed(button, "background-color")).not.toBe(before)
 	} finally {

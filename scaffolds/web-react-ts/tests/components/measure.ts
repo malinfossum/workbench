@@ -1,10 +1,10 @@
 /* ======================================================================
-   tests/components/measure.ts — geometry and colour helpers
+   tests/components/measure.ts — geometry and color helpers
    Numbers read off the rendered element, never assumed: the 44 px
-   control floor, a computed length, and the colour a design-system
+   control floor, a computed length, and the color a design-system
    token resolves to on the current theme and palette (a probe element
    paints its background with the token, then reports the computed
-   colour, so it compares like for like with another element's
+   color, so it compares like for like with another element's
    background).
    ====================================================================== */
 

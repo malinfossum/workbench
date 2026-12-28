@@ -3,10 +3,10 @@
    Each guard is a pattern over src/ (or a narrower scope) plus an inline
    fixture that must trip it, so a guard that stops matching fails the
    suite instead of passing quietly. The patterns come from the shadcn
-   spec: a Tailwind palette class would paint a colour the design system
+   spec: a Tailwind palette class would paint a color the design system
    does not own (the bridge resets the palette, so it renders nothing);
    `.dark` never exists (the theme is html[data-theme]); `outline-none`
-   leaves forced-colours users without a focus indicator (use
+   leaves forced-colors users without a focus indicator (use
    outline-hidden); `focus-visible:ring` is shadcn's ring where the DS
    draws its own (focus-visible:shadow-ring); dangerouslySetInnerHTML in
    a generated file is a registry change to look at; a stylesheet <link>

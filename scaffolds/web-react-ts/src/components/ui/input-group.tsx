@@ -12,7 +12,7 @@
      is never defined here)
    - no role="group" on the wrapper or the addon: the input is named by its
      label, and a nameless group only adds a node to the tree; the addon's
-     click-to-focus handler is gone with it (pointer-only behaviour with no
+     click-to-focus handler is gone with it (pointer-only behavior with no
      keyboard half; a 44 px button fills the addon anyway)
    - outline-hidden; dark: and aria-invalid ring variants dropped
    ====================================================================== */

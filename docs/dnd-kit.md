@@ -129,7 +129,7 @@ Per the layering in `scaffolds/web-react-ts`: the reorder logic belongs in a hoo
 (`useBoard.ts`), the persistence call in `services/`, and the component stays thin.
 
 For a multi-column board, snapshot state in `onDragStart` with `structuredClone` and restore it when
-`event.canceled` is true — dnd-kit moves the DOM optimistically, so a cancelled drag needs the
+`event.canceled` is true — dnd-kit moves the DOM optimistically, so a canceled drag needs the
 snapshot to put state back.
 
 ## Accessibility — do this, not optional
@@ -253,7 +253,7 @@ import { DragDropManager, Sortable } from "./vendor/dnd-kit/dnd-kit.min.js";
 - Output is **103 KB minified, 35 KB gzipped**, one file, zero remaining bare imports
 - All eight named exports resolve
 - Keyboard pickup → `ArrowDown` → drop reordered the list and fired `dragend` with the correct
-  `initialIndex` / `index`; `Escape` cancelled with `event.canceled === true`
+  `initialIndex` / `index`; `Escape` canceled with `event.canceled === true`
 - The bundle behaved **identically to the raw unbundled package** on the same probe, including the
   accessibility caveat above — so bundling is faithful and is not the cause of that gap
 
@@ -275,7 +275,7 @@ Rules that come with this:
   handles it.
 - **`index` is required on `Sortable` / `useSortable`.** Omitting it produces a list that drags but
   never reorders correctly.
-- **Cancelled drags.** Always check `event.canceled` in `dragend` before mutating state, and keep a
+- **Canceled drags.** Always check `event.canceled` in `dragend` before mutating state, and keep a
   pre-drag snapshot for multi-list boards.
 - **No activation constraint on touch** breaks scrolling. See above.
 - **`@dnd-kit/dom` is ESM from npm**, so a no-build-step project cannot install it directly. Solved

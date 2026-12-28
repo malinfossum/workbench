@@ -1,9 +1,9 @@
 /* ======================================================================
    tests/components/setup.ts — browser project setup
    Loads the same stylesheets main.tsx imports, in the same order, plus
-   picker.js, and sets the default theme (the test browser's colour
+   picker.js, and sets the default theme (the test browser's color
    scheme is pinned to dark in vite.config.ts), so components render
-   exactly as in the app. That is what lets axe measure colour contrast
+   exactly as in the app. That is what lets axe measure color contrast
    in component tests. Stored choices (language, theme, currency) are
    cleared before each test so no test inherits the last one's.
    ====================================================================== */

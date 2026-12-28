@@ -2,7 +2,7 @@
    e2e/shadcn.spec.ts: Layer 2 for the shadcn examples
    Opens the dialog, the menu and the combobox on the built page and
    scans each open state with axe, in both themes, in Norwegian, and at
-   320 px. Also the document-level behaviour the component tests cannot
+   320 px. Also the document-level behavior the component tests cannot
    see: the dialog traps focus and locks scroll, and the header pickers
    still work while a menu is open.
    ====================================================================== */
