@@ -158,7 +158,7 @@
 		const a = getComputedStyle(label);
 		const b = getComputedStyle(value);
 		if (a.fontWeight === b.fontWeight && a.fontSize === b.fontSize && a.color === b.color) {
-			add("label", label, `${labelOf(label)} looks like its value (weight ${a.fontWeight}, size ${a.fontSize}, colour ${a.color})`);
+			add("label", label, `${labelOf(label)} looks like its value (weight ${a.fontWeight}, size ${a.fontSize}, color ${a.color})`);
 		}
 	}
 

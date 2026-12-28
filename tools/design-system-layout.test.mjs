@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 // Static tests for the layout layer of the design system (3.10.0). They pin the
-// mechanism; the fixtures in libraries/layout-audit prove the behaviour in a browser.
+// mechanism; the fixtures in libraries/layout-audit prove the behavior in a browser.
 const DS = join(import.meta.dirname, "..", "libraries", "design-system");
 // Normalize CRLF so content assertions hold on Windows checkouts (core.autocrlf).
 const read = (p) => readFileSync(join(DS, p), "utf8").replaceAll("\r\n", "\n");
@@ -133,7 +133,7 @@ test("headings balance and break long words; body text wraps pretty and breaks l
 	assert.match(base, /p,\nli,\ndd,\nblockquote,\nfigcaption \{[^}]*text-wrap: pretty;[^}]*overflow-wrap: break-word;/s);
 });
 
-test("a label beside its value differs in weight and colour: dt over dd, [data-align=label]", () => {
+test("a label beside its value differs in weight and color: dt over dd, [data-align=label]", () => {
 	assert.match(read("tokens/typography.css"), /--weight-label: 600;/);
 	const base = read("base/base.css");
 	assert.match(base, /dt,\n\[data-align="label"\] \{[^}]*color: var\(--text\);[^}]*font-weight: var\(--weight-label\);/s);

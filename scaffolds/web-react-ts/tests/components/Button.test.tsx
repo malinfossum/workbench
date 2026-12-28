@@ -86,7 +86,7 @@ test("the cascade: rounded-md is the DS 8 px, and a .btn takes a Tailwind margin
 	expect(heightOf(btn)).toBe(44)
 })
 
-test("a brand palette recolours the Button through the bridge", async () => {
+test("a brand palette recolors the Button through the bridge", async () => {
 	const screen = await render(<Button>Save</Button>)
 	const button = screen.container.querySelector("button") as Element
 	const before = computed(button, "background-color")
