@@ -180,6 +180,17 @@ for (const name of ["LICENSE", "License.md", "LICENCE.txt", "LICENSE.MIT", "LICE
   });
 }
 
+test("csharp-console's init.sh leaves a source folder named LICENSE alone and says so", { skip: noBash }, () => {
+  const { root, project, result } = runInit((dir) => mkdirSync(join(dir, "LICENSE")));
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    assert.deepEqual(readdirSync(join(project, "LICENSE")), []);
+    assert.match(result.stdout, /Skipped LICENSE/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // The project sits two folders down: one license at the git root, one in the folder between.
 for (const found of ["../../COPYING", "../LICENSES"]) {
   test(`csharp-console's init.sh adds no license when the repo has ${found}`, { skip: noBash }, () => {

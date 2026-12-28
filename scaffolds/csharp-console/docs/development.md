@@ -24,7 +24,7 @@ Add to `~/.bashrc` so `init.sh` is one word:
 alias new-csharp='bash ~/Documents/Development/GitHub/repos/workbench/scaffolds/csharp-console/init.sh'
 ```
 
-Then the full workflow becomes: `dotnet new console -n MyProject -o my-project && cd my-project && new-csharp`.
+Change the path to where your workbench clone lives. Then the full workflow becomes: `dotnet new console -n MyProject -o my-project && cd my-project && new-csharp`.
 
 ## Localization
 

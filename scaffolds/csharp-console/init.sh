@@ -42,12 +42,12 @@ done
 # in a folder above, up to the root of the git repo. A wrong hit costs one copy by hand,
 # a miss would put two licenses in one repo, so the match is wide and the hit is printed.
 EXISTING_LICENSE=""
+shopt -s nocasematch
 dir=""
 up="$(git rev-parse --show-cdup 2>/dev/null || true)"
 while :; do
     for entry in "$dir"*; do
         name="${entry##*/}"
-        name="${name,,}"
         # A folder counts only as LICENSES/. LicenseServer/ is a project.
         if [ -d "$entry" ] && [[ "$name" != licen[sc]es ]]; then continue; fi
         case "$name" in
@@ -59,8 +59,12 @@ while :; do
     up="${up#../}"
     dir="../$dir"
 done
+shopt -u nocasematch
 if [ -n "$EXISTING_LICENSE" ]; then
     echo "Found $EXISTING_LICENSE, so no LICENSE was added. Not this project's license? Copy $TEMPLATE_DIR/LICENSE in."
+elif [ -e LICENSE ]; then
+    # On Windows and macOS a source folder named License/ is the same path.
+    echo "Skipped LICENSE: a folder with that name is in the way. Copy $TEMPLATE_DIR/LICENSE in as LICENSE.md."
 else
     cp "$TEMPLATE_DIR/LICENSE" LICENSE
     echo "Added LICENSE (MIT). Check the year and the name in it."
