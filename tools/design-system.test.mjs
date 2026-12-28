@@ -238,12 +238,12 @@ test("classic.css preserves the pre-3.0.0 default byte-for-byte (values, not who
 	assert.equal(classicDark["--font-display"], '"Sora", "Figtree", sans-serif', "classic.css --font-display must match :root's");
 });
 
-test("kenaz.css is the Lantern brand identity (cool blue-grey), not the 2.1.0 amber", () => {
+test("kenaz.css is the Lantern brand identity (cool blue-gray), not the 2.1.0 amber", () => {
 	// 3.1.0 replaced kenaz's torchlight-amber ramp with the palette its brand pack was
 	// actually designed in. The old amber must not creep back: it is what the default
 	// identity is built from, and having both means kenaz is invisible next to no-palette.
 	const kenaz = declaredIn(TOKENS, '[data-palette="kenaz"]', "kenaz.css");
-	assert.equal(kenaz["--accent-rgb"], "124 154 179", "kenaz accent must be the Lantern blue-grey");
+	assert.equal(kenaz["--accent-rgb"], "124 154 179", "kenaz accent must be the Lantern blue-gray");
 	assert.equal(kenaz["--surface-2"], "#0a0d10", "kenaz surfaces must be the cool near-black ramp");
 	assert.equal(kenaz["--on-accent"], "#0a0d10", "kenaz solid-button ink must be the cool near-black");
 
@@ -278,7 +278,7 @@ test("hugin --text/--border resolve from hugin.css itself, not _oled.css", () =>
 test("hugin ground is cool slate — ember is the only warm element", () => {
 	// v3 "ember on slate" (2026-08-31): the warm v2 ramp put surfaces, borders and
 	// accent in one hue family and everything blended. The redesign keeps every
-	// grey at its v2 contrast ratio but flips the cast cool: R <= G <= B, so the
+	// gray at its v2 contrast ratio but flips the cast cool: R <= G <= B, so the
 	// ember accent is the sole warm element on screen. Direction, not exact hexes —
 	// a retune stays cool or this fails.
 	const hugin = declaredIn(TOKENS, '[data-palette="hugin"]', "hugin.css");
@@ -292,10 +292,10 @@ test("hugin ground is cool slate — ember is the only warm element", () => {
 
 test("light ground is crisp near-neutral — never pink", () => {
 	// 3.4.0: the shared light ramp carried a visible blue tint (--surface-5 was
-	// #e2e8ee, B-R spread 12). Under a warm display shift — Night Light, or a
-	// QD-OLED's ambient magenta cast — a blue-leaning grey lands in pink/lavender,
+	// #e2e8ee, B-R spread 12). Under a warm display shift (Night Light, or a
+	// QD-OLED's ambient magenta cast) a blue-leaning gray lands in pink/lavender,
 	// which is how "light mode looks pink on every palette" was reported: every
-	// palette shares this one block. Near-neutral greys shift to warm paper
+	// palette shares this one block. Near-neutral grays shift to warm paper
 	// instead. Direction + a tint budget, not exact hexes: cool-cast (R<=G<=B)
 	// with a blue spread no wider than 8, so the ramp can be retuned but never
 	// drift saturated again.
@@ -311,8 +311,8 @@ test("light accent washes are neutral-first — a warm accent can never read sal
 	// The dark formula (accent at 14–16% alpha) is fine on black, but over a white
 	// ground a warm accent's low-alpha wash lands in salmon (the old washes carried
 	// an R-B excess of 19–25 on ember/amber/rust palettes). Light mode mixes a
-	// small accent share into the grey ramp instead, so active/hover fills read as
-	// warm-neutral grey. The floor: no light wash may exceed an R-B excess of 10,
+	// small accent share into the gray ramp instead, so active/hover fills read as
+	// warm-neutral gray. The floor: no light wash may exceed an R-B excess of 10,
 	// for any palette's accent — cool accents pass trivially, which is the point.
 	for (const { label, map } of paletteContexts(TOKENS).filter((c) => c.theme === "light")) {
 		for (const token of ["--accent-soft", "--accent-ghost"]) {
@@ -334,7 +334,7 @@ test("light de-emphasized text still clears 4.5:1 on the white field", () => {
 
 test("shadows are tuned per theme — the dark blurs never land on a light page", () => {
 	// shadows.css shipped one dark-tuned set (blacks at 16–24% with 24–40px
-	// blurs); on white those render as grey smears. The light theme carries its
+	// blurs); on white those render as gray smears. The light theme carries its
 	// own lighter, tighter set under the same selector pair colors.css uses.
 	const css = read("tokens/shadows.css");
 	assert.match(css, /:root\[data-theme="light"\],\nbody\.light \{/, "shadows.css must carry a light-theme override block");
@@ -603,7 +603,7 @@ test("theme: data-theme-set is the standard, data-theme-toggle is kept and depre
 	assert.match(toggle, /\.textContent = /, "the status line is written with textContent, never innerHTML");
 	assert.doesNotMatch(toggle, /innerHTML/);
 	assert.equal(userFacingStrings(toggle), null, `theme-toggle.js must hold no user-facing strings, found ${userFacingStrings(toggle)}`);
-	// The red case: a line with a capitalised quoted word fails the check.
+	// The red case: a line with a capitalized quoted word fails the check.
 	assert.equal(userFacingStrings('status.textContent = "Theme: " + name;'), '"Theme: "');
 	assert.equal(userFacingStrings("var label = 'Dark';"), "'Dark'");
 	assert.equal(userFacingStrings('addEventListener("DOMContentLoaded", mark); var q = "(prefers-color-scheme: light)";'), null, "event names and media queries are not words a person reads");
@@ -619,7 +619,7 @@ test("gallery sidebar: the theme group uses data-theme-set with aria-pressed, no
 	for (const value of ["system", "light", "dark"]) {
 		assert.match(index, new RegExp(`<button class="btn btn-ghost" data-theme-set="${value}" aria-pressed="false" type="button">`), `sidebar needs a ${value} button`);
 	}
-	assert.match(index, /class="gallery-themes" role="group" aria-label="Theme"/, "the three buttons are one labelled group");
+	assert.match(index, /class="gallery-themes" role="group" aria-label="Theme"/, "the three buttons are one labeled group");
 	for (const file of ["gallery/index.html", "gallery/app.js", "gallery/gallery.css", "gallery/sections.js"]) {
 		assert.doesNotMatch(read(file), /data-theme-toggle/, `${file} must not use the deprecated attribute`);
 	}
@@ -645,7 +645,7 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 		assert.doesNotMatch(markup, /stroke=/, `${name} is filled, not a stroke icon`);
 		assert.ok(flagIsSafe(markup), `${name} carries a script, a foreignObject, a remote href or an on* handler`);
 		assert.match(brandIcon(name, { size: 16 }), /width="16" height="16"/);
-		// Provenance travels with the mark: source, licence, logo guidelines, checked date.
+		// Provenance travels with the mark: source, license, logo guidelines, checked date.
 		const block = source.match(new RegExp(`\\* ${name}:[\\s\\S]*?\\*/`))?.[0];
 		assert.ok(block, `${name} needs a comment block starting "* ${name}:"`);
 		assert.match(block, /Source: https:\/\/\S+/, `${name}: Source URL`);

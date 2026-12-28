@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { frames, loadPage } from "./dom-harness.mjs";
 
-// Behaviour tests for the design system's classic scripts, in jsdom. The static
+// Behavior tests for the design system's classic scripts, in jsdom. The static
 // tests in design-system.test.mjs pin the text; these pin what the scripts do.
 
 test("theme-toggle: a click on [data-theme-set] applies and stores the theme, System removes the key", () => {

@@ -72,7 +72,7 @@ test("demo screens route all mock-data interpolation through escapeHtml", () => 
   }
 });
 
-test("every data-toggle is one button: two values, always pressed, showing the first value, inside a group labelled by title then description", () => {
+test("every data-toggle is one button: two values, always pressed, showing the first value, inside a group labeled by title then description", () => {
   const sb = loadDemo();
   let toggles = 0;
   for (const screen of sb.screens) {
@@ -94,7 +94,7 @@ test("every data-toggle is one button: two values, always pressed, showing the f
         const open = before.lastIndexOf("<div");
         const groupTag = before.slice(open, before.indexOf(">", open) + 1);
         const label = /\baria-labelledby="([^"]+)"/.exec(groupTag);
-        assert.ok(before.lastIndexOf("</div>") < open && / role="group"/.test(groupTag) && label, `${where}: not inside a labelled role="group"`);
+        assert.ok(before.lastIndexOf("</div>") < open && / role="group"/.test(groupTag) && label, `${where}: not inside a labeled role="group"`);
         const ids = label[1].trim().split(/\s+/);
         assert.equal(ids.length, 2, `${where}: aria-labelledby must list the title id then the description id`);
         for (const id of ids) assert.ok(out.includes(`id="${id}"`), `${where}: labelledby id "${id}" not in the screen`);

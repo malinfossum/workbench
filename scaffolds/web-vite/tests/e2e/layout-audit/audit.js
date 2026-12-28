@@ -1,4 +1,4 @@
-/* workbench-lib: layout-audit v1.1.0, extracted; edit in the workbench, not here */
+/* workbench-lib: layout-audit v1.1.1, extracted; edit in the workbench, not here */
 /* ======================================================================
    layout-audit: auditLayout(document, options)
    Checks the layout contracts of the design system primitives in a live page
@@ -159,7 +159,7 @@
 		const a = getComputedStyle(label);
 		const b = getComputedStyle(value);
 		if (a.fontWeight === b.fontWeight && a.fontSize === b.fontSize && a.color === b.color) {
-			add("label", label, `${labelOf(label)} looks like its value (weight ${a.fontWeight}, size ${a.fontSize}, colour ${a.color})`);
+			add("label", label, `${labelOf(label)} looks like its value (weight ${a.fontWeight}, size ${a.fontSize}, color ${a.color})`);
 		}
 	}
 

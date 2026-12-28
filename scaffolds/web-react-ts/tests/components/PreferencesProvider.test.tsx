@@ -117,7 +117,7 @@ test("a theme choice is stored, applied, and shown on the trigger", async () => 
 	expect(html.dataset.theme).toBe("light")
 })
 
-test("the trigger follows the OS colour scheme while no key is stored", async () => {
+test("the trigger follows the OS color scheme while no key is stored", async () => {
 	const scheme = fakeScheme(false)
 	const screen = await render(<Header />, { wrapper: PreferencesProvider })
 	expect(triggerName(screen.container, "theme")).toBe("Theme: System (Dark)")

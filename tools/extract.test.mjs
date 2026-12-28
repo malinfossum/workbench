@@ -208,7 +208,7 @@ function fixtureJsLibrary() {
   return { root, target };
 }
 
-test("anchorRel honours a manifest anchor and defaults to <include[0]>/index.css", () => {
+test("anchorRel honors a manifest anchor and defaults to <include[0]>/index.css", () => {
   assert.equal(anchorRel({ include: ["index.js"], anchor: "index.js" }), "index.js");
   assert.equal(anchorRel({ include: ["tokens"], anchor: null }), "tokens/index.css");
 });

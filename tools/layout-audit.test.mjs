@@ -36,8 +36,8 @@ test("no app source references the audit: it lives in test folders only", () => 
 	assert.deepEqual(offenders, []);
 });
 
-test("VERSION is 1.1.0 and the README documents contracts, matrix, known list and the pre-show check", () => {
-	assert.equal(read("VERSION").trim(), "1.1.0");
+test("VERSION is 1.1.1 and the README documents contracts, matrix, known list and the pre-show check", () => {
+	assert.equal(read("VERSION").trim(), "1.1.1");
 	const readme = read("README.md");
 	for (const needle of ["control-row", "switcher", "row-list", "card-grid", "label", "control-floor", "clipped-text", "no-sideways-scroll", "data-align", "expectPrimitives", "known", "1.4.12", "javascript_tool", "auditLayout"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);

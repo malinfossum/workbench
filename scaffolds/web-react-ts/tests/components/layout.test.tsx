@@ -54,7 +54,7 @@ test("each layout primitive renders its design system class and passes axe", asy
 	expect(await axeComponent(screen.container)).toEqual([])
 })
 
-test("ControlRow keeps a wrapped label's neighbours at its height", async () => {
+test("ControlRow keeps a wrapped label's neighbors at its height", async () => {
 	const screen = await render(
 		<div style={{ inlineSize: "16rem" }}>
 			<ControlRow>
