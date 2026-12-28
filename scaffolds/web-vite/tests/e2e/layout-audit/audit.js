@@ -1,4 +1,3 @@
-/* workbench-lib: layout-audit v1.1.2, extracted; edit in the workbench, not here */
 /* ======================================================================
    layout-audit: auditLayout(document, options)
    Checks the layout contracts of the design system primitives in a live page
@@ -162,8 +161,8 @@
 		const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
 		while (walker.nextNode()) {
 			const length = walker.currentNode.data.replace(/\s+/g, "").length;
+			if (length === 0 || !textShown(walker.currentNode, el)) continue;
 			const holder = walker.currentNode.parentElement;
-			if (length === 0 || !textShown(holder, el)) continue;
 			const key = lookOf(getComputedStyle(holder));
 			if (!looks.has(key)) looks.set(key, { holder, length: 0 });
 			looks.get(key).length += length;
@@ -171,22 +170,30 @@
 		return [...looks.values()].reduce((a, b) => (b.length > a.length ? b : a)).holder;
 	}
 
-	// Whether text directly inside holder is painted. Not shown(): the box of holder
-	// can be empty (floated text) or missing (display: contents) while its text shows.
-	function textShown(holder, root) {
-		if (getComputedStyle(holder).visibility !== "visible") return false;
-		let boxed = holder;
-		while (boxed !== root && getComputedStyle(boxed).display === "contents") boxed = boxed.parentElement;
-		if (!boxed.checkVisibility({ opacityProperty: true })) return false;
-		for (let node = boxed; node; node = node === root ? null : node.parentElement) if (clipsAway(node)) return false;
+	// Whether a text node is painted, going by the boxes of the text itself. shown()
+	// can't answer that: the parent's box can be empty (floated text) or missing
+	// (display: contents) while the text shows, and full while it doesn't (a canvas).
+	// Opacity counts from root down, so a section that fades in gives one result.
+	function textShown(text, root) {
+		if (getComputedStyle(text.parentElement).visibility !== "visible") return false;
+		const range = text.ownerDocument.createRange();
+		range.selectNodeContents(text);
+		const box = range.getBoundingClientRect();
+		if (box.width === 0 || box.height === 0 || box.right + scrollX <= 0 || box.bottom + scrollY <= 0) return false;
+		for (let node = text.parentElement; node; node = node === root ? null : node.parentElement) if (hidesText(node)) return false;
 		return true;
 	}
 
-	// The visually hidden patterns: a 1 px box that clips, or a clip-path that leaves nothing.
-	function clipsAway(el) {
-		const { overflowX, overflowY, clipPath, display } = getComputedStyle(el);
+	// Skipped by the browser (a closed details), transparent, or one of the visually
+	// hidden patterns: a 1 px box that clips, an empty clip rect, or a clip-path that
+	// leaves nothing.
+	function hidesText(el) {
+		const { display, opacity, overflowX, overflowY, position, clip, clipPath } = getComputedStyle(el);
 		if (display === "contents") return false;
-		if (/^inset\((50|100)%\)$/.test(clipPath)) return true;
+		if (!el.checkVisibility() || opacity === "0" || /^inset\((50|100)%\)$/.test(clipPath)) return true;
+		const [top, right, bottom, left] = clip.match(/-?[\d.]+(?=px)/g)?.map(Number) ?? [];
+		if ((position === "absolute" || position === "fixed") && (right <= left || bottom <= top)) return true;
+		if (display === "inline") return false;
 		const box = el.getBoundingClientRect();
 		return (CLIPPING.has(overflowX) && box.width <= TOLERANCE) || (CLIPPING.has(overflowY) && box.height <= TOLERANCE);
 	}
@@ -198,7 +205,7 @@
 		}
 		const a = getComputedStyle(textHolder(label));
 		const b = getComputedStyle(textHolder(value));
-		if (a.fontWeight === b.fontWeight && a.fontSize === b.fontSize && a.color === b.color) {
+		if (lookOf(a) === lookOf(b)) {
 			add("label", label, `${labelOf(label)} looks like its value (weight ${a.fontWeight}, size ${a.fontSize}, color ${a.color})`);
 		}
 	}

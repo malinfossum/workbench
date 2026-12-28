@@ -112,6 +112,13 @@ const LABEL_CASES = [
 	["text made visible again inside a hidden parent", strong("Label"), plain(`<span style="visibility: hidden"><b style="visibility: visible; ${STRONG}">Value</b></span>`), true],
 	["a tie, strong word last", plain("Label"), plain(`Hele <b style="${STRONG}">natt</b>`), true],
 	["a tie, strong word first", plain("Label"), plain(`<b style="${STRONG}">Hele</b> natt`), true],
+	["text moved off screen", plain(`<span style="position: absolute; left: -9999px; ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
+	["text behind an empty clip rect", plain(`<span style="position: absolute; clip: rect(0, 0, 0, 0); ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
+	["text at font size 0", plain(`<span style="${STRONG}; font-size: 0">Long hidden text here</span>Kort`), plain("Value"), true],
+	["the undrawn fallback text of a meter", plain("Kort"), plain(`<meter value="0.7" style="${STRONG}">70 percent of all</meter> 70 %`), true],
+	["the undrawn fallback text of a canvas", plain("Kort"), plain(`<canvas width="20" height="20" style="${STRONG}">A chart of all the years</canvas> 70 %`), true],
+	["floated text in an inline box with overflow hidden", strong("Label"), plain(`<span style="overflow: hidden"><span style="float: left; ${STRONG}">Value</span></span>`), true],
+	["a display: contents value with one strong word", strong("Label"), `style="display: contents; ${PLAIN}"><b style="${STRONG}">Free</b> for everyone under 18`, false],
 	["a closed select, which shows no text node", strong("Label"), plain(`<select><option style="${STRONG}">Value</option></select>`), false],
 ];
 
@@ -129,4 +136,13 @@ test("the label check compares the text people see", async ({ page }) => {
 		}, `<dt ${dt}</dt><dd ${dd}</dd>`);
 		expect.soft(found, name).toBe(alike ? 1 : 0);
 	}
+});
+
+test("a section that has not faded in yet gives the same label result", async ({ page }) => {
+	await audit(page, "good.html", 1280);
+	const labels = await page.evaluate((html) => {
+		document.querySelector("main").insertAdjacentHTML("beforeend", `<section style="opacity: 0"><dl>${html}</dl></section>`);
+		return globalThis.auditLayout(document).violations.filter((v) => v.contract === "label");
+	}, `<dt ${plain(`<b style="${STRONG}">Label</b>`)}</dt><dd ${plain("Value")}</dd>`);
+	expect(labels).toEqual([]);
 });
