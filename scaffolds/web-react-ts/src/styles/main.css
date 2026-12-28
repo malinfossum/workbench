@@ -9,7 +9,7 @@
 
 /* The Icon component wraps the design-system SVG in a span (React needs a
    host element for the template string). display: contents lets the SVG
-   take the wrapper's place in the control's flex box, so .btn centres it
+   take the wrapper's place in the control's flex box, so .btn centers it
    and the row's check icon can push itself to the end. */
 .icon-wrap {
 	display: contents;

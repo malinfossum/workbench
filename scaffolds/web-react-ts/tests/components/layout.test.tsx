@@ -1,5 +1,5 @@
 /* Layout primitives: each renders its design system class and passes axe, and a
-   ControlRow really keeps a wrapped label's neighbours at its height. */
+   ControlRow really keeps a wrapped label's neighbors at its height. */
 import { expect, test } from "vitest"
 import { render } from "vitest-browser-react"
 import { Card, CardGrid, ControlRow, RowList, Switcher } from "../../src/components/layout.tsx"

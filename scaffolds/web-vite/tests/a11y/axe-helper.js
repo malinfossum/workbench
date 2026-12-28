@@ -18,7 +18,7 @@ const PAGE_LEVEL_RULES = {
 	"html-has-lang": { enabled: false },
 	"document-title": { enabled: false },
 	bypass: { enabled: false },
-	// jsdom has no layout engine, so colour contrast cannot be measured here.
+	// jsdom has no layout engine, so color contrast cannot be measured here.
 	// Pa11y measures it in a real browser.
 	"color-contrast": { enabled: false },
 }

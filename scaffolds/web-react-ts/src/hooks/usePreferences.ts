@@ -54,7 +54,7 @@ export const PreferencesContext = createContext<Preferences | null>(null)
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)"
 
-// The OS colour scheme as an external store, so the trigger icon and the
+// The OS color scheme as an external store, so the trigger icon and the
 // "System (...)" row follow a live change. preferences.js applies the
 // data-theme attribute for the same change; this only mirrors it into state.
 function subscribeToScheme(onChange: () => void) {

@@ -88,7 +88,7 @@ test("every data-toggle is one button: two values, always pressed, showing the f
         assert.ok(tag.includes('aria-pressed="true"'), `${where}: aria-pressed must be the constant "true"`);
         assert.equal(text.trim(), on, `${where}: button text must start on the first value`);
         assert.ok(!tag.includes("aria-describedby"), `${where}: the description belongs in the group's aria-labelledby, not on the button`);
-        // The button's nearest enclosing tag must be a role="group" labelled by the setting
+        // The button's nearest enclosing tag must be a role="group" labeled by the setting
         // name and then its description, so NVDA reads both on entry, before the button.
         const before = out.slice(0, m.index);
         const open = before.lastIndexOf("<div");

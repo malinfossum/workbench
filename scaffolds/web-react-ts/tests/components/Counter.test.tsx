@@ -1,7 +1,7 @@
 /* ======================================================================
    tests/components/Counter.test.tsx — example component tests
    Runs in real Chromium (the `browser` project in vite.config.ts), so
-   layout, focus and colour contrast are real. Copy this shape for every
+   layout, focus and color contrast are real. Copy this shape for every
    component you add: render it, then check
    1. axe finds no violations,
    2. the accessibility tree matches its ARIA snapshot,

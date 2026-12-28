@@ -60,7 +60,7 @@ updates:
       - dependency-name: "dotnet-ef"
         update-types: ["version-update:semver-major"]
 
-  - package-ecosystem: npm # package.json: jsdom for the design system's behaviour tests
+  - package-ecosystem: npm # package.json: jsdom for the design system's behavior tests
     directory: /
     schedule:
       interval: weekly
