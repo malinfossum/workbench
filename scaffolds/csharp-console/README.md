@@ -6,7 +6,7 @@ Editor and repo setup for a new C# console app: **F5 debugging in VS Code**, the
 
 ## Quick start
 
-> **Requires:** .NET SDK, bash (Git Bash on Windows), VS Code with the C# extension
+> **Requires:** .NET SDK, bash with GNU grep and sed (Git Bash on Windows, any common Linux; stock macOS has neither), VS Code with the C# extension
 
 ```bash
 # 1. Create a new console project
