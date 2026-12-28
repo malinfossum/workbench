@@ -40,12 +40,12 @@ rest of the library at an old version. `kenaz` carries these same values
 as of 3.1.0 — as a brand that may move, not a frozen pin.
 
 `tokens/palettes/graphite.css` (`data-palette="graphite"`, 3.15.0) is true black
-with no hue at all: in dark mode every surface, text, border and accent channel
-has R = G = B, and the light-gray accent is meant only as a small mark. Like
-`hugin` it declares its own ramp and is not in `_oled.css`. Light mode keeps the
-base light surfaces with a `#525252` accent. Because the accent carries no hue,
-graphite sets `--link-decoration: underline` so links outside navigation never
-rely on lightness alone.
+with no hue at all: in dark mode every surface, text, border, accent and
+secondary channel has R = G = B, and the light-gray accent is meant only as a
+small mark. Like `hugin` it declares its own ramp and is not in `_oled.css`.
+Light mode keeps the base light surfaces with a `#525252` accent and a gray
+secondary. Because the accent carries no hue, graphite sets `--link-decoration:
+underline` so links outside navigation never rely on lightness alone.
 
 ## daily — general-purpose
 

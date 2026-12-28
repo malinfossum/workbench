@@ -1,9 +1,9 @@
 {
   "library": "design-system",
-  "version": "3.15.2",
+  "version": "3.15.3",
   "files": {
     "DESIGN.md": "sha256-f8cb232828b96652cca9b4080dafd8acd0e940072d641f97dc7347fd9c2dd2bc",
-    "VERSION": "sha256-673e2ba07f95bfcfe0a543258b8e267954e403d1f466481c546f467f86b31d46",
+    "VERSION": "sha256-585d6112e66cdcc99c5be6df30294c57bcbd9490e5b5f33056784852f68d8135",
     "assets/flags/LICENSE": "sha256-9ef248a32ebbb1587b7c4caa3203a33065de29aa6098a6933bad67de2057e72f",
     "assets/flags/dk.svg": "sha256-a046fb2c8845158ff43c0e648cd948f7e03acea9baf17e72bf4c0b5ab86a1f10",
     "assets/flags/eu.svg": "sha256-ab8ecf50455aa0d03b8680dcdc88697c5ab363fb0382d6f52b8dfa73a5bca96b",
@@ -93,7 +93,7 @@
     "tokens/palettes/daily.css": "sha256-0866135c9751c74a452d46e0f7579088c91541d74e12b023ccfda2d6b927f279",
     "tokens/palettes/fraunces.css": "sha256-39199e1f01f35cee5bbc5364a88fdcfab80df8480fabc2c0622b4c4ec8361ce6",
     "tokens/palettes/gold.css": "sha256-0c2e4e0b3f5d6a34e7a68df9bbc56e5cd3b79528e7a7054c7040a6ab5cce42f7",
-    "tokens/palettes/graphite.css": "sha256-76cf1f90abe2d70256fe8ae49dd47214eeaa70a2f2cdbd003157c47c5fd28c5f",
+    "tokens/palettes/graphite.css": "sha256-c35ed87e7d714bb4a8b7cac68ed7df6cf853fb3a9a78b46c0566a2eac365aa9d",
     "tokens/palettes/hugin.css": "sha256-0beca9ac1e394d8b2aa94b6fe31db48c9568a636c03bb70c4b416b6cf6448eaa",
     "tokens/palettes/ignite.css": "sha256-476297246380596177db73b6c0e8327a326cda7a026d1b5c575d7c054806278d",
     "tokens/palettes/index.css": "sha256-e64cdf9df01d01b25651253e65c6f9b21a514623c41d53e820522ee17648a8e2",

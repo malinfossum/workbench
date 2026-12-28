@@ -29,6 +29,9 @@
 	--accent-rgb: 212 212 212;
 	--accent-strong-rgb: 229 229 229;
 
+	/* As light as the warm default it replaces, so contrast stays the same. */
+	--secondary-rgb: 145 145 145;
+
 	/* Light accent: dark ink on the light-gray fill passes AA on its own. */
 	--accent-solid: var(--accent);
 	--accent-solid-strong: var(--accent-strong);
@@ -44,6 +47,7 @@
 [data-theme="light"][data-palette="graphite"] {
 	--accent-rgb: 82 82 82;
 	--accent-strong-rgb: 64 64 64;
+	--secondary-rgb: 124 124 124;
 	--accent-solid: var(--accent);
 	--accent-solid-strong: var(--accent-strong);
 	--on-accent: #ffffff;

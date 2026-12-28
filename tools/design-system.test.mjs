@@ -659,8 +659,8 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.15.2 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
-	assert.equal(read("VERSION").trim(), "3.15.2");
+test("VERSION is 3.15.3 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+	assert.equal(read("VERSION").trim(), "3.15.3");
 	const readme = read("README.md");
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "graphite", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);
@@ -902,7 +902,7 @@ test("graphite underlines links outside navigation, since its accent has no hue 
 	assert.ok(base.includes("a:where(:not(nav a, footer a, .site-footer a, .btn, .skip-link, [role])) {"), "the link rule must cover every link outside nav, footer and link components at (0,0,1)");
 });
 
-test("graphite is zero-hue: every dark ramp, text, border and accent channel has R = G = B", () => {
+test("graphite is zero-hue: every dark ramp, text, border, accent and secondary channel has R = G = B", () => {
 	// The tech inventory asked for a classic gray/black theme with no cast at all,
 	// so separation comes from lightness steps, never from hue.
 	const g = declaredIn(TOKENS, '[data-palette="graphite"]', "graphite.css");
@@ -913,7 +913,8 @@ test("graphite is zero-hue: every dark ramp, text, border and accent channel has
 	assert.equal(g["--surface-3"], "#131313", "card ground is the approved mockup value");
 	const light = declaredIn(TOKENS, '[data-theme="light"][data-palette="graphite"]', "graphite.css");
 	for (const [mode, block] of [["dark", g], ["light", light]]) {
-		for (const token of ["--accent-rgb", "--accent-strong-rgb"]) {
+		for (const token of ["--accent-rgb", "--accent-strong-rgb", "--secondary-rgb"]) {
+			assert.ok(block[token], `graphite ${mode} must set ${token}, or it inherits the warm default`);
 			const [r, gr, b] = block[token].split(" ").map(Number);
 			assert.ok(r === gr && gr === b, `graphite ${mode} ${token} (${block[token]}) must be neutral`);
 		}

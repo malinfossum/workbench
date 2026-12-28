@@ -3,6 +3,10 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
+## 3.15.3 (2026-12-28)
+
+A fix in `tokens/palettes/graphite.css`: graphite never set `--secondary-rgb`, so it inherited the warm default and `.btn-secondary` turned brown on a palette with no hue. It now uses `145 145 145` in dark mode and `124 124 124` in light mode, grays with the same luminance as the browns they replace. `--secondary`, `--secondary-soft`, the button edge and `--color-chart-2` follow. The zero-hue test now covers the secondary channel in both modes.
+
 ## 3.15.2 (2026-12-28)
 
 American spelling in comments, docs and gallery text (color, gray, center, license), and a few em dashes in the same lines rewritten. No token, class, export or CSS rule changes. In `components/brand-icons.js`, the comment block above each mark now says `License:` instead of `Licence:`, and the test that checks it follows.
