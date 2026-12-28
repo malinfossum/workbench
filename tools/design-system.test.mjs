@@ -259,7 +259,7 @@ test("kenaz.css is the Lantern brand identity (cool blue-gray), not the 2.1.0 am
 	assert.ok(!("--font-display" in kenaz), "kenaz.css must inherit the display face from :root, not declare its own");
 });
 
-test("hugin --border clears the 1.5:1 WCAG 1.4.11 non-text floor against hugin --surface-2", () => {
+test("hugin --border clears the library's 1.5:1 decorative-border floor against hugin --surface-2", () => {
 	const hugin = declaredIn(TOKENS, '[data-palette="hugin"]', "hugin.css");
 	const c = contrast(colorOf(hugin["--border"]), colorOf(hugin["--surface-2"]));
 	assert.ok(c >= 1.5, `hugin --border (${hugin["--border"]}) vs --surface-2 (${hugin["--surface-2"]}) is ${c.toFixed(2)}:1 (needs >=1.5)`);

@@ -5,7 +5,13 @@ re-run `node tools/extract.mjs design-system <target>` to catch up.
 
 ## 3.15.2 (2026-12-28)
 
-American spelling in comments, docs, gallery text and older changelog entries (color, gray, center, license). No token, class, export or CSS rule changes. In `components/brand-icons.js`, the comment block above each mark now says `License:` instead of `Licence:`, and the test that checks it follows.
+American spelling in comments, docs, gallery text and older changelog entries (color, gray, center, license), and a few em dashes in the same lines rewritten. No token, class, export or CSS rule changes. In `components/brand-icons.js`, the comment block above each mark now says `License:` instead of `Licence:`, and the test that checks it follows.
+
+Three stale notes corrected:
+
+- **`tokens/colors.css`:** of `gold`, `wend` and `tidsro`, only `gold` inherits the `:root` surfaces.
+- **`docs/oled-palettes.md`:** the same mix-up. Only `gold` is accent-only.
+- **The 1.5:1 border ratio** in `colors.css`, `kenaz.css` and `hugin.css` is the library's own floor for decorative borders, not WCAG 1.4.11. That criterion asks for 3:1, which `--control-border` carries.
 
 ## 3.15.1 (2026-12-23)
 

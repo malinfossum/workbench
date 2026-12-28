@@ -158,9 +158,9 @@ body.light {
  * only what they are named after is.
  *
  * The :root block above is UNCHANGED — it stays the pre-3.0 true-black /
- * cool-blue-gray identity, on purpose. gold, wend, tidsro never carry their
- * own surfaces or --font-display, so they still derive Sora and the
- * cool-blue-gray ramp from :root directly. If this block's values were
+ * cool-blue-gray identity, on purpose. gold, wend and tidsro never set
+ * --font-display, so they still derive Sora from :root directly, and gold sets
+ * no surfaces, so it takes the cool-blue-gray ramp too. If this block's values were
  * written into :root itself, every one of those palettes would silently pick
  * up these warm surfaces and/or a hardcoded solid-button ink for whichever
  * channels they don't already override themselves.
@@ -204,8 +204,9 @@ html:not([data-palette]) {
 	--surface-4: #1d1811;
 	--surface-5: #262016;
 
-	/* Warm text + borders (#322b22 measures 1.50:1 on --surface-1, clearing the
-	   WCAG 1.4.11 non-text floor; 1.42:1 on --surface-2). */
+	/* Warm text + borders (#322b22 measures 1.50:1 on --surface-1, the library's
+	   own floor for decorative borders; 1.42:1 on --surface-2). SC 1.4.11's 3:1
+	   is --control-border's job. */
 	--text: #f4efe6;
 	--text-muted: #b8ada0;
 	--text-faint: #8f8578;

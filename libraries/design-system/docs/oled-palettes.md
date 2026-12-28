@@ -1,8 +1,9 @@
 # OLED palettes — daily, ignite & hugin
 
-Opt-in palettes built on a warm, near-black ground. Unlike the accent-only
-brand palettes (`gold`, `wend`, `tidsro`, `kenaz`), these also carry **typography** —
-switching to one swaps color *and* type, so the whole feel changes. They're dark-first
+Opt-in palettes built on a warm, near-black ground. The brand palettes set color only:
+`gold` changes just the accent, while `wend`, `tidsro` and `kenaz` also set their own
+surfaces. `daily`, `ignite` and `hugin` carry **typography** too, so switching to one
+swaps color *and* type, and the whole feel changes. They're dark-first
 ("OLED-focused"); in light mode they fall back to the base light surfaces with a
 contrast-tuned accent.
 
