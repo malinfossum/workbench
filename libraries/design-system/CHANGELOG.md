@@ -5,7 +5,7 @@ re-run `node tools/extract.mjs design-system <target>` to catch up.
 
 ## 3.15.2 (2026-12-28)
 
-American spelling in comments, docs, gallery text and older changelog entries (color, gray, center, license), and a few em dashes in the same lines rewritten. No token, class, export or CSS rule changes. In `components/brand-icons.js`, the comment block above each mark now says `License:` instead of `Licence:`, and the test that checks it follows.
+American spelling in comments, docs and gallery text (color, gray, center, license), and a few em dashes in the same lines rewritten. No token, class, export or CSS rule changes. In `components/brand-icons.js`, the comment block above each mark now says `License:` instead of `Licence:`, and the test that checks it follows.
 
 Three stale notes corrected:
 
@@ -84,7 +84,7 @@ A fix in `theme/theme-toggle.js`: when storage refuses the write and an older va
 
 The site footer pattern (`docs/specs/2026-10-17-site-footer.md`). Additive. One behavior change to check: `theme-toggle.js` now writes `aria-pressed` on every `button[data-theme-set][aria-pressed]`, so a consumer with its own pressed logic on such buttons has two writers and should drop its own.
 
-- **New `compositions/site-footer.css`:** lead, labeled text links, two-line note, a `.control-row` bar of brand marks and the theme pill. A stack below 1024 px, a wrapping row from 1024 px (groups spread on one line when they fit, wrap whole when they do not). The note is each project's own true statement.
+- **New `compositions/site-footer.css`:** lead, labelled text links, two-line note, a `.control-row` bar of brand marks and the theme pill. A stack below 1024 px, a wrapping row from 1024 px (groups spread on one line when they fit, wrap whole when they do not). The note is each project's own true statement.
 - **New `components/theme-pill.css`:** light, system, dark as three 44 px round icon buttons in one pill; pressed state from `aria-pressed`, `Highlight` fill in forced colors.
 - **New `components/tooltip.css` + `tooltip.js`:** hover and focus tooltips on pointer devices only, `tip-above`, `tip-start`, `tip-end`; Escape hides them per `[data-tips]` container until the pointer or focus returns (WCAG 1.4.13).
 - **New `components/brand-icons.js`:** `brandIcon(name)`, filled marks with their provenance; ships `github` (Octicons, MIT).
@@ -171,7 +171,7 @@ Preference pickers and the theme model from the locale standard
   `<meta name="color-scheme" content="dark light">`.
 - **`icons.js` gains `globe`** (the language trigger). Fourteen icons.
 - **New `assets/flags/`**: `no se dk eu us gb pl ua`.svg for the default currency set,
-  copied from circle-flags (HatScripts, MIT, license confirmed 2026-10-01) with its notice in
+  copied from circle-flags (HatScripts, MIT, licence confirmed 2026-10-01) with its notice in
   `assets/flags/LICENSE`. Rendered as `<img alt="">`, never inline. A test fails if any
   flag carries `<script`, `<foreignObject`, `href="http` or an `on*=` attribute.
 - Gallery: a **Pickers** panel with all three pickers in a demo header; its theme rows
@@ -208,7 +208,7 @@ nothing existing changes.
 
 - **`.file-input-hidden` + `.file-input-label`**: the native "Choose File" control cannot
   be styled, so the real `<input type="file">` goes off screen (`clip-path: inset(50%)`,
-  still in the tab order, still labeled) and a `<label class="btn file-input-label" for=…>`
+  still in the tab order, still labelled) and a `<label class="btn file-input-label" for=…>`
   is the visible control. `display: none` / `visibility: hidden` would drop the input from
   the tab order, which is why neither is used. The focus ring moves to the label
   (`:focus-visible + .file-input-label`, same ring as `base.css`, forced-colors aware) and a
@@ -242,7 +242,7 @@ Additive; the only visible change on existing surfaces is a `gap` inside `.btn`
 Light-mode redesign: crisp near-neutral ground. Visible change on every light-mode
 surface in every palette (they all share the one light block). Re-extract.
 
-- **Near-neutral gray ramp replaces the blue-tinted one.** The old ramp's tint
+- **Near-neutral grey ramp replaces the blue-tinted one.** The old ramp's tint
   (`--surface-5` was `#e2e8ee`, blue spread 12) bends pink under a warm display shift
   (Night Light, QD-OLED ambient cast). This was the reported "light mode looks pink on
   every palette". New surfaces hold a blue spread ≤8 (`#f7f8f9` page → `#dee2e6`), pinned by
@@ -255,11 +255,11 @@ surface in every palette (they all share the one light block). Re-extract.
 - **Neutral-first accent washes.** The dark wash formula (accent at 14% alpha) reads
   salmon over white for every warm accent. The old light washes carried an R-B excess
   of 19–25 on ember/amber/rust palettes. Light `--accent-soft`/`--accent-ghost` now mix
-  a small accent share into the gray ramp (8% into `--surface-4`, 5% into `--surface-3`),
-  opaque, so active/hover fills read as warm-neutral gray with a whisper of brand. A
+  a small accent share into the grey ramp (8% into `--surface-4`, 5% into `--surface-3`),
+  opaque, so active/hover fills read as warm-neutral grey with a whisper of brand. A
   test caps the wash R-B excess at 10 for every palette's light scope.
 - **Light-tuned shadows.** `shadows.css` shipped only the dark set (16–24% black,
-  24–40px blurs). On white they read as gray smears. A light block under the same selector pair
+  24–40px blurs). On white they read as grey smears. A light block under the same selector pair
   carries lighter ink and tighter blurs; `--shadow-focus` stays derived.
 - Light accents untouched (pinned by the classic freeze test); dark mode untouched.
 
@@ -269,7 +269,7 @@ Hugin palette v3 "ember on slate": a redesign of the hugin ground. Visible chang
 every surface under `data-palette="hugin"`. Re-extract.
 
 - **Cool-slate ramp replaces the warm v2 ramp.** v2 put surfaces, borders and the ember
-  accent in one warm hue family and everything blended. Every gray is re-found at its
+  accent in one warm hue family and everything blended. Every grey is re-found at its
   exact v2 contrast ratio (±0.001) on a cool cast (R ≤ G ≤ B), so nothing got lighter
   or darker. Only the cast flipped. Ember `214 106 48` is now the sole warm element
   and is pinned by test; ivory `--text` stays; `--text-muted`/`--text-faint`
@@ -316,7 +316,7 @@ bordered button in every theme. Re-extract.
 Kenaz's palette is replaced. No change to the default identity, any other palette,
 tokens, or components. Re-extract only if you consume `kenaz`.
 
-- **`kenaz` is now the Lantern brand identity**: cool blue-gray accent (`124 154 179`)
+- **`kenaz` is now the Lantern brand identity**: cool blue-grey accent (`124 154 179`)
   over the true-black / cool near-black surface ramp, Sora display over Figtree body
   (both inherited from `:root`: the palette sets no `--font-display`). It replaces the
   torchlight-amber ramp shipped in 2.1.0. The Kenaz app's brand pack was designed in
@@ -346,7 +346,7 @@ cherry-pick.
   and warm borders, with an amber-gold accent at the arithmetic midpoint of Kenaz's
   torchlight amber and Gold's brass-gold (`222 166 72`), and Sora display type
   (inherited from `:root` with no typography override). In 2.1.0 (the last release) this
-  state rendered the true-black / cool-blue-gray / Sora identity carried in `colors.css`'s
+  state rendered the true-black / cool-blue-grey / Sora identity carried in `colors.css`'s
   plain `:root` blocks.
 - **Those 2.1.0 values are not gone.** The plain `:root` blocks in `colors.css` and
   `typography.css` still declare them, unedited. `gold`, `wend`, `tidsro` and `kenaz`
@@ -356,7 +356,7 @@ cherry-pick.
   block means those four palettes keep resolving exactly the colors and type they did
   before.
 - **New palette: `classic`** (`data-palette="classic"`). It preserves the pre-3.0.0
-  default identity as an opt-in: true-black surfaces, cool blue-gray accent, Sora
+  default identity as an opt-in: true-black surfaces, cool blue-grey accent, Sora
   display over Figtree body, every value copied byte-for-byte from the (unedited)
   plain `:root` blocks. For any unpinned consumer that wants to keep the 2.1.0 look
   on their next sync instead of adopting the new default.
