@@ -2,11 +2,11 @@
 //
 // Unlike components/icons.js (one stroke family, my own drawing), a brand mark
 // is the owner's artwork used unaltered: the path comes from the owner's own
-// icon set and is coloured only through currentColor. docs/component-rules.md
+// icon set and is colored only through currentColor. docs/component-rules.md
 // § Icons allows filled marks from this file and from nowhere else.
 //
 // Ships with github only. A project adds a mark when it needs one, through a
-// PR here, with the same comment block: source, licence, logo guidelines and
+// PR here, with the same comment block: source, license, logo guidelines and
 // the date they were checked. Names are never built from user input; an
 // unknown name returns "" so a typo renders nothing rather than markup from a
 // caller.
@@ -18,7 +18,7 @@
 /*
  * github: the GitHub mark (the Invertocat), Octicons `mark-github-16` at v19.33.0.
  * Source: https://github.com/primer/octicons/blob/v19.33.0/icons/mark-github-16.svg
- * Licence: MIT, https://github.com/primer/octicons/blob/v19.33.0/LICENSE
+ * License: MIT, https://github.com/primer/octicons/blob/v19.33.0/LICENSE
  * Logo guidelines: https://github.com/logos (I use it unaltered as a social button linking to my own GitHub profile or project, only in black or white with enough contrast, and never as my own logo)
  * Checked: 2026-11-09
  *

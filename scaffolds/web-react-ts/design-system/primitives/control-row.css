@@ -1,6 +1,6 @@
 /* .control-row: controls side by side that decide their height as a group.
    align-items: stretch makes every item on a line as tall as the tallest, so when
-   one label wraps its neighbours grow with it and the bottoms stay on one edge.
+   one label wraps its neighbors grow with it and the bottoms stay on one edge.
    Contract (layout-audit "control-row"): per visual row, one height and one
    bottom edge; every control at least --control-height. */
 .control-row {

@@ -65,7 +65,7 @@ import { icon } from "./design-system/components/icons.js";
 `components/brand-icons.js` is the one place a filled icon is allowed: `brandIcon(name, { size = 20 })`
 returns a brand's own mark, unaltered, colored through `currentColor`, decorative like every icon.
 It ships `github` only; a project that needs another mark adds it here with the same comment block
-(source, licence, logo guidelines, checked date). An unknown name returns `""`. `BRAND_NAMES` lists the set.
+(source, license, logo guidelines, checked date). An unknown name returns `""`. `BRAND_NAMES` lists the set.
 
 ## Icons or text
 

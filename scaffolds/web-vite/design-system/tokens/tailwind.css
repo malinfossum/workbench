@@ -1,5 +1,5 @@
 /* Tailwind bridge (DS 3.9.0). Maps Tailwind's theme namespace onto the design-system
-   tokens so shadcn/ui components paint with the DS colours, fonts and focus ring in
+   tokens so shadcn/ui components paint with the DS colors, fonts and focus ring in
    both themes and every palette. Spec: docs/specs/2026-10-08-shadcn-web-react-ts.md.
 
    Rules:
@@ -18,7 +18,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-	/* Drop Tailwind's palette: a stray bg-red-500 renders nothing, not a colour the DS does not own. */
+	/* Drop Tailwind's palette: a stray bg-red-500 renders nothing, not a color the DS does not own. */
 	--color-*: initial;
 	--color-white: #fff;
 	--color-black: #000;

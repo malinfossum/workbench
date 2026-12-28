@@ -315,7 +315,7 @@ const GALLERY_SECTIONS = [
         }) +
         specimen({
           title: "Control row",
-          note: "Controls decide their height as a group: when one label wraps, its neighbours grow with it.",
+          note: "Controls decide their height as a group: when one label wraps, its neighbors grow with it.",
           classes: [".control-row"],
           demo: `
             <div class="control-row" style="max-inline-size: 22rem">
@@ -388,7 +388,7 @@ const GALLERY_SECTIONS = [
         }) +
         specimen({
           title: "Toggle group",
-          note: "aria-pressed=\"true\" marks the active option — by edge weight as well as colour.",
+          note: "aria-pressed=\"true\" marks the active option, by edge weight as well as color.",
           classes: ['.btn[aria-pressed="true"]'],
           demo: `
             <div class="cluster">
@@ -436,7 +436,7 @@ const GALLERY_SECTIONS = [
         ) +
         specimen({
           title: "The set",
-          note: "Every icon inherits the colour of the control it sits in and follows the theme.",
+          note: "Every icon inherits the color of the control it sits in and follows the theme.",
           classes: ["icon(name)", ".icon"],
           demo: `<div class="icon-grid">${set}</div>`,
         }) +
@@ -467,7 +467,7 @@ const GALLERY_SECTIONS = [
     label: "Inputs",
     render() {
       return (
-        panelHeader("Component", "Inputs", "Labelled form controls with visible help text.") +
+        panelHeader("Component", "Inputs", "Labeled form controls with visible help text.") +
         specimen({
           title: "Fields",
           classes: [".field", ".label", ".input", ".help"],
@@ -481,7 +481,7 @@ const GALLERY_SECTIONS = [
         }) +
         specimen({
           title: "File picker",
-          note: "The real input is off screen but still focusable and labelled; the label is the visible control. The chosen name is echoed into the help text.",
+          note: "The real input is off screen but still focusable and labeled; the label is the visible control. The chosen name is echoed into the help text.",
           classes: [".file-input-hidden", ".file-input-label"],
           demo: `
             <div class="grid grid-auto">

@@ -649,7 +649,7 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 		const block = source.match(new RegExp(`\\* ${name}:[\\s\\S]*?\\*/`))?.[0];
 		assert.ok(block, `${name} needs a comment block starting "* ${name}:"`);
 		assert.match(block, /Source: https:\/\/\S+/, `${name}: Source URL`);
-		assert.match(block, /Licence: \S+, https:\/\/\S+/, `${name}: licence name and URL`);
+		assert.match(block, /License: \S+, https:\/\/\S+/, `${name}: license name and URL`);
 		assert.match(block, /Logo guidelines: https:\/\/\S+/, `${name}: logo guidelines URL`);
 		assert.match(block, /Checked: \d{4}-\d{2}-\d{2}/, `${name}: checked date`);
 	}
@@ -659,8 +659,8 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.15.1 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
-	assert.equal(read("VERSION").trim(), "3.15.1");
+test("VERSION is 3.15.2 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+	assert.equal(read("VERSION").trim(), "3.15.2");
 	const readme = read("README.md");
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "graphite", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);

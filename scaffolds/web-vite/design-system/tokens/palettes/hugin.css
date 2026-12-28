@@ -1,7 +1,7 @@
 /*
  * Hugin — v3 "ember on slate".
  * The v2 warm ramp put surfaces, borders and accent in one hue family and
- * everything blended. v3 keeps every grey at its v2 contrast ratio (the ratio
+ * everything blended. v3 keeps every gray at its v2 contrast ratio (the ratio
  * is what the eye reads as crispness — Ember Black lesson) but flips the cast
  * cool (R <= G <= B), so the ember accent is the only warm element on screen
  * and pops by hue isolation. Ivory text stays — warm content on a cool frame.

@@ -75,7 +75,7 @@ body.light {
 
 	/* Near-neutral ground (3.4.0). The pre-3.4.0 ramp was visibly blue-tinted
 	   (--surface-5 was #e2e8ee, blue spread 12); under a warm display shift a
-	   blue grey bends pink, so the greys hold a blue spread of <=8 — cool cast,
+	   blue gray bends pink, so the grays hold a blue spread of <=8: a cool cast,
 	   never enough tint to read as color. A test pins the direction. */
 	--surface-1: #f7f8f9;
 	--surface-2: #ffffff;
@@ -110,8 +110,8 @@ body.light {
 
 	/* Washes are neutral-first in light mode (3.4.0). The dark formula — accent
 	   at low alpha — reads salmon over white for every warm accent (ember,
-	   amber, rust). A small accent share mixed into the grey ramp keeps the
-	   fill a warm-neutral grey with a whisper of brand instead; a test caps
+	   amber, rust). A small accent share mixed into the gray ramp keeps the
+	   fill a warm-neutral gray with a whisper of brand instead; a test caps
 	   the R-B excess at 10. Opaque on purpose: every consumer paints these
 	   onto panel/page surfaces, and opaque mixes render the same everywhere. */
 	--accent-soft: color-mix(in srgb, rgb(var(--accent-rgb)) 8%, var(--surface-4));
@@ -152,15 +152,15 @@ body.light {
  *
  * Provenance note (3.1.0): this identity was authored in 3.0.0 by blending the
  * Kenaz and Gold palettes, and the comments below still name those origins.
- * Kenaz no longer looks like this — it carries the cool blue-grey Lantern
- * brand identity now — so the warm ramp here is the library's own default
+ * Kenaz no longer looks like this: it carries the cool blue-gray Lantern
+ * brand identity now, so the warm ramp here is the library's own default
  * rather than a mirror of any shipped palette. The values are unchanged;
  * only what they are named after is.
  *
  * The :root block above is UNCHANGED — it stays the pre-3.0 true-black /
- * cool-blue-grey identity, on purpose. gold, wend, tidsro never carry their
+ * cool-blue-gray identity, on purpose. gold, wend, tidsro never carry their
  * own surfaces or --font-display, so they still derive Sora and the
- * cool-blue-grey ramp from :root directly. If this block's values were
+ * cool-blue-gray ramp from :root directly. If this block's values were
  * written into :root itself, every one of those palettes would silently pick
  * up these warm surfaces and/or a hardcoded solid-button ink for whichever
  * channels they don't already override themselves.
