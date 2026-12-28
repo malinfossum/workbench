@@ -3,7 +3,8 @@
    Three items, each writing one line to the page's status region
    through onStatus ("Sorted by name"), so a screen reader hears the
    result of the press. The trigger is a shadcn Button: it sits inside a
-   shadcn composition, so Button is the right one (README, "shadcn").
+   shadcn composition, so Button is the right one (docs/development.md,
+   "shadcn").
    Delete when you start your real app.
    ====================================================================== */
 

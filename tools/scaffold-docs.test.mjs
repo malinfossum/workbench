@@ -2,6 +2,7 @@
 // Every scaffold ships the same two starter docs: docs/glossary.md and
 // docs/adr/README.md. They are plain copies with no extract step behind them,
 // so this test is the only thing that keeps them from drifting apart.
+// docs/development.md is each scaffold's own, so it only has to exist and be linked.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -19,6 +20,7 @@ const DOCS = [
   ["docs", "glossary.md"],
   ["docs", "adr", "README.md"],
 ];
+const DEVELOPMENT = ["docs", "development.md"];
 
 const path = (s, parts) => join(WORKBENCH, "scaffolds", s, ...parts);
 const read = (s, parts) => readFileSync(path(s, parts), "utf8").replaceAll("\r\n", "\n");
@@ -44,6 +46,23 @@ for (const parts of DOCS) {
     }
   });
 }
+
+test("every scaffold ships its own docs/development.md, and its README links to it", () => {
+  for (const s of SCAFFOLDS) {
+    assert.ok(existsSync(path(s, DEVELOPMENT)), `scaffolds/${s} is missing docs/development.md`);
+    assert.match(read(s, ["README.md"]), /\]\(docs\/development\.md\)/, `scaffolds/${s}/README.md does not link to docs/development.md`);
+  }
+});
+
+// Without a LICENSE a published copy is all rights reserved, so every scaffold ships workbench's own.
+test("every scaffold ships workbench's LICENSE, and its README links to it", () => {
+  const expected = readFileSync(join(WORKBENCH, "LICENSE"), "utf8").replaceAll("\r\n", "\n");
+  for (const s of SCAFFOLDS) {
+    assert.ok(existsSync(path(s, ["LICENSE"])), `scaffolds/${s} is missing LICENSE`);
+    assert.equal(read(s, ["LICENSE"]), expected, `scaffolds/${s}/LICENSE differs from workbench's`);
+    assert.match(read(s, ["README.md"]), /\]\(LICENSE\)/, `scaffolds/${s}/README.md does not link to LICENSE`);
+  }
+});
 
 test("the glossary and the decision records link to each other", () => {
   const [first] = SCAFFOLDS;
@@ -73,11 +92,14 @@ test("the Linux CI leg has a bash that can run init.sh", { skip: !(process.env.C
   assert.equal(noBash, false);
 });
 
+// init.sh asks git for the repo root. Inside a git hook, GIT_DIR and its kin would answer with workbench's.
+const gitEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith("GIT_")));
+
 function runInit(prepare = () => {}) {
   const root = mkdtempSync(join(tmpdir(), "wb-console-init-"));
-  const project = join(root, "project");
+  const project = join(root, "src", "project");
   const bin = join(root, "bin");
-  mkdirSync(project);
+  mkdirSync(project, { recursive: true });
   mkdirSync(bin);
   writeFileSync(
     join(project, "Demo.csproj"),
@@ -95,12 +117,12 @@ function runInit(prepare = () => {}) {
 
   // Windows names the variable "Path": reuse the existing key, or the child gets two.
   const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
-  const env = { ...process.env, [pathKey]: `${bin}${delimiter}${process.env[pathKey] ?? ""}` };
+  const env = { ...gitEnv, [pathKey]: `${bin}${delimiter}${process.env[pathKey] ?? ""}` };
   const result = spawnSync("bash", [INIT], { cwd: project, env, encoding: "utf8" });
   return { root, project, result };
 }
 
-test("csharp-console's init.sh copies both starter docs into a new project", { skip: noBash }, () => {
+test("csharp-console's init.sh copies both starter docs into a new project, and not its own docs/development.md", { skip: noBash }, () => {
   const { root, project, result } = runInit();
   try {
     assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
@@ -108,6 +130,7 @@ test("csharp-console's init.sh copies both starter docs into a new project", { s
       const copied = readFileSync(join(project, ...parts), "utf8").replaceAll("\r\n", "\n");
       assert.equal(copied, read("csharp-console", parts), `${parts.join("/")} is not the scaffold's copy`);
     }
+    assert.ok(!existsSync(join(project, ...DEVELOPMENT)), "docs/development.md describes the overlay and does not belong in the project");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -130,6 +153,62 @@ test("csharp-console's init.sh keeps a glossary that is already there and still 
   }
 });
 
+test("csharp-console's init.sh adds the MIT license when only source files and folders are named after one", { skip: noBash }, () => {
+  const { root, project, result } = runInit((dir) => {
+    for (const name of ["LicenseServer.csproj", "License.cs", "License-Server.csproj"]) writeFileSync(join(dir, name), "");
+    mkdirSync(join(dir, "LicenseServer"));
+  });
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    assert.equal(readFileSync(join(project, "LICENSE"), "utf8").replaceAll("\r\n", "\n"), read("csharp-console", ["LICENSE"]));
+    assert.match(result.stdout, /Added LICENSE \(MIT\)/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+for (const name of ["LICENSE", "License.md", "LICENCE.txt", "LICENSE.MIT", "LICENSE_1_0.txt", "MIT-LICENSE", "UNLICENSE", "COPYING"]) {
+  test(`csharp-console's init.sh leaves an existing ${name} as the only license`, { skip: noBash }, () => {
+    const { root, project, result } = runInit((dir) => writeFileSync(join(dir, name), "my own license\n"));
+    try {
+      assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+      assert.deepEqual(readdirSync(project).filter((file) => /licen[sc]e|copying/i.test(file)), [name]);
+      assert.equal(readFileSync(join(project, name), "utf8"), "my own license\n");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
+test("csharp-console's init.sh leaves a source folder named LICENSE alone and says so", { skip: noBash }, () => {
+  const { root, project, result } = runInit((dir) => mkdirSync(join(dir, "LICENSE")));
+  try {
+    assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+    assert.deepEqual(readdirSync(join(project, "LICENSE")), []);
+    assert.match(result.stdout, /Skipped LICENSE/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// The project sits two folders down: one license at the git root, one in the folder between.
+for (const found of ["../../COPYING", "../LICENSES"]) {
+  test(`csharp-console's init.sh adds no license when the repo has ${found}`, { skip: noBash }, () => {
+    const { root, project, result } = runInit((dir) => {
+      assert.equal(spawnSync("git", ["init", "-q"], { cwd: join(dir, "..", ".."), env: gitEnv }).status, 0, "git init failed");
+      if (found.endsWith("LICENSES")) mkdirSync(join(dir, found));
+      else writeFileSync(join(dir, found), "the repo's license\n");
+    });
+    try {
+      assert.equal(result.status, 0, `init.sh failed:\n${result.stdout}\n${result.stderr}`);
+      assert.ok(!existsSync(join(project, "LICENSE")), "a second license was added below the repo's own");
+      assert.ok(result.stdout.includes(`Found ${found}, so no LICENSE was added.`), result.stdout);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
 test("csharp-console's init.sh finishes the setup when something named docs is in the way", { skip: noBash }, () => {
   const { root, project, result } = runInit((dir) => {
     writeFileSync(join(dir, "docs"), "a file, not a folder\n");
@@ -150,5 +229,5 @@ test("both web scaffolds ship the same DESIGN.md, and it points at the design sy
   const [a, b] = ["web-vite", "web-react-ts"].map((s) => read(s, ["DESIGN.md"]));
   assert.equal(a, b, "scaffolds/web-vite/DESIGN.md and scaffolds/web-react-ts/DESIGN.md differ");
   assert.match(a, /^# DESIGN\.md\n\nRead `design-system\/DESIGN\.md` first\./);
-  for (const s of ["web-vite", "web-react-ts"]) assert.ok(read(s, ["README.md"]).includes("DESIGN.md"), `scaffolds/${s}/README.md must point at DESIGN.md`);
+  for (const s of ["web-vite", "web-react-ts"]) assert.ok(read(s, DEVELOPMENT).includes("DESIGN.md"), `scaffolds/${s}/docs/development.md must point at DESIGN.md`);
 });

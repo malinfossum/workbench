@@ -74,7 +74,7 @@ test("both web scaffolds vendor the same Modern Web Guidance skill", () => {
       assert.equal(
         readFileSync(join(b, item, f), "utf8").replaceAll("\r\n", "\n"),
         readFileSync(join(a, item, f), "utf8").replaceAll("\r\n", "\n"),
-        `${item}/${f} differs. Re-run the install command from the scaffold README in both scaffolds.`,
+        `${item}/${f} differs. Re-run the install command from the scaffold's docs/development.md in both scaffolds.`,
       );
     }
   }

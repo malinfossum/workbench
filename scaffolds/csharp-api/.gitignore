@@ -26,6 +26,6 @@ app.db
 *.db-wal
 *.db-journal
 
-# Data protection keys and the dev mailbox: never committed (README, Sign-in and permissions)
+# Data protection keys and the dev mailbox: never committed (docs/development.md, Sign-in and permissions)
 keys/
 .dev-mail/

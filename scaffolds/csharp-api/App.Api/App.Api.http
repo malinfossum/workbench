@@ -52,8 +52,8 @@ Origin: {{host}}
 
 ### Share a note with a user by email (the owner only; the answer is 204 whether or not it matched)
 # Sign-up gives every account its own tenant (the recipe's rule), so sharing with a second signed-up account answers 204
-# and changes nothing. To try sharing, move that account into yours first:
-# sqlite3 app.db "UPDATE AspNetUsers SET TenantId = (SELECT TenantId FROM AspNetUsers WHERE NormalizedEmail = 'YOU@EXAMPLE.TEST') WHERE NormalizedEmail = 'THEM@EXAMPLE.TEST';"
+# and changes nothing. To try sharing, move that account into yours first, from the solution root:
+# sqlite3 App.Api/app.db "UPDATE AspNetUsers SET TenantId = (SELECT TenantId FROM AspNetUsers WHERE NormalizedEmail = 'YOU@EXAMPLE.TEST') WHERE NormalizedEmail = 'THEM@EXAMPLE.TEST';"
 POST {{host}}/api/notes/1/members
 Content-Type: application/json
 

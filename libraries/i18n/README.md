@@ -6,7 +6,7 @@ lives in its controller, and the view calls `t()`. The module never touches
 `localStorage`, `navigator` or `document`, so it tests in node and keeps the MVC split clean.
 
 `scaffolds/web-vite` ships it wired through MVC, `scaffolds/web-react-ts` through a
-`LanguageProvider` + `useI18n()` hook. Elsewhere:
+`PreferencesProvider` + `useI18n()` hook. Elsewhere:
 
 ```bash
 node tools/extract.mjs i18n ../my-app    # → ../my-app/i18n/index.js + index.d.ts

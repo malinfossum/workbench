@@ -1,37 +1,32 @@
-# csharp-layered
+# C# Layered
 
-C# starter for console-based projects. Solution with a class library, a console front-end, and an NUnit test project. It's the same layering that later scales to an API.
+A starter for console-based C# projects with **domain rules in a class library**, a **thin console front-end** and **NUnit tests** that need no IO.
 
-## Folder structure
+---
 
-- `App.Core/`: domain model and rules. No `Console`, no `File`, no IO.
-- `App.Console/`: `Program.cs` only. Calls into `App.Core`.
-- `App.Tests/`: NUnit. References `App.Core` only, never `App.Console`.
-- `docs/`: `glossary.md` holds one term per concept, filled in as the project names things. `adr/` holds one short record per decision that is hard to reverse, and `adr/README.md` has the template. Both start as templates.
+## Quick start
 
-## First 5 steps in a new project
+> **Requires:** .NET SDK 10.0.300 or a later .NET 10 SDK
 
-1. Copy this folder to wherever the project lives.
-2. Rename `App.slnx` and each `App.*` project + folder to `<YourName>.*` (find/replace `App.` across files).
-3. Run `dotnet restore && dotnet build && dotnet test`.
-4. Open `App.slnx` in Rider.
-5. Start writing domain types in `App.Core/Models/`. Wire them from `Program.cs`.
+```bash
+dotnet run --project App.Console
+dotnet test
+```
 
-## Working rules
+---
 
-- State, rules, and pure logic live in `App.Core`. If a class needs `Console.WriteLine` or `File.ReadAllText`, it belongs in `App.Console`, not `App.Core`.
-- `App.Tests` references `App.Core` only. If something can't be unit-tested without IO, it doesn't belong in `App.Core`.
-- `dotnet format` is the formatter (see `.editorconfig`); Rider applies the same rules on save.
+## Stack
 
-## Adding an API project later
+C#, .NET 10 · NUnit · CI via Ward
 
-When a project outgrows the console, don't bolt an API on. Start the next one from
-[`scaffolds/csharp-api/`](../csharp-api), which ships this same layering with controllers,
-EF Core + SQLite, and NUnit already wired.
+---
 
-## What's deliberately not here
+## Development
 
-- No DI container. Add `Microsoft.Extensions.DependencyInjection` when the project earns it.
-- No API project. See "Adding an API project later".
-- No async, no JSON serialization. They're added per project.
-- No localization. Console output has no UI strings worth a bundle; when a project grows a UI or a response body, take the JSON reader from [`scaffolds/csharp-api/`](../csharp-api) (`App.Api/Localization/`) or [`scaffolds/csharp-wpf/`](../csharp-wpf) (`Services/Localizer.cs`).
+First steps in a new project, folder structure and working rules: [docs/development.md](docs/development.md)
+
+---
+
+## License
+
+MIT, see [LICENSE](LICENSE).
