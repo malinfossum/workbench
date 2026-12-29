@@ -18,7 +18,13 @@ Checks that UI built from my design system primitives lines up, in a real browse
 
 Hidden elements are skipped with `checkVisibility()`, and so are 1 px visually hidden boxes. A primitive that holds items in a collapsed or overflowing box is reported: a zero-size box, or a query container whose content is wider than the container (the message names the width the content needs).
 
-The `label` check skips text hidden in one of these ways: `display: none`, `visibility: hidden`, a closed `details` (unless CSS shows its content), `content-visibility: hidden` where the browser applies it (not on inline boxes, tables or table rows), `font-size: 0`, `opacity: 0` on an element inside the label or value, a clipping box of 1 px or less (`.sr-only`), and `clip-path: inset(50%)` or `inset(100%)`. Text hidden any other way counts as visible, for example text moved off screen, `clip: rect()` alone or `color: transparent`. The text in an `input`, `select` or `textarea` can't be read. A label or value with no other visible text is compared by its own style.
+The `label` check skips text hidden in one of these ways: `display: none`, `visibility: hidden`, a closed `details` (unless `content-visibility: visible` on its `::details-content` shows it), `font-size: 0`, `opacity: 0` on an element inside the label or value, a clipping box of 1 px or less with its border and padding (`.sr-only`), and `clip-path: inset(50%)` or `inset(100%)`. Text hidden any other way counts as visible, for example text moved off screen, `clip: rect()` alone, `color: transparent` or bare text directly in an element with `content-visibility: hidden`. The text in an `input`, `select` or `textarea` can't be read. A label or value with no other visible text is compared by its own style.
+
+Known limits of the `label` check, all from CSS that restyles `::details-content`:
+
+- Text in a closed `details` counts as visible when that box has `content-visibility: visible` but is hidden another way, for example with `block-size: 0` or `opacity: 0`.
+- Text directly in a closed `details`, with no element around it, is skipped when `display: contents` or `display: inline` on that box shows it. In a browser without `::details-content` it always counts as visible.
+- A weight, size or color set on that box is not read for such text.
 
 ## Use it
 

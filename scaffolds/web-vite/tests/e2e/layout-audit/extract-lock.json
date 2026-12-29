@@ -3,7 +3,7 @@
   "version": "1.1.2",
   "files": {
     "VERSION": "sha256-77123b8e4bdbd54505bf6e8021527ac60281602a06fe307564532c4dba39dbca",
-    "audit.js": "sha256-812bf03a3d32d19d68678cf4f964d0f966e9a0b13f06c6427060142f811d49ff",
+    "audit.js": "sha256-e57301778f7bff07e4fa0b9ccd5a1d00bbc3b6c705bc4293dedaefa986dbb385",
     "playwright.d.ts": "sha256-d394803a35749dd3b0246be6c054d32939f548de89885b655a9f254fa09196c1",
     "playwright.js": "sha256-b3252f9f539fe6020411ab2a5c4886ba61ea55041d2d21f82ee7850f23fdd04b",
     "puppeteer.js": "sha256-6287aad60b6b84e9f0796241b814ae6679aee635f93128bcfc3ebe6082bb5567",

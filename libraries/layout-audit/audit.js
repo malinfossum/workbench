@@ -12,8 +12,6 @@
 	const CONTROL_FLOOR = 44;
 	const VISIBLE = { visibilityProperty: true, checkVisibilityCSS: true };
 	const CLIPPING = new Set(["hidden", "clip"]);
-	// content-visibility does nothing on these boxes (measured in Chromium), and they don't clip their text away.
-	const NEVER_HIDES = /^(inline( list-item)?|(inline-)?table|table-(row|header|footer)(-group)?|ruby(-text)?)$/;
 	const CLASS_CONTRACTS = {
 		"control-row": ".control-row",
 		switcher: ".switcher",
@@ -152,31 +150,23 @@
 
 	const CHECKS = { "control-row": checkRow, switcher: checkSwitch, "row-list": checkRows, "card-grid": checkSlots };
 
-	const lookOf = ({ fontWeight, fontSize, color }) => `weight ${fontWeight}, size ${fontSize}, color ${color}`;
-
-	// The box around everything in a details but its summary. CSS can restyle it, to
-	// animate an accordion or to show it expanded. No display means no such box here.
-	const contentBoxOf = (details) => getComputedStyle(details, "::details-content");
-
-	// The style a text node inherits: bare text in a details gets the content box's.
-	function styleOf(text) {
-		const parent = text.parentElement;
-		const content = parent.matches("details") ? contentBoxOf(parent) : null;
-		return content?.display ? content : getComputedStyle(parent);
-	}
+	const lookOf = (el) => {
+		const { fontWeight, fontSize, color } = getComputedStyle(el);
+		return `weight ${fontWeight}, size ${fontSize}, color ${color}`;
+	};
 
 	// The looks of the visible text in el, most common first. A wrapper's own style
 	// says nothing when a child sets the weight, size or color. el's own look goes in
 	// first, so it wins a tie and stands in when el shows no text (an input, an icon).
 	function textLooks(el) {
-		const own = lookOf(getComputedStyle(el));
+		const own = lookOf(el);
 		const looks = new Map([[own, 0]]);
 		const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
 		while (walker.nextNode()) {
 			const text = walker.currentNode;
 			const length = text.data.replace(/\s+/g, "").length;
 			if (length === 0 || !textShown(text, el)) continue;
-			const look = lookOf(styleOf(text));
+			const look = lookOf(text.parentElement);
 			looks.set(look, (looks.get(look) ?? 0) + length);
 		}
 		const used = [...looks].filter(([, length]) => length > 0).sort((a, b) => b[1] - a[1]);
@@ -188,46 +178,33 @@
 	// (display: contents) while the text shows, and full while it doesn't (a canvas).
 	// Covers a fixed list of hiding patterns, the one in the README.
 	function textShown(text, root) {
-		if (styleOf(text).visibility !== "visible") return false;
+		if (getComputedStyle(text.parentElement).visibility !== "visible") return false;
+		// checkVisibility() catches the elements in a closed details, not its bare text.
+		// CSS can show the content anyway, so ask the box that holds it.
+		const closed = text.parentElement.closest("details:not([open])");
+		const skipped = closed && getComputedStyle(closed, "::details-content").contentVisibility === "hidden";
+		if (skipped && !closed.querySelector(":scope > summary")?.contains(text)) return false;
 		const range = text.ownerDocument.createRange();
 		range.selectNodeContents(text);
 		const box = range.getBoundingClientRect();
 		if (box.width === 0 || box.height === 0) return false;
-		for (let el = text.parentElement; ; el = el.parentElement) {
-			if (hidesText(el, root) || detailsHides(el, text)) return false;
-			if (el === root) return true;
+		for (let node = text.parentElement; node !== root; node = node.parentElement) {
+			if (hidesText(node, root)) return false;
 		}
+		return !hidesText(root, root);
 	}
 
+	// Skipped by the browser, or one of the visually hidden patterns: a 1 px box that
+	// clips, or a clip-path that leaves nothing.
 	// Opacity counts below root only: a label that is still fading in is a label all the same.
 	function hidesText(el, root) {
-		const style = getComputedStyle(el);
-		if (style.display === "contents") return false;
-		if (!el.checkVisibility() || (style.opacity === "0" && el !== root)) return true;
-		const { width, height } = el.getBoundingClientRect();
-		return boxHides(style, width, height);
-	}
-
-	function detailsHides(el, text) {
-		if (!el.matches("details") || el.querySelector(":scope > summary")?.contains(text)) return false;
-		const style = contentBoxOf(el);
-		if (!style.display) return !el.open;
-		if (style.display === "contents") return false;
-		// No rect to read here, so add up the border box that hidesText measures.
-		const size = (side, ...edges) => {
-			const outside = style.boxSizing === "border-box" ? [] : edges.flatMap((edge) => [style[`padding${edge}`], style[`border${edge}Width`]]);
-			return [style[side], ...outside].reduce((sum, length) => sum + Number.parseFloat(length), 0);
-		};
-		return style.opacity === "0" || boxHides(style, size("width", "Left", "Right"), size("height", "Top", "Bottom"));
-	}
-
-	// Content the browser skips, or one of the visually hidden patterns: a 1 px box that
-	// clips, or a clip-path that leaves nothing. checkVisibility() on the box itself
-	// doesn't see its content-visibility.
-	function boxHides({ display, contentVisibility, overflowX, overflowY, clipPath }, width, height) {
-		if (/^inset\((50|100)%\)$/.test(clipPath)) return true;
-		if (NEVER_HIDES.test(display)) return false;
-		return contentVisibility === "hidden" || (CLIPPING.has(overflowX) && width <= TOLERANCE) || (CLIPPING.has(overflowY) && height <= TOLERANCE);
+		const { display, opacity, overflowX, overflowY, clipPath } = getComputedStyle(el);
+		if (display === "contents") return false;
+		if (!el.checkVisibility() || /^inset\((50|100)%\)$/.test(clipPath)) return true;
+		if (opacity === "0" && el !== root) return true;
+		if (display === "inline") return false;
+		const box = el.getBoundingClientRect();
+		return (CLIPPING.has(overflowX) && box.width <= TOLERANCE) || (CLIPPING.has(overflowY) && box.height <= TOLERANCE);
 	}
 
 	// One part of the label that stands off is enough: "Price" may carry a muted hint.
