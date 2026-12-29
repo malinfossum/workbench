@@ -108,11 +108,11 @@ const LABEL_CASES = [
 	["hidden text in a display: contents child", plain(`<span style="display: contents; visibility: hidden; ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
 	["text in a closed details", plain("Kort"), plain(`<details><summary style="${PLAIN}">Mer</summary><b style="${STRONG}">Long hidden text here</b></details>`), true],
 	["visible text in a display: contents child", strong(`<span style="display: contents; ${PLAIN}">Label</span>`), plain("Value"), true],
+	["opacity 0 on a display: contents child, which does nothing", strong(`<span style="display: contents; opacity: 0; ${PLAIN}">Label</span>`), plain("Value"), true],
 	["floated text in a box without height", strong("Label"), plain(`<div><span style="float: left; ${STRONG}">Value</span></div>`), true],
 	["text made visible again inside a hidden parent", strong("Label"), plain(`<span style="visibility: hidden"><b style="visibility: visible; ${STRONG}">Value</b></span>`), true],
 	["a tie, strong word last", plain("Label"), plain(`Hele <b style="${STRONG}">natt</b>`), true],
 	["a tie, strong word first", plain("Label"), plain(`<b style="${STRONG}">Hele</b> natt`), true],
-	["text moved off screen", plain(`<span style="position: absolute; left: -9999px; ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
 	["text behind an empty clip rect", plain(`<span style="position: absolute; clip: rect(0, 0, 0, 0); ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
 	["text at font size 0", plain(`<span style="${STRONG}; font-size: 0">Long hidden text here</span>Kort`), plain("Value"), true],
 	["the undrawn fallback text of a meter", plain("Kort"), plain(`<meter value="0.7" style="${STRONG}">70 percent of all</meter> 70 %`), true],
@@ -120,6 +120,9 @@ const LABEL_CASES = [
 	["floated text in an inline box with overflow hidden", strong("Label"), plain(`<span style="overflow: hidden"><span style="float: left; ${STRONG}">Value</span></span>`), true],
 	["a display: contents value with one strong word", strong("Label"), `style="display: contents; ${PLAIN}"><b style="${STRONG}">Free</b> for everyone under 18`, false],
 	["a closed select, which shows no text node", strong("Label"), plain(`<select><option style="${STRONG}">Value</option></select>`), false],
+	["a strong name with a longer hint in the look of the value", strong(`Pris <span style="${PLAIN}">inkludert merverdiavgift</span>`), plain("100 kr"), false],
+	["a plain name with a strong hint", plain(`Pris inkludert merverdiavgift <b style="${STRONG}">nå</b>`), plain("100 kr"), false],
+	["a label with every part in the look of the value", plain(`<span>Pris</span> <span>nå</span>`), plain("100 kr"), true],
 ];
 
 test("the label check compares the text people see", async ({ page }) => {
@@ -138,10 +141,39 @@ test("the label check compares the text people see", async ({ page }) => {
 	}
 });
 
-test("a section that has not faded in yet gives the same label result", async ({ page }) => {
+// A label must not pass or fail on animation timing.
+const FADE_CASES = [
+	["a label that stands off", plain(`<b style="${STRONG}">Label</b>`), plain("Value"), 0],
+	["a value that looks like its label", strong("Label"), plain(`<b style="${STRONG}">Value</b>`), 1],
+];
+
+for (const [name, dt, dd, count] of FADE_CASES) {
+	test(`${name} gives the same result before it has faded in`, async ({ page }) => {
+		await audit(page, "good.html", 1280);
+		for (const faded of ["none", "section", "dl", "dt", "dd"]) {
+			const found = await page.evaluate(([html, selector]) => {
+				const section = document.createElement("section");
+				section.innerHTML = `<dl>${html}</dl>`;
+				document.querySelector("main").append(section);
+				const target = selector === "section" ? section : section.querySelector(selector);
+				if (target) target.style.opacity = "0";
+				const { violations } = globalThis.auditLayout(document);
+				section.remove();
+				return violations.filter((v) => v.contract === "label").length;
+			}, [`<dt ${dt}</dt><dd ${dd}</dd>`, faded]);
+			expect.soft(found, `opacity 0 on: ${faded}`).toBe(count);
+		}
+	});
+}
+
+test("a label scrolled out of view in an inner pane is still read by its text", async ({ page }) => {
 	await audit(page, "good.html", 1280);
 	const labels = await page.evaluate((html) => {
-		document.querySelector("main").insertAdjacentHTML("beforeend", `<section style="opacity: 0"><dl>${html}</dl></section>`);
+		const pane = document.createElement("div");
+		pane.style.cssText = "block-size: 200px; overflow: auto";
+		pane.innerHTML = `<dl>${html}</dl><div style="block-size: 3000px"></div>`;
+		document.querySelector("main").prepend(pane);
+		pane.scrollTop = 2000;
 		return globalThis.auditLayout(document).violations.filter((v) => v.contract === "label");
 	}, `<dt ${plain(`<b style="${STRONG}">Label</b>`)}</dt><dd ${plain("Value")}</dd>`);
 	expect(labels).toEqual([]);

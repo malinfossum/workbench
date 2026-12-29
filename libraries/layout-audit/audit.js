@@ -150,47 +150,53 @@
 
 	const CHECKS = { "control-row": checkRow, switcher: checkSwitch, "row-list": checkRows, "card-grid": checkSlots };
 
-	const lookOf = ({ fontWeight, fontSize, color }) => `${fontWeight} ${fontSize} ${color}`;
+	const lookOf = (el) => {
+		const { fontWeight, fontSize, color } = getComputedStyle(el);
+		return `weight ${fontWeight}, size ${fontSize}, color ${color}`;
+	};
 
-	// An element that carries the most common look of the visible text in el. A
-	// wrapper's own style says nothing when a child sets the weight, size or color.
-	// el's own look goes in first, so it wins a tie and stands in when el shows no
-	// text (an input, an icon).
-	function textHolder(el) {
-		const looks = new Map([[lookOf(getComputedStyle(el)), { holder: el, length: 0 }]]);
+	// The looks of the visible text in el, most common first. A wrapper's own style
+	// says nothing when a child sets the weight, size or color. el's own look goes in
+	// first, so it wins a tie and stands in when el shows no text (an input, an icon).
+	function textLooks(el) {
+		const own = lookOf(el);
+		const looks = new Map([[own, 0]]);
 		const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
 		while (walker.nextNode()) {
-			const length = walker.currentNode.data.replace(/\s+/g, "").length;
-			if (length === 0 || !textShown(walker.currentNode, el)) continue;
-			const holder = walker.currentNode.parentElement;
-			const key = lookOf(getComputedStyle(holder));
-			if (!looks.has(key)) looks.set(key, { holder, length: 0 });
-			looks.get(key).length += length;
+			const text = walker.currentNode;
+			const length = text.data.replace(/\s+/g, "").length;
+			if (length === 0 || !textShown(text, el)) continue;
+			const look = lookOf(text.parentElement);
+			looks.set(look, (looks.get(look) ?? 0) + length);
 		}
-		return [...looks.values()].reduce((a, b) => (b.length > a.length ? b : a)).holder;
+		const used = [...looks].filter(([, length]) => length > 0).sort((a, b) => b[1] - a[1]);
+		return used.length > 0 ? used.map(([look]) => look) : [own];
 	}
 
 	// Whether a text node is painted, going by the boxes of the text itself. shown()
 	// can't answer that: the parent's box can be empty (floated text) or missing
 	// (display: contents) while the text shows, and full while it doesn't (a canvas).
-	// Opacity counts from root down, so a section that fades in gives one result.
+	// Covers a fixed list of hiding patterns, the one in the README.
 	function textShown(text, root) {
 		if (getComputedStyle(text.parentElement).visibility !== "visible") return false;
 		const range = text.ownerDocument.createRange();
 		range.selectNodeContents(text);
 		const box = range.getBoundingClientRect();
-		if (box.width === 0 || box.height === 0 || box.right + scrollX <= 0 || box.bottom + scrollY <= 0) return false;
-		for (let node = text.parentElement; node; node = node === root ? null : node.parentElement) if (hidesText(node)) return false;
-		return true;
+		if (box.width === 0 || box.height === 0) return false;
+		for (let node = text.parentElement; node !== root; node = node.parentElement) {
+			if (hidesText(node, root)) return false;
+		}
+		return !hidesText(root, root);
 	}
 
-	// Skipped by the browser (a closed details), transparent, or one of the visually
-	// hidden patterns: a 1 px box that clips, an empty clip rect, or a clip-path that
-	// leaves nothing.
-	function hidesText(el) {
+	// Skipped by the browser (a closed details), or one of the visually hidden patterns:
+	// a 1 px box that clips, an empty clip rect, or a clip-path that leaves nothing.
+	// Opacity counts below root only: a label that is still fading in is a label all the same.
+	function hidesText(el, root) {
 		const { display, opacity, overflowX, overflowY, position, clip, clipPath } = getComputedStyle(el);
 		if (display === "contents") return false;
-		if (!el.checkVisibility() || opacity === "0" || /^inset\((50|100)%\)$/.test(clipPath)) return true;
+		if (!el.checkVisibility() || /^inset\((50|100)%\)$/.test(clipPath)) return true;
+		if (opacity === "0" && el !== root) return true;
 		const [top, right, bottom, left] = clip.match(/-?[\d.]+(?=px)/g)?.map(Number) ?? [];
 		if ((position === "absolute" || position === "fixed") && (right <= left || bottom <= top)) return true;
 		if (display === "inline") return false;
@@ -198,16 +204,14 @@
 		return (CLIPPING.has(overflowX) && box.width <= TOLERANCE) || (CLIPPING.has(overflowY) && box.height <= TOLERANCE);
 	}
 
+	// One part of the label that stands off is enough: "Price" may carry a muted hint.
 	function checkLabel(label, value, add) {
 		if (!value) {
 			add("label", label, `${labelOf(label)} has no value element after it`);
 			return;
 		}
-		const a = getComputedStyle(textHolder(label));
-		const b = getComputedStyle(textHolder(value));
-		if (lookOf(a) === lookOf(b)) {
-			add("label", label, `${labelOf(label)} looks like its value (weight ${a.fontWeight}, size ${a.fontSize}, color ${a.color})`);
-		}
+		const [common] = textLooks(value);
+		if (textLooks(label).every((look) => look === common)) add("label", label, `${labelOf(label)} looks like its value (${common})`);
 	}
 
 	function checkFloor(container, add, checked) {
