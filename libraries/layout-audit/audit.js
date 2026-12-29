@@ -179,6 +179,9 @@
 	// Covers a fixed list of hiding patterns, the one in the README.
 	function textShown(text, root) {
 		if (getComputedStyle(text.parentElement).visibility !== "visible") return false;
+		// checkVisibility() catches the elements in a closed details, not its bare text.
+		const closed = text.parentElement.closest("details:not([open])");
+		if (closed && !closed.querySelector(":scope > summary")?.contains(text)) return false;
 		const range = text.ownerDocument.createRange();
 		range.selectNodeContents(text);
 		const box = range.getBoundingClientRect();
@@ -189,16 +192,14 @@
 		return !hidesText(root, root);
 	}
 
-	// Skipped by the browser (a closed details), or one of the visually hidden patterns:
-	// a 1 px box that clips, an empty clip rect, or a clip-path that leaves nothing.
+	// Skipped by the browser, or one of the visually hidden patterns: a 1 px box that
+	// clips, or a clip-path that leaves nothing.
 	// Opacity counts below root only: a label that is still fading in is a label all the same.
 	function hidesText(el, root) {
-		const { display, opacity, overflowX, overflowY, position, clip, clipPath } = getComputedStyle(el);
+		const { display, opacity, overflowX, overflowY, clipPath } = getComputedStyle(el);
 		if (display === "contents") return false;
 		if (!el.checkVisibility() || /^inset\((50|100)%\)$/.test(clipPath)) return true;
 		if (opacity === "0" && el !== root) return true;
-		const [top, right, bottom, left] = clip.match(/-?[\d.]+(?=px)/g)?.map(Number) ?? [];
-		if ((position === "absolute" || position === "fixed") && (right <= left || bottom <= top)) return true;
 		if (display === "inline") return false;
 		const box = el.getBoundingClientRect();
 		return (CLIPPING.has(overflowX) && box.width <= TOLERANCE) || (CLIPPING.has(overflowY) && box.height <= TOLERANCE);
