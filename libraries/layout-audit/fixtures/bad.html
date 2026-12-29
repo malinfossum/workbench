@@ -39,6 +39,14 @@
 				<article class="card stack"><h3>Kort</h3><p>Brødtekst.</p></article>
 			</div>
 			<dl id="bad-label"><dt style="font: inherit; color: var(--text-muted)">Åpent</dt><dd>Hele døgnet</dd></dl>
+			<!-- The dt is styled, but the text inside it is set back to the look of the value. -->
+			<dl id="bad-label-inner"><dt><span style="font-weight: 400; color: var(--text-muted)">Åpent</span></dt><dd>Hele døgnet</dd></dl>
+			<!-- The dd is muted, but the text inside it is set to the look of the label. -->
+			<dl id="bad-label-value"><dt>Åpent</dt><dd><span style="font-weight: var(--weight-label); color: var(--text)">Hele døgnet</span></dd></dl>
+			<!-- Only the hidden text differs from the value. -->
+			<dl id="bad-label-hidden"><dt style="font: inherit; color: var(--text-muted)"><strong class="sr-only">Åpningstider for legevakten</strong>Åpent</dt><dd>Hele døgnet</dd></dl>
+			<!-- One strong word does not set the value apart. -->
+			<dl id="bad-label-mixed"><dt style="font: inherit; color: var(--text-muted)">Åpent</dt><dd><strong>Hele</strong> døgnet, alle dager</dd></dl>
 			<p><span data-align="label" id="bad-label-orphan">Telefon</span></p>
 			<div class="control-row" id="bad-floor">
 				<button type="button" style="block-size: 2rem; min-block-size: 0">Liten</button>

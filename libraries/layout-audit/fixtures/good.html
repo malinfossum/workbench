@@ -99,6 +99,12 @@
 				<dl class="stack stack-sm" id="labels-good">
 					<div><dt>Åpent</dt><dd>Hele døgnet</dd></div>
 					<div><dt>Telefon</dt><dd>116 117</dd></div>
+					<!-- The wrappers look alike; the text inside the label is what stands off. -->
+					<div><dt style="font: inherit; color: var(--text-muted)"><strong style="color: var(--text)">Adresse</strong></dt><dd>Storgata 40</dd></div>
+					<!-- One word in the look of the label does not make the value a label. -->
+					<div><dt>Pris</dt><dd><span style="font-weight: var(--weight-label); color: var(--text)">Gratis</span> for alle under 18 år</dd></div>
+					<!-- A value with no text of its own. -->
+					<div><dt>Navn</dt><dd><input class="input" type="text" aria-label="Navn" /></dd></div>
 				</dl>
 				<p><span data-align="label">Sist oppdatert</span> <time datetime="2026-10-15">15. oktober 2026</time></p>
 			</section>

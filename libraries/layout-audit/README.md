@@ -10,13 +10,21 @@ Checks that UI built from my design system primitives lines up, in a real browse
 | `switcher` | `.switcher`, `data-align="switch"` | All items in one row, or all in one column |
 | `row-list` | `.row-list`, `data-align="rows"` | One arrangement for all rows; one left edge for the actions |
 | `card-grid` | `.card-grid`, `data-align="slots"` | Slot k of every card on one visual row shares one top edge; no card has more parts than `--card-slots` |
-| `label` | `dt` before `dd`, `data-align="label"` before its value | Label and value differ in weight, size or color |
+| `label` | `dt` before `dd`, `data-align="label"` before its value | Some of the label's visible text differs in weight, size or color from the most common look of the value's text |
 | `control-floor` | any control inside a primitive | At least 44 px tall |
 | `clipped-text` | any element inside a primitive | Text is never cut off by `overflow: hidden` or `clip` |
 | `no-sideways-scroll` | the page | The page is never wider than the viewport |
 | `data-align` | `data-align` | The value is one of `row`, `switch`, `rows`, `slots`, `label` |
 
 Hidden elements are skipped with `checkVisibility()`, and so are 1 px visually hidden boxes. A primitive that holds items in a collapsed or overflowing box is reported: a zero-size box, or a query container whose content is wider than the container (the message names the width the content needs).
+
+The `label` check skips text hidden in one of these ways: `display: none`, `visibility: hidden`, a closed `details` (unless `content-visibility: visible` on its `::details-content` shows it), `font-size: 0`, `opacity: 0` on an element inside the label or value, a clipping box of 1 px or less with its border and padding (`.sr-only`), and `clip-path: inset(50%)` or `inset(100%)`. Text hidden any other way counts as visible, for example text moved off screen, `clip: rect()` alone, `color: transparent` or bare text directly in an element with `content-visibility: hidden`. The text in an `input`, `select` or `textarea` can't be read. A label or value with no other visible text is compared by its own style.
+
+Known limits of the `label` check, all from CSS that restyles `::details-content`:
+
+- Text in a closed `details` counts as visible when that box has `content-visibility: visible` but is hidden another way, for example with `block-size: 0` or `opacity: 0`.
+- Text directly in a closed `details`, with no element around it, is skipped when `display: contents` or `display: inline` on that box shows it. In a browser without `::details-content` it always counts as visible.
+- A weight, size or color set on that box is not read for such text.
 
 ## Use it
 
