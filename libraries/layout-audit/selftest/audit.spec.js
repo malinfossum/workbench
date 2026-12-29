@@ -101,8 +101,11 @@ const PLAIN = "font-weight: 400; color: rgb(120, 120, 120)";
 const STRONG = "font-weight: 700; color: rgb(0, 0, 0)";
 const plain = (html) => `style="${PLAIN}">${html}`;
 const strong = (html) => `style="${STRONG}">${html}`;
-// An accordion that wide screens show expanded.
-const SHOWN_DETAILS = "<style>.shown::details-content { content-visibility: visible }</style>";
+// A value with a closed details whose content box CSS restyles, as accordions do.
+const SHOWN = "content-visibility: visible";
+const accordion = (css, content) => plain(`<style>.styled::details-content { ${css} }</style><details class="styled"><summary style="${PLAIN}">Mer</summary>${content}</details>`);
+const STRONG_CHILD = `<b style="${STRONG}">Long inner text here</b>`;
+const STRONG_BARE = `<span style="display: contents; ${STRONG}">Long inner text here</span>`;
 const LABEL_CASES = [
 	["a styled child of a visually hidden box", plain(`<span class="sr-only"><b style="${STRONG}">Long hidden text here</b></span>Kort`), plain("Value"), true],
 	["text at opacity 0", plain(`<span style="opacity: 0; ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
@@ -110,8 +113,19 @@ const LABEL_CASES = [
 	["hidden text in a display: contents child", plain(`<span style="display: contents; visibility: hidden; ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
 	["text in a closed details", plain("Kort"), plain(`<details><summary style="${PLAIN}">Mer</summary><b style="${STRONG}">Long hidden text here</b></details>`), true],
 	["text directly in a closed details", plain("Kort"), plain(`<details style="${STRONG}"><summary style="${PLAIN}">Mer</summary>Long hidden text here</details>`), true],
-	["bare text that CSS shows from a closed details", strong("Label"), plain(`${SHOWN_DETAILS}<details class="shown" style="${STRONG}"><summary style="${PLAIN}">Mer</summary>Long shown text here</details>`), true],
-	["an element that CSS shows from a closed details", strong("Label"), plain(`${SHOWN_DETAILS}<details class="shown"><summary style="${PLAIN}">Mer</summary><b style="${STRONG}">Long shown text here</b></details>`), true],
+	["bare text that CSS shows from a closed details", strong("Label"), accordion(`${SHOWN}; ${STRONG}`, "Long inner text here"), true],
+	["an element that CSS shows from a closed details", strong("Label"), accordion(SHOWN, STRONG_CHILD), true],
+	["a closed details shown with display: contents", strong("Label"), accordion("display: contents", STRONG_BARE), true],
+	["a closed details shown with display: inline", strong("Label"), accordion("display: inline", STRONG_BARE), true],
+	["bare text in a rolled-up accordion", strong("Label"), accordion(`${SHOWN}; block-size: 0; overflow: hidden; ${STRONG}`, "Long inner text here"), false],
+	["an element in a rolled-up accordion", strong("Label"), accordion(`${SHOWN}; block-size: 0; overflow: hidden`, STRONG_CHILD), false],
+	["bare text in a faded-out accordion", strong("Label"), accordion(`${SHOWN}; opacity: 0; ${STRONG}`, "Long inner text here"), false],
+	["an element in a faded-out accordion", strong("Label"), accordion(`${SHOWN}; opacity: 0`, STRONG_CHILD), false],
+	["bare text in an accordion with visibility: hidden", strong("Label"), accordion(`${SHOWN}; visibility: hidden; ${STRONG}`, "Long inner text here"), false],
+	["bare text in an accordion clipped away", strong("Label"), accordion(`${SHOWN}; clip-path: inset(50%); ${STRONG}`, "Long inner text here"), false],
+	["bare text with content-visibility: hidden", plain("Kort"), plain(`<div style="content-visibility: hidden; ${STRONG}">Long hidden text here</div>Value`), true],
+	["bare text that is hidden until found", plain("Kort"), plain(`<div hidden="until-found" style="${STRONG}">Long hidden text here</div>Value`), true],
+	["content-visibility: hidden on inline text, which does nothing", strong("Label"), plain(`<span style="content-visibility: hidden; ${STRONG}">Value</span>`), true],
 	["the summary of a closed details", strong("Label"), plain(`<details><summary style="${STRONG}">Mer</summary>Long hidden text here</details>`), true],
 	["visible text in a display: contents child", strong(`<span style="display: contents; ${PLAIN}">Label</span>`), plain("Value"), true],
 	["opacity 0 on a display: contents child, which does nothing", strong(`<span style="display: contents; opacity: 0; ${PLAIN}">Label</span>`), plain("Value"), true],
@@ -146,6 +160,21 @@ test("the label check compares the text people see", async ({ page }) => {
 		}, `<dt ${dt}</dt><dd ${dd}</dd>`);
 		expect.soft(found, name).toBe(alike ? 1 : 0);
 	}
+});
+
+test("a closed details hides its text in a browser without ::details-content", async ({ page }) => {
+	await audit(page, "good.html", 1280);
+	const found = await page.evaluate((html) => {
+		const list = document.createElement("dl");
+		list.innerHTML = html;
+		document.querySelector("main").append(list);
+		const real = globalThis.getComputedStyle;
+		globalThis.getComputedStyle = (el, pseudo) => real(el, pseudo ? "::unknown" : undefined);
+		const { violations } = globalThis.auditLayout(document);
+		globalThis.getComputedStyle = real;
+		return violations.filter((v) => v.contract === "label").length;
+	}, `<dt ${strong("Label")}</dt><dd ${plain(`<details style="${STRONG}"><summary style="${PLAIN}">Mer</summary>Long hidden text here</details>`)}</dd>`);
+	expect(found).toBe(0);
 });
 
 // A label must not pass or fail on animation timing.
