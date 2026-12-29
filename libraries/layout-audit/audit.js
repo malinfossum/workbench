@@ -180,8 +180,10 @@
 	function textShown(text, root) {
 		if (getComputedStyle(text.parentElement).visibility !== "visible") return false;
 		// checkVisibility() catches the elements in a closed details, not its bare text.
+		// CSS can show the content anyway, so ask the box that holds it.
 		const closed = text.parentElement.closest("details:not([open])");
-		if (closed && !closed.querySelector(":scope > summary")?.contains(text)) return false;
+		const skipped = closed && getComputedStyle(closed, "::details-content").contentVisibility === "hidden";
+		if (skipped && !closed.querySelector(":scope > summary")?.contains(text)) return false;
 		const range = text.ownerDocument.createRange();
 		range.selectNodeContents(text);
 		const box = range.getBoundingClientRect();

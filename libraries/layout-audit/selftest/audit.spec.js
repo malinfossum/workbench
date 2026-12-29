@@ -101,6 +101,8 @@ const PLAIN = "font-weight: 400; color: rgb(120, 120, 120)";
 const STRONG = "font-weight: 700; color: rgb(0, 0, 0)";
 const plain = (html) => `style="${PLAIN}">${html}`;
 const strong = (html) => `style="${STRONG}">${html}`;
+// An accordion that wide screens show expanded.
+const SHOWN_DETAILS = "<style>.shown::details-content { content-visibility: visible }</style>";
 const LABEL_CASES = [
 	["a styled child of a visually hidden box", plain(`<span class="sr-only"><b style="${STRONG}">Long hidden text here</b></span>Kort`), plain("Value"), true],
 	["text at opacity 0", plain(`<span style="opacity: 0; ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
@@ -108,6 +110,8 @@ const LABEL_CASES = [
 	["hidden text in a display: contents child", plain(`<span style="display: contents; visibility: hidden; ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), true],
 	["text in a closed details", plain("Kort"), plain(`<details><summary style="${PLAIN}">Mer</summary><b style="${STRONG}">Long hidden text here</b></details>`), true],
 	["text directly in a closed details", plain("Kort"), plain(`<details style="${STRONG}"><summary style="${PLAIN}">Mer</summary>Long hidden text here</details>`), true],
+	["bare text that CSS shows from a closed details", strong("Label"), plain(`${SHOWN_DETAILS}<details class="shown" style="${STRONG}"><summary style="${PLAIN}">Mer</summary>Long shown text here</details>`), true],
+	["an element that CSS shows from a closed details", strong("Label"), plain(`${SHOWN_DETAILS}<details class="shown"><summary style="${PLAIN}">Mer</summary><b style="${STRONG}">Long shown text here</b></details>`), true],
 	["the summary of a closed details", strong("Label"), plain(`<details><summary style="${STRONG}">Mer</summary>Long hidden text here</details>`), true],
 	["visible text in a display: contents child", strong(`<span style="display: contents; ${PLAIN}">Label</span>`), plain("Value"), true],
 	["opacity 0 on a display: contents child, which does nothing", strong(`<span style="display: contents; opacity: 0; ${PLAIN}">Label</span>`), plain("Value"), true],
@@ -116,6 +120,7 @@ const LABEL_CASES = [
 	["a tie, strong word last", plain("Label"), plain(`Hele <b style="${STRONG}">natt</b>`), true],
 	["a tie, strong word first", plain("Label"), plain(`<b style="${STRONG}">Hele</b> natt`), true],
 	["text behind a clip rect that shows part of it", `style="${PLAIN}; min-block-size: 1em"><b style="position: absolute; clip: rect(0px, auto, 40px, 0px); ${STRONG}">Label</b>`, plain("Value"), false],
+	["text behind an empty clip rect alone, which counts as visible", plain(`<span style="position: absolute; clip: rect(0, 0, 0, 0); ${STRONG}">Long hidden text here</span>Kort`), plain("Value"), false],
 	["text at font size 0", plain(`<span style="${STRONG}; font-size: 0">Long hidden text here</span>Kort`), plain("Value"), true],
 	["the undrawn fallback text of a meter", plain("Kort"), plain(`<meter value="0.7" style="${STRONG}">70 percent of all</meter> 70 %`), true],
 	["the undrawn fallback text of a canvas", plain("Kort"), plain(`<canvas width="20" height="20" style="${STRONG}">A chart of all the years</canvas> 70 %`), true],

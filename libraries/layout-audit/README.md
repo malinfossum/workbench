@@ -18,7 +18,7 @@ Checks that UI built from my design system primitives lines up, in a real browse
 
 Hidden elements are skipped with `checkVisibility()`, and so are 1 px visually hidden boxes. A primitive that holds items in a collapsed or overflowing box is reported: a zero-size box, or a query container whose content is wider than the container (the message names the width the content needs).
 
-The `label` check skips text hidden in one of these ways: `display: none`, `visibility: hidden`, a closed `details`, `font-size: 0`, `opacity: 0` on an element inside the label or value, a clipping box of 1 px or less (`.sr-only`), and `clip-path: inset(50%)` or `inset(100%)`. Text hidden any other way counts as visible, for example text moved off screen, `clip: rect()` alone or `color: transparent`. The text in an `input`, `select` or `textarea` can't be read. A label or value with no other visible text is compared by its own style.
+The `label` check skips text hidden in one of these ways: `display: none`, `visibility: hidden`, a closed `details`, `font-size: 0`, `opacity: 0` on an element inside the label or value, a clipping box of 1 px or less (`.sr-only`), and `clip-path: inset(50%)` or `inset(100%)`. Text hidden any other way counts as visible, for example text moved off screen, `clip: rect()` alone, `color: transparent` or bare text directly in an element with `content-visibility: hidden`. The text in an `input`, `select` or `textarea` can't be read. A label or value with no other visible text is compared by its own style.
 
 ## Use it
 
