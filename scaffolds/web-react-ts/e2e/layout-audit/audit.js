@@ -13,6 +13,8 @@
 	const CONTROL_FLOOR = 44;
 	const VISIBLE = { visibilityProperty: true, checkVisibilityCSS: true };
 	const CLIPPING = new Set(["hidden", "clip"]);
+	// content-visibility does nothing on these boxes (measured in Chromium), and they don't clip their text away.
+	const NEVER_HIDES = /^(inline( list-item)?|(inline-)?table|table-(row|header|footer)(-group)?|ruby(-text)?)$/;
 	const CLASS_CONTRACTS = {
 		"control-row": ".control-row",
 		switcher: ".switcher",
@@ -212,15 +214,20 @@
 		const style = contentBoxOf(el);
 		if (!style.display) return !el.open;
 		if (style.display === "contents") return false;
-		return style.opacity === "0" || boxHides(style, Number.parseFloat(style.width), Number.parseFloat(style.height));
+		// No rect to read here, so add up the border box that hidesText measures.
+		const size = (side, ...edges) => {
+			const outside = style.boxSizing === "border-box" ? [] : edges.flatMap((edge) => [style[`padding${edge}`], style[`border${edge}Width`]]);
+			return [style[side], ...outside].reduce((sum, length) => sum + Number.parseFloat(length), 0);
+		};
+		return style.opacity === "0" || boxHides(style, size("width", "Left", "Right"), size("height", "Top", "Bottom"));
 	}
 
 	// Content the browser skips, or one of the visually hidden patterns: a 1 px box that
 	// clips, or a clip-path that leaves nothing. checkVisibility() on the box itself
-	// doesn't see content-visibility, which has no effect on an inline box.
+	// doesn't see its content-visibility.
 	function boxHides({ display, contentVisibility, overflowX, overflowY, clipPath }, width, height) {
 		if (/^inset\((50|100)%\)$/.test(clipPath)) return true;
-		if (display === "inline") return false;
+		if (NEVER_HIDES.test(display)) return false;
 		return contentVisibility === "hidden" || (CLIPPING.has(overflowX) && width <= TOLERANCE) || (CLIPPING.has(overflowY) && height <= TOLERANCE);
 	}
 
