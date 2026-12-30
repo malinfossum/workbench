@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="nb" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>layout-audit fixtures: worst-case data</title>
+		<link rel="stylesheet" href="/libraries/design-system/tokens/index.css" />
+		<link rel="stylesheet" href="/libraries/design-system/base/reset.css" />
+		<link rel="stylesheet" href="/libraries/design-system/base/base.css" />
+		<link rel="stylesheet" href="/libraries/design-system/primitives/index.css" />
+		<link rel="stylesheet" href="/libraries/design-system/components/index.css" />
+		<link rel="stylesheet" href="/libraries/design-system/compositions/index.css" />
+		<link rel="stylesheet" href="/libraries/design-system/utilities/index.css" />
+		<!-- ?data= picks the data set. The markup below is the same for all of them. -->
+		<script type="module" src="./worst-case.js"></script>
+	</head>
+	<body>
+		<main class="container stack stack-lg section">
+			<h1 id="title"></h1>
+
+			<div class="control-row">
+				<input class="input" type="search" aria-label="Søk i tjenester" />
+				<select class="select" id="area" aria-label="Område"></select>
+				<button class="btn" type="button">Nullstill</button>
+			</div>
+
+			<div class="switcher" id="contacts"></div>
+
+			<section class="stack" aria-labelledby="services-title">
+				<h2 id="services-title">Tjenester</h2>
+				<div class="card-grid" id="services"></div>
+				<p class="empty-state" id="services-empty" hidden>Ingen tjenester passer søket.</p>
+			</section>
+
+			<section class="stack" aria-labelledby="saved-title">
+				<h2 id="saved-title">Lagret</h2>
+				<ul class="row-list" id="saved"></ul>
+				<p class="empty-state" id="saved-empty" hidden>Du har ikke lagret noe ennå.</p>
+			</section>
+		</main>
+
+		<template id="contact"><a class="btn" href="#ring"></a></template>
+
+		<template id="service">
+			<article class="card">
+				<h3 data-field="name"></h3>
+				<div class="cluster cluster-sm" data-list="tags"></div>
+				<div class="stack stack-sm">
+					<p data-field="about"></p>
+					<dl class="stack stack-sm">
+						<div><dt>Adresse</dt><dd data-field="address"></dd></div>
+						<div><dt>E-post</dt><dd data-field="email"></dd></div>
+						<div><dt>Åpent</dt><dd data-field="hours"></dd></div>
+					</dl>
+				</div>
+				<div class="control-row">
+					<a class="btn btn-primary" href="#ring" data-field="phone"></a>
+					<button class="btn" type="button">Lagre</button>
+				</div>
+			</article>
+		</template>
+
+		<template id="saved-row">
+			<li>
+				<span data-field="name"></span>
+				<div class="control-row">
+					<a class="btn" href="#ring" data-field="phone"></a>
+					<button class="btn" type="button">Fjern</button>
+				</div>
+			</li>
+		</template>
+	</body>
+</html>
