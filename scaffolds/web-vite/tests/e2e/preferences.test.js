@@ -142,6 +142,7 @@ test("choosing a language stores it, switches <html lang>, the title and the pri
 	assert.equal(await stored(page, "lang"), "nb")
 	assert.equal(await page.$eval("html", (el) => el.lang), "nb")
 	assert.equal(await page.title(), "Prosjekt")
+	assert.equal(await page.$eval(".skip-link", (el) => el.textContent), "Hopp til innhold")
 	assert.equal(await focused(page), "lang:summary.btn")
 	const after = await page.$eval("#main p:last-of-type", (el) => el.textContent)
 	assert.notEqual(before, after)

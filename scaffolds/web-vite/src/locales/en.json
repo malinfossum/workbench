@@ -1,6 +1,7 @@
 {
 	"app.title": "Project",
 	"app.tagline": "MVC starter — edit model/view/controller.",
+	"skip.content": "Skip to content",
 	"picker.language": "Language",
 	"picker.theme": "Theme",
 	"picker.currency": "Currency",

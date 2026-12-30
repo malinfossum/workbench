@@ -37,6 +37,7 @@ test("switching to Norsk bokmål translates the page with no axe violations", as
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prosjekt")
 	await expect(page.locator("html")).toHaveAttribute("lang", "nb")
 	await expect(page).toHaveTitle("Prosjekt")
+	await expect(page.locator(".skip-link")).toHaveText("Hopp til innhold")
 	await expect(page.getByText("Eksempelpris: 949,00 USD")).toBeVisible()
 
 	// The price follows the currency picker too: separators from the
@@ -45,6 +46,19 @@ test("switching to Norsk bokmål translates the page with no axe violations", as
 	await page.locator('[data-currency="NOK"]').click()
 	await expect(page.getByText("Eksempelpris: 949,00 kr")).toBeVisible()
 	expect(await scan(page)).toEqual([])
+})
+
+test("the skip link is the first tab stop and leads to the main content", async ({ page }) => {
+	await page.goto("/")
+	const skipLink = page.getByRole("link", { name: "Skip to content" })
+	await expect(skipLink).toBeVisible()
+	await page.keyboard.press("Tab")
+	await expect(skipLink).toBeFocused()
+
+	// The next Tab lands inside main, past the header's pickers.
+	await page.keyboard.press("Enter")
+	await page.keyboard.press("Tab")
+	await expect(page.locator("#main :focus")).toHaveCount(1)
 })
 
 test("each picker open, one at a time, has no axe violations", async ({ page }) => {

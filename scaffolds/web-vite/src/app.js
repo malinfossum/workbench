@@ -12,14 +12,16 @@ import { createView } from "./view/view.js"
 
 export function createApp() {
 	// If you rename the root elements in index.html, update them here once.
+	const skipLink = document.getElementById("skip-link")
 	const header = document.getElementById("header")
 	const main = document.getElementById("main")
-	if (!header || !main) throw new Error("Missing #header or #main element in index.html")
+	if (!skipLink || !header || !main)
+		throw new Error("Missing #skip-link, #header or #main element in index.html")
 
 	const i18n = createTranslator(bundles, { fallback: FALLBACK_LANG })
 	const { chosen, system } = readPreferences({ i18n, config })
 	const model = createModel({ chosen, system, languages: i18n.languages })
-	const view = createView({ header, main }, i18n)
+	const view = createView({ skipLink, header, main }, i18n)
 	const controller = createController({ model, view, i18n })
 
 	controller.init()

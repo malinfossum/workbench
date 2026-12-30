@@ -20,10 +20,14 @@ afterEach(() => dom?.window.close())
 
 function mount(state) {
 	dom = new JSDOM(
-		`<!doctype html><html lang="en"><body><header id="header"></header><main id="main"></main></body></html>`
+		`<!doctype html><html lang="en"><body><a id="skip-link" href="#main"></a><header id="header"></header><main id="main"></main></body></html>`
 	)
 	const { document } = dom.window
-	const roots = { header: document.getElementById("header"), main: document.getElementById("main") }
+	const roots = {
+		skipLink: document.getElementById("skip-link"),
+		header: document.getElementById("header"),
+		main: document.getElementById("main"),
+	}
 	const view = createView(roots, i18n)
 	view.renderHeader(state)
 	view.render(state)
@@ -40,11 +44,18 @@ function state({ chosen = {}, system = {}, languages = ["en", "nb"], currencies 
 	return model.state
 }
 
-test("escapeHtml neutralises the five HTML characters", () => {
+test("escapeHtml neutralizes the five HTML characters", () => {
 	assert.equal(
 		escapeHtml(`<a href="x" title='y'>&</a>`),
 		"&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;&lt;/a&gt;"
 	)
+})
+
+test("the skip link reads in the active language and follows a change", () => {
+	const { skipLink, view } = mount(state({ chosen: { lang: "nb" } }))
+	assert.equal(skipLink.textContent, "Hopp til innhold")
+	view.renderHeader(state({ chosen: { lang: "en" } }))
+	assert.equal(skipLink.textContent, "Skip to content")
 })
 
 test("the header renders the three pickers in the order language, theme, currency", () => {

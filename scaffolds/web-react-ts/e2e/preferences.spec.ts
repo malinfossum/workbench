@@ -92,6 +92,8 @@ test("the language picker works from the keyboard", async ({ page }) => {
 
 	// Tab reaches the trigger (after the skip link). Enter opens on the active
 	// row (System, since nothing is stored). Arrows wrap at both ends.
+	// React renders the skip link, so the first Tab waits until it is there.
+	await expect(page.locator(".skip-link")).toBeVisible()
 	await page.keyboard.press("Tab")
 	await step("Tab", "lang trigger", false)
 	await step("Enter", 'row "System (English)"', true)

@@ -69,15 +69,12 @@ test("the dialog traps focus and locks scroll", async ({ page }) => {
 	await openDialog(page)
 	const dialog = page.getByRole("dialog")
 
-	// Focus never returns to the app behind the dialog. Base UI keeps two
-	// visually hidden dismiss buttons next to the dialog for touch screen
-	// readers, so "inside" means "not in #root", not "inside role=dialog".
+	// Focus never settles in the app behind the dialog. Between the last and the
+	// first control it passes through Base UI's focus guards, which send it back
+	// a moment later, so each Tab waits for focus inside before the next.
 	for (let i = 0; i < 6; i++) {
 		await page.keyboard.press("Tab")
-		const inApp = await page.evaluate(() =>
-			document.getElementById("root")?.contains(document.activeElement)
-		)
-		expect(inApp).toBe(false)
+		await expect(dialog.locator(":focus")).toHaveCount(1)
 	}
 	await expect(dialog).toBeVisible()
 
@@ -110,6 +107,18 @@ test("the 320 px layout holds with each example open", async ({ page }) => {
 	await openCombobox(page)
 	expect(await noOverflow()).toBe(true)
 	expect(await scan(page, [COMBOBOX_OPEN_EXCEPTION])).toEqual([])
+})
+
+// The menu takes the trigger's width, so a trigger stretched across the card
+// gives a menu as wide as the page.
+test("the Sort button and its menu stay as narrow as their text at 1280 px", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 })
+	await page.goto("/")
+	await openMenu(page)
+	const button = await page.locator("[data-slot=dropdown-menu-trigger]").boundingBox()
+	const menu = await page.getByRole("menu").boundingBox()
+	expect(button?.width).toBeLessThan(200)
+	expect(menu?.width).toBeLessThan(200)
 })
 
 // While the combobox list is open, Base UI marks everything but the input

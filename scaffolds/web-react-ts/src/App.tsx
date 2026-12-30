@@ -36,30 +36,37 @@ export function App() {
 	const [status, setStatus] = useState("")
 
 	return (
-		<div id="app" className="container stack stack-lg">
-			<Header />
+		<>
+			{/* First in the document, so it is the first tab stop */}
+			<a className="skip-link" href="#main">
+				{t("skip.content")}
+			</a>
 
-			<main id="main" className="stack stack-lg">
-				<div className="stack">
-					<h1>{t("app.title")}</h1>
-					<p>{t("app.tagline")}</p>
-				</div>
+			<div id="app" className="container stack stack-lg">
+				<Header />
 
-				<div className="card">
-					<Counter />
-				</div>
+				<main id="main" className="stack stack-lg">
+					<div className="stack">
+						<h1>{t("app.title")}</h1>
+						<p>{t("app.tagline")}</p>
+					</div>
 
-				<div className="card stack">
-					<h2>{t("examples.title")}</h2>
-					<ExampleMenu onStatus={setStatus} />
-					<CurrencyCombobox onStatus={setStatus} />
-				</div>
+					<div className="card">
+						<Counter />
+					</div>
 
-				<p className="text-muted">{t("price.example", { price: money(EXAMPLE_AMOUNT) })}</p>
-				<p role="status" className="text-muted">
-					{status}
-				</p>
-			</main>
-		</div>
+					<div className="card stack">
+						<h2>{t("examples.title")}</h2>
+						<ExampleMenu onStatus={setStatus} />
+						<CurrencyCombobox onStatus={setStatus} />
+					</div>
+
+					<p className="text-muted">{t("price.example", { price: money(EXAMPLE_AMOUNT) })}</p>
+					<p role="status" className="text-muted">
+						{status}
+					</p>
+				</main>
+			</div>
+		</>
 	)
 }

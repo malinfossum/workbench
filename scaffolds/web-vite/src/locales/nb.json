@@ -1,6 +1,7 @@
 {
 	"app.title": "Prosjekt",
 	"app.tagline": "MVC-startpakke — rediger model/view/controller.",
+	"skip.content": "Hopp til innhold",
 	"picker.language": "Språk",
 	"picker.theme": "Tema",
 	"picker.currency": "Valuta",
