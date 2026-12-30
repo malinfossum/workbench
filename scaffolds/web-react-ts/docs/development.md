@@ -20,7 +20,7 @@ React + TypeScript starter, Vite + Biome + Vitest. Use this for web projects bui
 
 1. Replace the title and the one-sentence description in `README.md` with the project's own, and add a screenshot below them once there is a UI to show. Check the year and the name in `LICENSE`. Then run `npm install` and `npx playwright install --only-shell chromium` (once per machine, about 270 MB; headless tests need only the shell, not full Chrome)
 2. Set `<title>` and `<meta name="description">` in `index.html`
-3. Replace the Counter example: your logic in `src/services/`, state in `src/hooks/`, UI in `src/components/`, every UI string in `src/locales/en.json` and `nb.json`
+3. Replace the Counter example: your logic in `src/services/`, state in `src/hooks/`, UI in `src/components/`, every UI string in `src/locales/en.json` and `nb.json`. Then rewrite the journeys under [Drive the app](#drive-the-app)
 4. Add project-specific styles in `src/styles/main.css` (mobile-first, no `max-width` queries)
 5. `npm run dev` and start building
 
@@ -184,3 +184,36 @@ Four layers, cheapest first:
 Automated checks catch only a third to a half of WCAG issues, and never keyboard order, focus traps, focus return, or whether labels make sense. Before shipping a component, check it with a keyboard (tab order, arrow and Escape on menus, focus return on close) and a screen reader.
 
 axe skips contrast on very short text (a single digit or glyph), so a low-contrast count or icon label can pass. Check those by eye.
+
+## Drive the app
+
+Five journeys through the running app, to run after a change the suites cannot see. They describe the example page, so rewrite them when you replace the Counter. Run each new journey once before you write it down.
+
+**Start:**
+
+```bash
+npm run dev -- --port 5199 --strictPort
+```
+
+**Ready when** it prints `Local: http://localhost:5199/`, about a second. If the port is taken, it stops with an error instead of moving to another port. Open the address in a private window.
+
+**Seed data:** none. The app only stores the three preferences, so a private window is a clean start. The values below are from a browser set to US English and a dark color scheme. A Norwegian browser starts in Norsk bokmål with NOK. Once the project has data of its own, name the seed file or command here.
+
+| # | Do this | Expected |
+|---|---------|----------|
+| 1 | Press **−** once, **+** three times and **−** once. Reload | The count stays at 0, then ends at 2. After the reload it is 0: the count is not stored |
+| 2 | Press **+** twice, then **Reset**. Close the dialog with Escape. Open it again and confirm with **Reset** | The dialog opens with the focus on **Cancel**. Escape keeps the count at 2, confirming sets it to 0. Both times the focus returns to **Reset** |
+| 3 | In the header, choose Norsk bokmål, Light and NOK. Reload | The heading and the tab title say "Prosjekt" and the price reads "949,00 kr". All three choices survive the reload |
+| 4 | In "Pick a currency", type `eu` and choose the row. Then type `xyz` and press Escape | The only row is EUR, and the status line says "Currency: EUR". `xyz` shows "No results", and Escape puts EUR back |
+| 5 | Keyboard only: Tab, Enter, Tab four times, Enter, Arrow down, Enter | The first Tab shows "Skip to content". The four Tabs end on **Sort**, the status line says "Sorted by Date" and the focus is back on **Sort** |
+
+**Traps:**
+
+- Preferences belong to the host and port, and their keys have no prefix. Another project served on the same port shares them, so give each project its own port.
+- `npm run test:e2e` reuses whatever already answers on port 4173. Stop a forgotten `npm run preview` first, or the tests run against the old build.
+- "Pick a currency" is only an example of a combobox. The price follows the currency picker in the header.
+- A new theme shows in other open tabs at once. A new language or currency shows there after a reload.
+- The header pickers are `<summary>` elements, so Playwright's `getByRole("button")` does not find them. Use `picker()` from `e2e/pickers.ts`.
+- While the reset dialog is open, the page has two buttons with the text "Reset". A script that searches by text has to look inside the dialog.
+
+When you are done, stop the server with Ctrl+C.

@@ -23,7 +23,7 @@ React, TypeScript, Vite, Tailwind CSS, shadcn/ui on Base UI · Vitest, Playwrigh
 
 ## Development
 
-First steps in a new project, scripts, folder layout, preferences, shadcn, linting and testing: [docs/development.md](docs/development.md)
+First steps in a new project, scripts, folder layout, preferences, shadcn, linting, testing and driving the app: [docs/development.md](docs/development.md)
 
 ---
 
