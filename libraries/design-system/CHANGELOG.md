@@ -5,7 +5,7 @@ re-run `node tools/extract.mjs design-system <target>` to catch up.
 
 ## 3.15.4 (2026-12-31)
 
-A fix in `base/base.css`: `.skip-link` now takes its height from `--control-height` (44 px), like every other control. Before, padding and one line of text gave 41.6 px. The text is centered in the box, and a label that wraps still grows it.
+A fix in `base/base.css`: `.skip-link` now takes its height from `--control-height` (44 px), like the buttons and inputs. Before, padding and one line of text gave 41.6 px. The text is centered in the box, and a label that wraps still grows it.
 
 ## 3.15.3 (2026-12-28)
 
