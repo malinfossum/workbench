@@ -10,7 +10,7 @@ React + TypeScript starter, Vite + Biome + Vitest. Use this for web projects bui
 - Language, theme and currency pickers in the header (`PreferencesProvider` + `Header`), System as the default, no-flash theme on first load
 - Component → hook → service layering with a small Counter example (delete it when you start)
 - Strict TypeScript (`tsc --noEmit` runs before every build)
-- Biome (formatter + linter with the React rules domain + import organizer)
+- Biome (formatter + linter with the React rules domain and four stricter rules + import organizer)
 - VS Code setup (`.vscode/`): recommends Biome, Tailwind CSS IntelliSense and EditorConfig, formats, fixes and sorts imports on save
 - Tests via Vitest (`tests/`): service tests in Node, component tests in real Chromium (axe-core, ARIA snapshots, keyboard)
 - Full-page accessibility scan via Playwright + axe (`e2e/`), both themes, gated in CI
@@ -148,6 +148,19 @@ job. A DS button can trigger a shadcn component through the render prop:
 **Status region.** `App.tsx` renders one `role="status"` paragraph from load. Write the audible
 result of a press there ("Sorted by name", "Currency: EUR"); the examples show how. Keep it
 and do not add a second one.
+
+## Linting
+
+Four rules in `biome.json` fail the lint on top of Biome's recommended set:
+
+| Rule | Fails on | Fix |
+| --- | --- | --- |
+| `noExplicitAny` | `any` as a type | Name the type, or take `unknown` and narrow it |
+| `noFloatingPromises` | A promise nobody waits for | `await` it, end it with `.catch()`, or write `void` in front when a failure can be ignored |
+| `noMisusedPromises` | A promise used as a condition, or an async callback in `forEach` | `await` it first, or use `for...of` |
+| `useExhaustiveSwitchCases` | A `switch` on a union type that misses a case | Add the case, or a `default` when the rest share one answer |
+
+The last three are in Biome's `nursery` group, so a new Biome version can change what they report. If one is renamed or moved to another group, `npm run lint` stops with "unknown key" and `biome.json` needs the new name. `noFloatingPromises` misses some browser calls, `navigator.clipboard.writeText()` among them, so check those by eye.
 
 ## Testing
 
