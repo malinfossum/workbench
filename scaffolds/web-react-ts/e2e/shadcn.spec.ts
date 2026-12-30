@@ -26,25 +26,6 @@ async function openCombobox(page: Page) {
 	await expect(page.getByRole("listbox")).toBeVisible()
 }
 
-// Turns the wheel and returns how far the page moved. The wheel call resolves
-// before the page has scrolled, so scrollY is read a few frames after the page
-// has seen the wheel event.
-async function wheelScroll(page: Page) {
-	const wheel = await page.evaluateHandle(() => {
-		const before = window.scrollY
-		const moved = new Promise<number>((resolve) => {
-			const readAfter = (frames: number) => {
-				if (frames === 0) resolve(window.scrollY - before)
-				else requestAnimationFrame(() => readAfter(frames - 1))
-			}
-			window.addEventListener("wheel", () => readAfter(5), { once: true, passive: true })
-		})
-		return { moved }
-	})
-	await page.mouse.wheel(0, 600)
-	return wheel.evaluate(({ moved }) => moved)
-}
-
 for (const theme of ["dark", "light"]) {
 	test(`each shadcn example open has no axe violations (${theme} theme)`, async ({ page }) => {
 		await page.addInitScript((value) => localStorage.setItem("theme", value), theme)
@@ -97,13 +78,23 @@ test("the dialog traps focus and locks scroll", async ({ page }) => {
 	}
 	await expect(dialog).toBeVisible()
 
-	expect(await wheelScroll(page)).toBe(0)
+	// Opening scrolled the trigger into view; from there, a wheel must not move the page.
+	// The wheel call resolves before the page scrolls, so a scroll gets half a second to land.
+	const before = await page.evaluate(() => window.scrollY)
+	await page.mouse.wheel(0, 600)
+	await page.waitForTimeout(500)
+	expect(await page.evaluate(() => window.scrollY)).toBe(before)
 	await page.keyboard.press("Escape")
 	await expect(dialog).toHaveCount(0)
 	await expect(page.locator("[data-slot=dialog-trigger]")).toBeFocused()
 
-	// The same wheel moves the page once the dialog is closed, so the 0 above was the lock.
-	await expect.poll(() => wheelScroll(page)).toBeGreaterThan(0)
+	// With the dialog closed the same wheel moves the page, so it had room to scroll above.
+	await expect
+		.poll(async () => {
+			await page.mouse.wheel(0, 600)
+			return page.evaluate(() => window.scrollY)
+		})
+		.toBeGreaterThan(before)
 })
 
 test("the 320 px layout holds with each example open", async ({ page }) => {
