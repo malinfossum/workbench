@@ -113,8 +113,8 @@ textarea:disabled,
 	position: absolute;
 	top: 0;
 	left: 0;
-	display: flex;
-	align-items: center;
+	/* Centers the text without flex, which would drop the spaces around inline markup. */
+	align-content: center;
 	min-block-size: var(--control-height);
 	padding: var(--space-2) var(--space-3);
 	background: var(--surface-3);
