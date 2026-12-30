@@ -39,6 +39,7 @@
 			"nursery": {
 				"noFloatingPromises": "error",
 				"noMisusedPromises": "error",
+				"noPlaywrightMissingAwait": "error",
 				"useExhaustiveSwitchCases": "error"
 			}
 		}

@@ -151,20 +151,21 @@ and do not add a second one.
 
 ## Linting
 
-`biome.json` is stricter than Biome's recommended set in four places. `noExplicitAny` is raised from a warning to an error, and three rules are added:
+`biome.json` is stricter than Biome's recommended set in five places. `noExplicitAny` is raised from a warning to an error, and four rules are added:
 
 | Rule | Fails on | Fix |
 | --- | --- | --- |
 | `noExplicitAny` | `any` as a type | Name the type, or take `unknown` and narrow it |
 | `noFloatingPromises` | A promise nobody waits for | `await` it or end it with `.catch()`. `void` in front only silences the lint, so keep it for a function that handles its own errors |
 | `noMisusedPromises` | `if (promise)`, or an async callback in an array's `forEach` | `await` it first, or use `for...of`. To check that an optional promise exists, write `if (pending !== undefined)` |
+| `noPlaywrightMissingAwait` | An async `expect` or a `test.step` without `await`, in the Playwright and the component tests | `await` it on the same line. An `expect` stored in a variable and awaited later is reported too |
 | `useExhaustiveSwitchCases` | A `switch` on a union type that misses a case | Add the case, or a `default` when the rest share one answer |
 
-The three added rules are in Biome's `nursery` group, so a new Biome version can change what they report. If one is renamed or moved to another group, `npm run lint` stops with "unknown key" and `biome.json` needs the new name.
+The four added rules are in Biome's `nursery` group, so a new Biome version can change what they report. If one is renamed or moved to another group, `npm run lint` stops with "unknown key" and `biome.json` needs the new name.
 
-The added rules only report what Biome can work out the type of, so a green lint is not proof. Values from libraries, the browser and hooks often pass. Check these by eye:
+Apart from `noPlaywrightMissingAwait`, the added rules only report what Biome can work out the type of, so a green lint is not proof. Values from libraries, the browser and hooks often pass. Check these by eye:
 
-- **Tests:** every Playwright action (`goto`, `click`, `press`) and every async `expect` needs an `await`. Without it, a test can pass before it has checked anything.
+- **Tests:** every Playwright action (`goto`, `click`, `press`) needs an `await`, and the lint does not report a missing one. Without it, the next line runs before the action is done.
 - **Event handlers and timers:** nothing waits for an async `onClick` or `setTimeout` callback. Handle the error inside, with `try/catch` or `.catch()`.
 - **Promises as conditions:** `if (!promise)` and an async callback in `some`, `every` or `find` pass.
 - **A `switch` on a value from a hook:** end it with `default: throw new Error(value satisfies never)`, and the type check fails on a missing case. For a `switch` on `state.kind`, write `state satisfies never`.
