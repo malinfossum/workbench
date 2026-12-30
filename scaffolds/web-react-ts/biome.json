@@ -65,5 +65,17 @@
 				"organizeImports": "on"
 			}
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["e2e/**"],
+			"linter": {
+				"rules": {
+					"nursery": {
+						"noPlaywrightMissingAwait": "error"
+					}
+				}
+			}
+		}
+	]
 }
