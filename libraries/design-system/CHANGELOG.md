@@ -3,6 +3,10 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
+## 3.15.4 (2026-12-31)
+
+A fix in `base/base.css`: `.skip-link` now takes its height from `--control-height` (44 px), like every other control. Before, padding and one line of text gave 41.6 px. The text is centered in the box, and a label that wraps still grows it.
+
 ## 3.15.3 (2026-12-28)
 
 A fix in `tokens/palettes/graphite.css`: graphite never set `--secondary-rgb`, so it inherited the warm default and `.btn-secondary` turned brown on a palette with no hue. It now uses `145 145 145` in dark mode and `124 124 124` in light mode, grays with the same luminance as the browns they replace. `--secondary`, `--secondary-soft`, the button edge and `--color-chart-2` follow. The zero-hue test now covers the secondary channel in both modes.

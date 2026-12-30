@@ -120,6 +120,14 @@ test("interactive controls are 44px, the touch-target floor", () => {
 	assert.match(read("components/button.css"), /\.icon-btn \{\s*inline-size: var\(--control-height\);/, ".icon-btn lost its floor");
 });
 
+test("the skip link takes the 44px floor, with its text centered in it", () => {
+	// Padding plus the line box gave 41.6px, and base.css is outside the control files above.
+	const rule = read("base/base.css").match(/^\.skip-link \{[^}]*\}/m)?.[0] ?? "";
+	for (const decl of ["min-block-size: var(--control-height);", "display: flex;", "align-items: center;"]) {
+		assert.ok(rule.includes(decl), `.skip-link needs ${decl}`);
+	}
+});
+
 test("single-line fields carry no block padding, so they share the 44px of .btn", () => {
 	// The floor test above stayed green while .input rendered 51.6px and .select 47px beside
 	// a 44px .btn: 0.75rem block padding on top of the 25.6px line box overshot min-height.
@@ -659,8 +667,8 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.15.3 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
-	assert.equal(read("VERSION").trim(), "3.15.3");
+test("VERSION is 3.15.4 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+	assert.equal(read("VERSION").trim(), "3.15.4");
 	const readme = read("README.md");
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "graphite", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);
