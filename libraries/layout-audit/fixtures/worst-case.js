@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const clone = (id) => $(id).content.firstElementChild.cloneNode(true);
 
 // A missing value takes its element with it. In a dl that is the whole pair, so no
-// label stands without a value. A card's own parts stay, since each one holds a slot.
+// label stands without a value. The name is required: its h3 holds the card's first slot.
 function fill(node, item) {
 	for (const el of node.querySelectorAll("[data-field]")) {
 		const value = item[el.dataset.field];
@@ -27,7 +27,11 @@ function fill(node, item) {
 
 const name = new URLSearchParams(location.search).get("data");
 const data = DATA[name];
-if (!data) throw new Error(`unknown data set "${name}"; use one of: ${Object.keys(DATA).join(", ")}`);
+if (!data) {
+	const message = `Add ?data= to the address, with one of: ${Object.keys(DATA).join(", ")}`;
+	$("title").textContent = message;
+	throw new Error(message);
+}
 
 $("title").textContent = data.title;
 $("area").append(...data.areas.map((area) => new Option(area)));

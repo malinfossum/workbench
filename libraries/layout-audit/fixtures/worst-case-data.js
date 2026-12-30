@@ -1,5 +1,6 @@
-/* Worst-case data for worst-case.html. Every value is made up, but each one could
-   turn up in a real register: no lorem ipsum and no 500-character words. */
+/* Worst-case data for worst-case.html. The services are made up, but each value
+   could turn up in a real register: no lorem ipsum and no 500-character words.
+   The three- and six-digit numbers are real public helplines, so never link them. */
 
 const SHORT = {
 	name: "Legevakt",
@@ -19,7 +20,7 @@ const LONG = {
 	address: "Kristoffer Brattbakkhaugens veg 1284 B, inngang fra parkeringsplassen bak idrettshallen, 2650 Østre Gausdal",
 	email: "familieveiledning.interkommunaltkompetansesenter@gudbrandsdalen.example.no",
 	hours: "Mandag, onsdag og fredag 08:00–15:30, tirsdag og torsdag 10:00–18:00, stengt i fellesferien",
-	phone: "Ring +47 61 00 00 00, tast 3 for veiledning",
+	phone: "Ring +47 00 00 00 00, tast 3 for veiledning",
 };
 
 const CONTACTS = ["Ring 113", "Ring 112", "Ring 110"];
@@ -41,12 +42,13 @@ export const DATA = {
 		contacts: ["Ring 113 ved akutt fare for liv og helse", "Alarmtelefonen for barn og unge, 116 111", "Ring 110"],
 		services: [LONG, LONG, LONG],
 	},
-	// Each field is missing once, beside a complete card, and then all the optional ones at once.
+	// Each field but the name is missing once, then all of them at once. A complete
+	// card follows every incomplete one, so the two always share a row on wide screens.
 	missing: {
 		...BASE,
 		services: [
 			SHORT,
-			...["tags", "about", "address", "email", "hours", "phone"].map((field) => ({ ...LONG, [field]: undefined })),
+			...["tags", "about", "address", "email", "hours", "phone"].flatMap((field) => [{ ...LONG, [field]: undefined }, SHORT]),
 			{ name: "Fastlege" },
 		],
 	},

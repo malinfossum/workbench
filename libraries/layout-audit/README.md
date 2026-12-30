@@ -101,4 +101,4 @@ In the browser pane, on the live preview:
 
 `fixtures/good.html` keeps every contract (with zero items, one item, long unbroken strings, Norwegian labels, hidden content and nested primitives); `fixtures/bad.html` breaks each one once. `fixtures/shift.html` moves its content after load, for the vitals test.
 
-`fixtures/worst-case.html` is one page with five data sets, picked with `?data=`: `none`, `one`, `many` (40 items), `long` (names and addresses as long as real ones get) and `missing` (each field left out once). Only the data changes, never the markup, so a failure points at the layout. A project can do the same with its own seed data: give `layoutSuite` one path per data set.
+`fixtures/worst-case.html` is one page with five data sets, picked with `?data=`: `none`, `one`, `many` (40 items), `long` (names and addresses as long as real ones get) and `missing` (each field but the name left out once). Only the data changes, never the markup, so a failure points at the layout. A project can do the same with its own seed data: give `layoutSuite` one path per data set.
