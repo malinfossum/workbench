@@ -126,7 +126,7 @@ test("the skip link takes the 44px floor, with its text centered in it", () => {
 	for (const decl of ["min-block-size: var(--control-height);", "align-content: center;"]) {
 		assert.ok(rule.includes(decl), `.skip-link needs ${decl}`);
 	}
-	assert.doesNotMatch(rule, /display:\s*(inline-)?flex/, "flex drops the spaces around inline markup in the label");
+	assert.doesNotMatch(rule, /display:\s*(inline-)?(flex|grid)/, "flex and grid drop the spaces around inline markup in the label");
 });
 
 test("single-line fields carry no block padding, so they share the 44px of .btn", () => {
