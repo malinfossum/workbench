@@ -23,13 +23,14 @@ const PAGE_LEVEL_RULES = {
 	"color-contrast": { enabled: false },
 }
 
-// A fresh document per test. `header` and `mount` mirror the app shell's
-// <header id="header"> and <main id="main">, so the view can be rendered
-// exactly as it is in index.html; `body` scans both at once.
+// A fresh document per test. `skipLink`, `header` and `mount` mirror the app
+// shell's <a id="skip-link">, <header id="header"> and <main id="main">, so
+// the view can be rendered exactly as it is in index.html; `body` scans all
+// three at once.
 export function createMount(lang = "en") {
 	const dom = new JSDOM(
 		`<!doctype html><html lang="${lang}"><head><title>test</title></head>` +
-			`<body><header id="header"></header><main id="main"></main></body></html>`,
+			`<body><a id="skip-link" href="#main"></a><header id="header"></header><main id="main"></main></body></html>`,
 		{ runScripts: "outside-only" }
 	)
 	// axe must run inside the document's own window, so it is injected the
@@ -38,6 +39,7 @@ export function createMount(lang = "en") {
 	const { document } = dom.window
 	return {
 		body: document.body,
+		skipLink: document.getElementById("skip-link"),
 		header: document.getElementById("header"),
 		mount: document.getElementById("main"),
 		close: () => dom.window.close(),

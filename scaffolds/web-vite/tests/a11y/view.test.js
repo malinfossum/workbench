@@ -35,7 +35,7 @@ afterEach(() => dom?.close())
 for (const lang of Object.keys(bundles)) {
 	test(`view renders without axe violations (${lang})`, async () => {
 		dom = createMount(lang)
-		const view = createView({ header: dom.header, main: dom.mount }, i18n)
+		const view = createView({ skipLink: dom.skipLink, header: dom.header, main: dom.mount }, i18n)
 		view.renderHeader(stateFor(lang))
 		view.render(stateFor(lang))
 		assert.deepEqual(await axeComponent(dom.body), [])
@@ -46,7 +46,7 @@ for (const lang of Object.keys(bundles)) {
 for (const name of ["lang", "theme", "currency"]) {
 	test(`the ${name} picker open has no axe violations`, async () => {
 		dom = createMount("en")
-		const view = createView({ header: dom.header, main: dom.mount }, i18n)
+		const view = createView({ skipLink: dom.skipLink, header: dom.header, main: dom.mount }, i18n)
 		view.renderHeader(stateFor("en"))
 		view.render(stateFor("en"))
 		const details = dom.header.querySelector(`details[data-picker="${name}"]`)

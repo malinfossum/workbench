@@ -1,6 +1,7 @@
 {
 	"app.title": "Project",
 	"app.tagline": "React + TS starter — replace Counter with your app.",
+	"skip.content": "Skip to content",
 	"picker.language": "Language",
 	"picker.theme": "Theme",
 	"picker.currency": "Currency",

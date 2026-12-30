@@ -5,7 +5,7 @@ Module-based MVC starter, Vite + Biome. Use this for personal projects and anyth
 ## What's included
 
 - Full design system (`design-system/`): tokens, primitives, components, compositions, utilities, theme
-- Translations (`i18n/` + `src/locales/`): `t()` in the view, English + Norwegian bundles, `<html lang>` and `<title>` kept in sync, prices through `money()`
+- Translations (`i18n/` + `src/locales/`): `t()` in the view, English + Norwegian bundles, `<html lang>`, `<title>` and the skip link kept in sync, prices through `money()`
 - Three header pickers (language, theme, currency) on one preference model, no-flash theme on first load
 - Mobile-first responsive baseline
 - Accessibility defaults (focus rings, reduced-motion, forced-colors, skip link)
@@ -51,7 +51,7 @@ Keep `--agent claude-code --copy`: without it the skill lands in `.agents/` with
 
 ## Folder layout
 
-- `index.html`: app shell, contains `<main id="main">`
+- `index.html`: app shell, contains the skip link, `<header id="header">` and `<main id="main">`
 - `src/main.js`: boots the app
 - `src/app.js`: wires `createModel` / `createView` / `createController`
 - `src/model/`, `src/view/`, `src/controller/`: MVC layers

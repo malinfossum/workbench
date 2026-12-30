@@ -6,7 +6,7 @@ React + TypeScript starter, Vite + Biome + Vitest. Use this for web projects bui
 
 - Full design system (`design-system/`): tokens, primitives, components, compositions, utilities, theme
 - shadcn/ui on Base UI and Tailwind 4 (`src/components/ui/`): button, dialog, dropdown-menu, popover, combobox, painted with the design-system tokens through `design-system/tokens/tailwind.css`, with three examples (ResetDialog, ExampleMenu, CurrencyCombobox) and a page-level status region
-- Translations (`i18n/` + `src/locales/`): `t()`, `plural()` and `money()` from `useI18n()`, English + Norwegian bundles, typed keys, `<html lang>` and the tab title kept in sync
+- Translations (`i18n/` + `src/locales/`): `t()`, `plural()` and `money()` from `useI18n()`, English + Norwegian bundles, typed keys, `<html lang>`, the tab title and the skip link kept in sync
 - Language, theme and currency pickers in the header (`PreferencesProvider` + `Header`), System as the default, no-flash theme on first load
 - Component → hook → service layering with a small Counter example (delete it when you start)
 - Strict TypeScript (`tsc --noEmit` runs before every build)

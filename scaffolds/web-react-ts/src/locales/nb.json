@@ -1,6 +1,7 @@
 {
 	"app.title": "Prosjekt",
 	"app.tagline": "React + TS-startpakke — bytt ut Counter med appen din.",
+	"skip.content": "Hopp til innhold",
 	"picker.language": "Språk",
 	"picker.theme": "Tema",
 	"picker.currency": "Valuta",

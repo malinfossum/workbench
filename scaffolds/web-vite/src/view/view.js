@@ -10,7 +10,9 @@
 
    Two roots: the header (wordmark + the three preference pickers) is
    rendered by renderHeader(state) and only when a preference changes;
-   everything else is render(state).
+   everything else is render(state). The skip link sits outside both, in
+   index.html; renderHeader sets its text, since only a language change
+   alters it.
    ====================================================================== */
 
 import { icon } from "../../design-system/components/icons.js"
@@ -31,7 +33,7 @@ function flagUrl(cc) {
 	return new URL(`../../design-system/assets/flags/${cc}.svg`, import.meta.url).href
 }
 
-export function createView({ header, main }, i18n) {
+export function createView({ skipLink, header, main }, i18n) {
 	const esc = escapeHtml
 
 	// Autonym with an upper-cased first letter; the code when the browser
@@ -180,6 +182,7 @@ export function createView({ header, main }, i18n) {
 	// theme, currency. A picker renders only when there is a choice to make.
 	function renderHeader(state) {
 		const t = (key, vars) => i18n.t(state.lang, key, vars)
+		skipLink.textContent = t("skip.content")
 		const pickers = [
 			state.languages.length > 1 ? languagePicker(state, t) : "",
 			THEME_OPTIONS.length > 1 ? themePicker(state, t) : "",
