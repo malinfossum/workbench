@@ -39,7 +39,6 @@
 			"nursery": {
 				"noFloatingPromises": "error",
 				"noMisusedPromises": "error",
-				"noPlaywrightMissingAwait": "error",
 				"useExhaustiveSwitchCases": "error"
 			}
 		}
@@ -66,5 +65,17 @@
 				"organizeImports": "on"
 			}
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["e2e/**"],
+			"linter": {
+				"rules": {
+					"nursery": {
+						"noPlaywrightMissingAwait": "error"
+					}
+				}
+			}
+		}
+	]
 }
