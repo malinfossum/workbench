@@ -79,12 +79,22 @@ test("the dialog traps focus and locks scroll", async ({ page }) => {
 	await expect(dialog).toBeVisible()
 
 	// Opening scrolled the trigger into view; from there, a wheel must not move the page.
+	// The wheel call resolves before the page scrolls, so a scroll gets half a second to land.
 	const before = await page.evaluate(() => window.scrollY)
 	await page.mouse.wheel(0, 600)
+	await page.waitForTimeout(500)
 	expect(await page.evaluate(() => window.scrollY)).toBe(before)
 	await page.keyboard.press("Escape")
 	await expect(dialog).toHaveCount(0)
 	await expect(page.locator("[data-slot=dialog-trigger]")).toBeFocused()
+
+	// With the dialog closed the same wheel moves the page, so it had room to scroll above.
+	await expect
+		.poll(async () => {
+			await page.mouse.wheel(0, 600)
+			return page.evaluate(() => window.scrollY)
+		})
+		.toBeGreaterThan(before)
 })
 
 test("the 320 px layout holds with each example open", async ({ page }) => {
