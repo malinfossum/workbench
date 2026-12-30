@@ -22,8 +22,12 @@ for (const [name, { title, areas, contacts, services }] of Object.entries(DATA))
 		// Every value in the data, so a mistyped field name can't drop one in silence.
 		await expect(page.locator("h1")).toHaveText(title);
 		const cards = await page.locator("#services > .card").allTextContents();
+		const rows = await page.locator("#saved > li").allTextContents();
 		services.forEach((service, i) => {
 			for (const value of Object.values(service).flat().filter(Boolean)) expect(cards[i]).toContain(value);
+			for (const value of [service.name, service.phone].filter(Boolean)) expect(rows[i]).toContain(value);
 		});
+		// A missing value takes its element with it.
+		await expect(page.locator("main [data-field]:empty")).toHaveCount(0);
 	});
 }

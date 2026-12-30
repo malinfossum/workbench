@@ -42,8 +42,9 @@ export const DATA = {
 		contacts: ["Ring 113 ved akutt fare for liv og helse", "Alarmtelefonen for barn og unge, 116 111", "Ring 110"],
 		services: [LONG, LONG, LONG],
 	},
-	// Each field but the name is missing once, then all of them at once. A complete
-	// card follows every incomplete one, so the two always share a row on wide screens.
+	// Each field but the name is missing once, then all of them at once. Complete and
+	// incomplete cards alternate, complete first, so from two columns up every
+	// incomplete card has a complete neighbor on its row.
 	missing: {
 		...BASE,
 		services: [

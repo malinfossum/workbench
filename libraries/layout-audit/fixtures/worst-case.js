@@ -28,7 +28,8 @@ function fill(node, item) {
 const name = new URLSearchParams(location.search).get("data");
 const data = DATA[name];
 if (!data) {
-	const message = `Add ?data= to the address, with one of: ${Object.keys(DATA).join(", ")}`;
+	const problem = name === null ? "Add ?data= to the address" : `Unknown data set "${name}"`;
+	const message = `${problem}, use one of: ${Object.keys(DATA).join(", ")}`;
 	$("title").textContent = message;
 	throw new Error(message);
 }
