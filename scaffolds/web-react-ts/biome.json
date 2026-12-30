@@ -32,7 +32,10 @@
 			"react": "recommended"
 		},
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"suspicious": {
+				"noExplicitAny": "error"
+			}
 		}
 	},
 	"javascript": {
