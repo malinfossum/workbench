@@ -35,6 +35,9 @@
 			"preset": "recommended",
 			"suspicious": {
 				"noExplicitAny": "error"
+			},
+			"nursery": {
+				"noFloatingPromises": "error"
 			}
 		}
 	},
