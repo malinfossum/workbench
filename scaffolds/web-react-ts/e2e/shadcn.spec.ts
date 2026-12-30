@@ -69,15 +69,12 @@ test("the dialog traps focus and locks scroll", async ({ page }) => {
 	await openDialog(page)
 	const dialog = page.getByRole("dialog")
 
-	// Focus never returns to the app behind the dialog. Base UI keeps two
-	// visually hidden dismiss buttons next to the dialog for touch screen
-	// readers, so "inside" means "not in #root", not "inside role=dialog".
+	// Focus never settles in the app behind the dialog. Between the last and the
+	// first control it passes through Base UI's focus guards, which send it back
+	// a moment later, so each Tab waits for focus inside before the next.
 	for (let i = 0; i < 6; i++) {
 		await page.keyboard.press("Tab")
-		const inApp = await page.evaluate(() =>
-			document.getElementById("root")?.contains(document.activeElement)
-		)
-		expect(inApp).toBe(false)
+		await expect(dialog.locator(":focus")).toHaveCount(1)
 	}
 	await expect(dialog).toBeVisible()
 
