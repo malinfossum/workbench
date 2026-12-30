@@ -44,7 +44,7 @@ function state({ chosen = {}, system = {}, languages = ["en", "nb"], currencies 
 	return model.state
 }
 
-test("escapeHtml neutralises the five HTML characters", () => {
+test("escapeHtml neutralizes the five HTML characters", () => {
 	assert.equal(
 		escapeHtml(`<a href="x" title='y'>&</a>`),
 		"&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;&lt;/a&gt;"
