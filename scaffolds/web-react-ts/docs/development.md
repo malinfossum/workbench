@@ -156,18 +156,18 @@ and do not add a second one.
 | Rule | Fails on | Fix |
 | --- | --- | --- |
 | `noExplicitAny` | `any` as a type | Name the type, or take `unknown` and narrow it |
-| `noFloatingPromises` | A promise nobody waits for | `await` it, end it with `.catch()`, or write `void` in front when a failure can be ignored |
+| `noFloatingPromises` | A promise nobody waits for | `await` it or end it with `.catch()`. `void` in front only silences the lint, so keep it for a function that handles its own errors |
 | `noMisusedPromises` | `if (promise)`, or an async callback in an array's `forEach` | `await` it first, or use `for...of` |
 | `useExhaustiveSwitchCases` | A `switch` on a union type that misses a case | Add the case, or a `default` when the rest share one answer |
 
 The three added rules are in Biome's `nursery` group, so a new Biome version can change what they report. If one is renamed or moved to another group, `npm run lint` stops with "unknown key" and `biome.json` needs the new name.
 
-A green lint does not cover these, so check them by eye:
+The added rules only report what Biome can work out the type of, so a green lint is not proof. Values from libraries, the browser and hooks often pass. Check these by eye:
 
-- **Event handlers and timers:** nothing waits for an async `onClick` or `setTimeout` callback, and no rule reports it. Handle the error inside, with `try/catch` or `.catch()`.
-- **Browser calls:** `noFloatingPromises` misses some of them, `navigator.clipboard.writeText()` among them.
-- **Other conditions and loops:** `if (!promise)`, `if (promise && x)` and `forEach` on a `Set` pass.
-- **A `switch` on `useState` or `useMemo` values:** a missing case passes the lint. End it with `default: throw new Error(value satisfies never)`, and the type check fails instead.
+- **Tests:** every Playwright call and every async `expect` needs an `await`. Without it, a test can pass before it has checked anything.
+- **Event handlers and timers:** nothing waits for an async `onClick` or `setTimeout` callback. Handle the error inside, with `try/catch` or `.catch()`.
+- **Promises as conditions:** `if (!promise)`, `if (promise && x)` and an async callback in `some`, `every` or `find` all pass.
+- **A `switch` on a value from a hook:** end it with `default: throw new Error(value satisfies never)`, and the type check fails on a missing case.
 
 ## Testing
 
