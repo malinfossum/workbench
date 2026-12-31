@@ -129,6 +129,23 @@ test("the skip link takes the 44px floor, with its text centered in it", () => {
 	assert.doesNotMatch(rule, /display:\s*(inline-)?(flex|grid)/, "flex and grid drop the spaces around inline markup in the label");
 });
 
+test("the skip link draws its whole focus ring inside its box", () => {
+	// It sits at 0,0, so the base ring (2px outside the box) lost its top and left sides.
+	const base = read("base/base.css");
+	const rule = base.match(/^\.skip-link:focus-visible \{[^}]*\}/m)?.[0] ?? "";
+	const px = (re, css) => Number(css.match(re)?.[1] ?? Number.NaN);
+	const width = px(/^:focus-visible \{[^}]*outline: (\d+)px/m, base);
+	const offset = px(/outline-offset: (-?\d+)px;/, rule);
+	assert.ok(offset <= -width, `offset ${offset}px must pull the ${width}px outline inside the box`);
+	assert.ok(rule.includes("box-shadow: inset var(--shadow-focus);"), "the halo must move inside with the outline");
+	assert.doesNotMatch(rule, /outline: *none/);
+	// Inside the box the ring is seen against the link's own fill, not the page (SC 1.4.11).
+	for (const { label, map } of paletteContexts(TOKENS)) {
+		const c = contrast(tokenColor(map, "--accent-strong"), tokenColor(map, "--surface-3"));
+		assert.ok(c >= 3, `${label}: focus ring on --surface-3 is ${c.toFixed(2)}:1 (needs >=3)`);
+	}
+});
+
 test("single-line fields carry no block padding, so they share the 44px of .btn", () => {
 	// The floor test above stayed green while .input rendered 51.6px and .select 47px beside
 	// a 44px .btn: 0.75rem block padding on top of the 25.6px line box overshot min-height.
@@ -668,8 +685,8 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.15.4 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
-	assert.equal(read("VERSION").trim(), "3.15.4");
+test("VERSION is 3.15.5 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+	assert.equal(read("VERSION").trim(), "3.15.5");
 	const readme = read("README.md");
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "graphite", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);

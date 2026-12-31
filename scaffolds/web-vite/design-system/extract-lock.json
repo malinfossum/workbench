@@ -1,9 +1,9 @@
 {
   "library": "design-system",
-  "version": "3.15.4",
+  "version": "3.15.5",
   "files": {
     "DESIGN.md": "sha256-f8cb232828b96652cca9b4080dafd8acd0e940072d641f97dc7347fd9c2dd2bc",
-    "VERSION": "sha256-21410802e9756e06cfaf855d1cc567d6834e58cea12698037f4b726848d6b115",
+    "VERSION": "sha256-6ae98931eabe7c7bcfaf750614feb1a36c181308793187b77cc884f96fd3356f",
     "assets/flags/LICENSE": "sha256-9ef248a32ebbb1587b7c4caa3203a33065de29aa6098a6933bad67de2057e72f",
     "assets/flags/dk.svg": "sha256-a046fb2c8845158ff43c0e648cd948f7e03acea9baf17e72bf4c0b5ab86a1f10",
     "assets/flags/eu.svg": "sha256-ab8ecf50455aa0d03b8680dcdc88697c5ab363fb0382d6f52b8dfa73a5bca96b",
@@ -37,7 +37,7 @@
     "assets/fonts/sora-latin-600-normal.woff2": "sha256-fa9ab76f30510ad92153c6d6d72d0508884b85e9f0148abdfa963231b2a4845a",
     "assets/fonts/space-grotesk-latin-500-normal.woff2": "sha256-1b1a8131d9edf975d9decee81e2f2bf504812f7a4f498e5500f28a613e22e64c",
     "assets/fonts/space-grotesk-latin-700-normal.woff2": "sha256-35f8aec56cfd5cbfdb03cc68733a54a0b05bb3617ffcd5fd332badc0b045ca55",
-    "base/base.css": "sha256-4398e25d209a5cdb2ae5964c69e4b111efbe3eb3782183c1ad08270b273cc8b9",
+    "base/base.css": "sha256-65b798462d83829b2a83dfb0e7d9bee02198fdc3be1758ca5f4d3ced8ef675ea",
     "base/reset.css": "sha256-c58a9ee670d63bd16c9e309b63c8fec2df61b993531896e97a9bfc48e1e5af5f",
     "components/alert.css": "sha256-9633b1103b7603f5f35eacfd6a46435aa8b5d9849e5e4936428ef215fa0b726d",
     "components/badge.css": "sha256-6784a1f4ecc2bbd24fde0d3f0c2e98a7e8b9c7e62192f0657888ade6d76d1930",

@@ -3,6 +3,10 @@
 Versions track the `VERSION` file. Consumers: compare your extracted copy's version, then
 re-run `node tools/extract.mjs design-system <target>` to catch up.
 
+## 3.15.5 (2026-12-31)
+
+A fix in `base/base.css`: the focused `.skip-link` now shows its focus ring on all four sides. The link sits in the top left corner of the window and the ring was drawn outside its box, so the top and left sides fell off screen. The outline and its halo are now drawn inside the box, at the same width and spacing as the base ring. A test keeps the ring at 3:1 or more against the link's own fill in every palette.
+
 ## 3.15.4 (2026-12-31)
 
 A fix in `base/base.css`: `.skip-link` now takes its height from `--control-height` (44 px), like the buttons and inputs. Before, padding and one line of text gave 41.6 px. The text is centered in the box, and a label that wraps still grows it.

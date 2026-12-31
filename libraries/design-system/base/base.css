@@ -126,6 +126,9 @@ textarea:disabled,
 }
 .skip-link:focus-visible {
 	transform: translateY(0);
+	/* The base ring mirrored inward: outside the box, its top and left would fall off the window. */
+	outline-offset: -4px;
+	box-shadow: inset var(--shadow-focus);
 }
 
 /* Reduced motion: kill animations and instant scroll */
