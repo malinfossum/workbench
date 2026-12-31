@@ -139,7 +139,8 @@ test("the skip link draws its whole focus ring inside its box", () => {
 	assert.ok(offset <= -width, `offset ${offset}px must pull the ${width}px outline inside the box`);
 	assert.ok(rule.includes("box-shadow: inset var(--shadow-focus);"), "the halo must move inside with the outline");
 	assert.doesNotMatch(rule, /outline: *none/);
-	// Inside the box the ring is seen against the link's own fill, not the page (SC 1.4.11).
+	// The inner edge of the ring meets the link's own fill, not the page (SC 1.4.11). Its outer
+	// edge meets the halo, as the base ring's inner edge does on every other control.
 	for (const { label, map } of paletteContexts(TOKENS)) {
 		const c = contrast(tokenColor(map, "--accent-strong"), tokenColor(map, "--surface-3"));
 		assert.ok(c >= 3, `${label}: focus ring on --surface-3 is ${c.toFixed(2)}:1 (needs >=3)`);
