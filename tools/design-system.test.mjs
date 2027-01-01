@@ -186,14 +186,15 @@ test("every button label clears 4.5:1 on its own fill, at rest and on hover", ()
 
 test("a pressed button has a readable label and the whole focus ring, and a ghost button shows its hover", () => {
 	const css = `\n${read("components/button.css")}`;
-	const pressed = css.match(/\n\.btn\[aria-pressed="true"\] \{([^}]*)\}/)?.[1] ?? "";
-	assert.match(pressed, /\tcolor: var\(--text\);/, "a pressed primary must drop --on-accent");
+	assert.match(css, /\n\.btn-primary\[aria-pressed="true"\] \{\s*color: var\(--text\);/, "a pressed primary must drop --on-accent");
 	const focused = css.match(/\n\.btn\[aria-pressed="true"\]:focus-visible \{([^}]*)\}/)?.[1] ?? "";
 	assert.match(focused, /inset 0 0 0 1px var\(--accent\),\s*var\(--shadow-focus\);/);
 	assert.match(css, /\n\.btn-ghost:hover \{[^}]*background: var\(--surface-5\);/);
 	for (const { label, map } of paletteContexts(TOKENS)) {
-		// The dark --accent-soft wash on the lightest surface; the light one is weaker.
-		const c = contrast(colorOf("color-mix(in srgb, var(--accent) 16%, var(--elevated-bg))", map), colorOf("var(--text)", map));
+		// The dark wash is translucent, so lay it over the raised surface it can sit on.
+		const alpha = map.get("--accent-soft").match(/\/ (\d+)%\)$/)?.[1];
+		const fill = alpha ? `color-mix(in srgb, var(--accent) ${alpha}%, var(--elevated-bg))` : "var(--accent-soft)";
+		const c = contrast(colorOf(fill, map), colorOf("var(--text)", map));
 		assert.ok(c >= 4.5, `${label}: a pressed label is ${c.toFixed(2)}:1 (needs >=4.5)`);
 	}
 });
@@ -550,7 +551,8 @@ test("toggle buttons: the pressed state differs by edge weight, not only hue", (
 	const pressed = css.match(/\.btn\[aria-pressed="true"\] \{([^}]*)\}/s)?.[1];
 	assert.ok(pressed, 'button.css must style .btn[aria-pressed="true"]');
 	assert.match(pressed, /box-shadow: inset 0 0 0 1px var\(--accent\);/);
-	assert.match(css, /forced-colors: active[^}]*\{\s*\.btn\[aria-pressed="true"\] \{[^}]*background: Highlight;/s);
+	// :focus-visible is listed too, or its halo outranks the reset and keeps the theme's color.
+	assert.match(css, /forced-colors: active[^}]*\{\s*\.btn\[aria-pressed="true"\],\s*\.btn\[aria-pressed="true"\]:focus-visible \{[^}]*background: Highlight;[^}]*box-shadow: none;/s);
 	// Same specificity as the variants and :hover, so it must come after them.
 	assert.ok(css.indexOf('.btn[aria-pressed="true"]') > css.indexOf(".btn-danger {"), "pressed rule must follow the variants");
 });
