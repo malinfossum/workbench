@@ -167,7 +167,7 @@ test("a text button is drawn at --button-height but is still --control-height to
 
 test("every button label clears 4.5:1 on its own fill, at rest and on hover", () => {
 	const css = `\n${read("components/button.css")}`;
-	const rule = (selector, property) => css.match(new RegExp(`\\n${selector.replace(/[.:]/g, "\\$&")} \\{[^}]*?[\\t;]${property}: ([^;]+);`, "s"))?.[1];
+	const rule = (selector, property) => css.match(new RegExp(`\\n${selector.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")} \\{[^}]*?[\\t;]${property}: ([^;]+);`, "s"))?.[1];
 	for (const { label, map } of paletteContexts(TOKENS)) {
 		for (const [name, fill, ink] of [
 			[".btn", rule(".btn", "background"), rule(".btn", "color")],
