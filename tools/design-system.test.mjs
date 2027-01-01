@@ -184,6 +184,20 @@ test("every button label clears 4.5:1 on its own fill, at rest and on hover", ()
 	}
 });
 
+test("a pressed button has a readable label and the whole focus ring, and a ghost button shows its hover", () => {
+	const css = `\n${read("components/button.css")}`;
+	const pressed = css.match(/\n\.btn\[aria-pressed="true"\] \{([^}]*)\}/)?.[1] ?? "";
+	assert.match(pressed, /\tcolor: var\(--text\);/, "a pressed primary must drop --on-accent");
+	const focused = css.match(/\n\.btn\[aria-pressed="true"\]:focus-visible \{([^}]*)\}/)?.[1] ?? "";
+	assert.match(focused, /inset 0 0 0 1px var\(--accent\),\s*var\(--shadow-focus\);/);
+	assert.match(css, /\n\.btn-ghost:hover \{[^}]*background: var\(--surface-5\);/);
+	for (const { label, map } of paletteContexts(TOKENS)) {
+		// The dark --accent-soft wash on the lightest surface; the light one is weaker.
+		const c = contrast(colorOf("color-mix(in srgb, var(--accent) 16%, var(--elevated-bg))", map), colorOf("var(--text)", map));
+		assert.ok(c >= 4.5, `${label}: a pressed label is ${c.toFixed(2)}:1 (needs >=4.5)`);
+	}
+});
+
 test("--danger-text clears 4.5:1 on every surface, also under the 10% danger wash of a focused menu item", () => {
 	for (const { label, map } of paletteContexts(TOKENS)) {
 		const ink = colorOf("var(--danger-text)", map);

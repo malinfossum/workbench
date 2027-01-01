@@ -9,6 +9,8 @@
      keep pr-8 for the indicator)
    - outline-hidden on the positioner and the popup, never the outline
      reset utility
+   - destructive items use text-danger-text, not text-destructive, which can
+     be under 4.5:1 on the popup
    - dark: variants dropped; the content already paints bg-popover
    ====================================================================== */
 

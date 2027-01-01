@@ -68,8 +68,8 @@
 	background: color-mix(in srgb, var(--danger) 18%, var(--button-base));
 }
 /* No fill, or no visible label: here the edge is what identifies the button, so it
-   carries SC 1.4.11's 3:1 (#16). A primary icon button has its accent fill instead;
-   :where() keeps the rule as light as one class. */
+   carries SC 1.4.11's 3:1 (#16). A primary icon button keeps its accent edge: the icon
+   itself clears 4.5:1 on the fill. :where() keeps the rule as light as one class. */
 .btn-ghost,
 .icon-btn:where(:not(.btn-primary)) {
 	border-color: var(--control-border);
@@ -89,6 +89,8 @@
 .btn[aria-pressed="true"] {
 	background: var(--accent-soft);
 	border-color: var(--accent);
+	/* A primary's own ink is made for the solid fill. */
+	color: var(--text);
 	box-shadow: inset 0 0 0 1px var(--accent);
 }
 .btn[aria-pressed="true"]:focus-visible {
@@ -97,10 +99,12 @@
 		var(--shadow-focus);
 }
 @media (forced-colors: active) {
-	.btn[aria-pressed="true"] {
+	.btn[aria-pressed="true"],
+	.btn[aria-pressed="true"]:focus-visible {
 		forced-color-adjust: none;
 		background: Highlight;
 		border-color: Highlight;
+		box-shadow: none;
 		color: HighlightText;
 	}
 }
