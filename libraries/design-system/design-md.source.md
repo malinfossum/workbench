@@ -53,7 +53,7 @@ Accent:
 - Use the accent for the primary action, the active nav state, focus and selection, and progress emphasis.
 - Don't use it for large page backgrounds, decorative gradients or random card fills.
 
-Edges: `--control-border` is the edge of an interactive control (inputs, selects, bordered buttons) and clears 3:1 on the page, on cards, on `--elevated-bg` and on the field fill `--surface-2`. `--border`, `--border-strong`, `--border-soft` and `--line` are decorative and never carry a control on their own.
+Edges: `--control-border` is the edge of an interactive control (inputs, selects, ghost and icon buttons) and clears 3:1 on the page, on cards, on `--elevated-bg` and on the field fill `--surface-2`. A filled text button has the soft `--button-edge` and `--button-shadow` instead, because its label identifies it. `--border`, `--border-strong`, `--border-soft` and `--line` are decorative and never carry a control on their own.
 
 Palettes: set `data-palette` on `<html>`. Each row is the resolved value in that palette and theme:
 
@@ -75,7 +75,7 @@ Type skins: set `data-typeskin` on `<html>`.
 
 ## Layout
 
-Space with the scale, never raw lengths. Every control is at least `--control-height` tall, and it grows with zoomed text.
+Space with the scale, never raw lengths. Every control is at least `--control-height` tall to hit, and it grows with zoomed text. With a mouse, a text button is drawn at `--button-height`.
 
 <!-- tokens:spacing -->
 

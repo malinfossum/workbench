@@ -10,11 +10,11 @@ Every component has the same five-line block, so a review can check it line by l
 Token hygiene (no raw colors, logical properties, `:focus-visible` rings) is checked in workbench by `node tools/check-tokens.mjs`.
 
 ## Buttons
-- **Do:** primary for the one main action on a view; secondary for an alternative; ghost for low-priority actions; danger for destructive ones. A label starts with a verb.
+- **Do:** primary for the one main action on a view; plain `.btn` for the rest; secondary for an alternative that needs a hint of color; ghost for low-priority actions; danger for destructive ones. A label starts with a verb. A text button beside a field or an icon button goes in a `.control-row`, which makes them all 44 px. Stacked text buttons keep `--space-2` between them.
 - **Don't:** use a button to go to another page (that's a link), or put two primaries side by side.
-- **WCAG:** 1.4.3, 1.4.11, 2.4.7 Focus Visible, 2.5.8 Target Size (house bar 44 px via `--control-height`), 4.1.2 Name, Role, Value.
+- **WCAG:** 1.4.3, 1.4.11, 2.4.7 Focus Visible, 2.5.8 Target Size (house bar 44 px to hit via `--control-height`; a text button is drawn 36 px tall with a mouse, `--button-height`), 4.1.2 Name, Role, Value.
 - **States:** rest, hover, active, `:focus-visible`, pressed (`aria-pressed`), disabled, forced colors.
-- **Ratio:** label 4.5:1 on its fill in every state; a ghost or secondary edge 3:1 against the page.
+- **Ratio:** label 4.5:1 on its fill in every state; a ghost or icon button's edge 3:1 against the page. The edge of a filled text button is soft, because its label identifies it; `prefers-contrast: more` brings the 3:1 edge back.
 
 ## Icons
 - **Do:** `icon(name)` from `components/icons.js`. 20 px inside controls; 48 px for empty states, and let the stroke ramp thin it. The control carries the name (visible label, or `aria-label` on `.icon-btn`): the icon is decorative.

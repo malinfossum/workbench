@@ -451,7 +451,7 @@ const GALLERY_SECTIONS = [
           note: "Visible text names the action; an icon-only button carries an aria-label.",
           classes: [".btn", ".icon-btn"],
           demo: `
-            <div class="cluster">
+            <div class="control-row">
               <button class="btn btn-primary" type="button">${icon("plus")} Add record</button>
               <button class="btn btn-secondary" type="button">${icon("search")} Search</button>
               <button class="btn btn-ghost" type="button">${icon("calendar")} Pick a date</button>

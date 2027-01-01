@@ -84,8 +84,9 @@ a:where(:not(nav a, footer a, .site-footer a, .btn, .skip-link, [role])) {
 	text-underline-offset: 0.2em;
 }
 
-a:hover,
-a:focus-visible {
+/* Not .btn: a button built as a link keeps its own ink, which is made for its fill. */
+a:where(:not(.btn)):hover,
+a:where(:not(.btn)):focus-visible {
 	color: var(--text);
 	text-decoration: underline;
 	text-underline-offset: 0.2em;

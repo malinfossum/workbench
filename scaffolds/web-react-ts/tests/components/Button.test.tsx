@@ -83,7 +83,8 @@ test("the cascade: rounded-md is the DS 8 px, and a .btn takes a Tailwind margin
 	expect(computed(radius, "border-radius")).toBe("8px")
 	const btn = screen.container.querySelector(".btn") as Element
 	expect(computed(btn, "margin-top")).toBe("16px")
-	expect(heightOf(btn)).toBe(44)
+	// Drawn at --button-height with a mouse; 44 px to hit (design-system/components/button.css).
+	expect(heightOf(btn)).toBe(36)
 })
 
 test("a brand palette recolors the Button through the bridge", async () => {
