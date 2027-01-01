@@ -33,9 +33,10 @@ test("--control-height is declared once, at least 2.75rem (44 px)", () => {
 });
 
 test("every control takes its floor from --control-height as min-block-size, never a literal", () => {
-	for (const file of ["components/button.css", "components/input.css", "components/tabs.css", "components/picker.css"]) {
+	// A button reads --button-height, which the button test in design-system.test.mjs covers.
+	for (const [file, token] of [["components/button.css", "--button-height"], ["components/input.css", "--control-height"], ["components/tabs.css", "--control-height"], ["components/picker.css", "--control-height"]]) {
 		const css = read(file);
-		assert.match(css, /min-block-size: var\(--control-height\);/, `${file} must use min-block-size: var(--control-height)`);
+		assert.ok(css.includes(`min-block-size: var(${token});`), `${file} must use min-block-size: var(${token})`);
 		assert.doesNotMatch(css, /min-height:\s*2\.75rem/, `${file} still carries the literal 2.75rem`);
 	}
 	// An icon button has no label to stretch it, so its width is its whole hit area.

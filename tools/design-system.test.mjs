@@ -112,7 +112,7 @@ test("interactive controls are 44px, the touch-target floor", () => {
 	// token, the token is at least 2.75rem (raising it passes, dropping it fails) and
 	// .icon-btn takes the token as its inline size.
 	const FLOOR_REM = 2.75;
-	for (const file of ["components/button.css", "components/input.css", "components/tabs.css"]) {
+	for (const file of ["components/input.css", "components/tabs.css"]) {
 		assert.match(read(file), /min-block-size: var\(--control-height\);/, `${file}: the control lost its floor`);
 	}
 	const token = Number(read("tokens/spacing.css").match(/--control-height:\s*([\d.]+)rem;/)?.[1]);
@@ -144,6 +144,43 @@ test("the skip link draws its whole focus ring inside its box", () => {
 	for (const { label, map } of paletteContexts(TOKENS)) {
 		const c = contrast(tokenColor(map, "--accent-strong"), tokenColor(map, "--surface-3"));
 		assert.ok(c >= 3, `${label}: focus ring on --surface-3 is ${c.toFixed(2)}:1 (needs >=3)`);
+	}
+});
+
+test("a text button is drawn at --button-height but is still --control-height to hit", () => {
+	// 3.16.0: a mouse user sees a 36 px button and can hit 44 px of it. Everywhere the drawn
+	// height matters more (touch, icon-only, beside a field) --button-height is the full
+	// --control-height, and the hit area collapses to the button's own edge.
+	const css = read("components/button.css").replace(/\/\*[\s\S]*?\*\//g, "");
+	const height = Number(read("tokens/spacing.css").match(/--button-height:\s*([\d.]+)rem;/)?.[1]);
+	assert.ok(height >= 2.25, `--button-height is ${height}rem, under 2.25rem (36 px)`);
+	assert.match(css, /\.btn \{[^}]*position: relative;[^}]*min-block-size: var\(--button-height\);/s);
+	const hit = css.match(/\.btn::after \{([^}]*)\}/s)?.[1];
+	assert.ok(hit, "button.css must draw the hit area with .btn::after");
+	assert.match(hit, /position: absolute;/);
+	assert.match(hit, /inset: calc\(\(var\(--button-height\) - var\(--control-height\)\) \/ 2 - 1px\) -1px;/);
+	assert.match(css, /@media \(pointer: coarse\) \{\s*:root \{\s*--button-height: var\(--control-height\);/);
+	assert.match(css, /\.icon-btn,\s*:is\(\.control-row, \.switcher, \.row-list, \.card-grid, \[data-align\]\) \{\s*--button-height: var\(--control-height\);/);
+	// The hit area must not steal the focus ring: .btn sets a box-shadow of its own.
+	assert.match(css, /\.btn:focus-visible \{[^}]*box-shadow: var\(--shadow-focus\);/s);
+});
+
+test("every button label clears 4.5:1 on its own fill, at rest and on hover", () => {
+	const css = `\n${read("components/button.css")}`;
+	const rule = (selector, property) => css.match(new RegExp(`\\n${selector.replace(/[.:]/g, "\\$&")} \\{[^}]*?[\\t;]${property}: ([^;]+);`, "s"))?.[1];
+	for (const { label, map } of paletteContexts(TOKENS)) {
+		for (const [name, fill, ink] of [
+			[".btn", rule(".btn", "background"), rule(".btn", "color")],
+			[".btn:hover", rule(".btn:hover", "background"), rule(".btn", "color")],
+			[".btn-secondary", rule(".btn-secondary", "background"), rule(".btn", "color")],
+			[".btn-secondary:hover", rule(".btn-secondary:hover", "background"), rule(".btn", "color")],
+			[".btn-danger", rule(".btn-danger", "background"), rule(".btn-danger", "color")],
+			[".btn-danger:hover", rule(".btn-danger:hover", "background"), rule(".btn-danger", "color")],
+		]) {
+			assert.ok(fill && ink, `${name} must set its fill and ink`);
+			const c = contrast(colorOf(fill, map), colorOf(ink, map));
+			assert.ok(c >= 4.5, `${label}: ${name} label is ${c.toFixed(2)}:1 (needs >=4.5)`);
+		}
 	}
 });
 
@@ -196,16 +233,16 @@ test("control boundaries carry --control-border and clear SC 1.4.11's 3:1 in eve
 
 	// Wiring: the interactive boundary is the token, never the decorative --border.
 	assert.match(input, /\.input,\n\.textarea,\n\.select \{[^}]*border: 1px solid var\(--control-border\);/s);
-	assert.match(button, /\.btn \{[^}]*border: 1px solid var\(--control-border\);/s);
+	// A text button is identified by its label, which 1.4.11 accepts, so its edge is soft
+	// (3.16.0). Without a fill or without a visible label the edge does the work again.
+	assert.match(button, /\.btn \{[^}]*border: 1px solid var\(--button-edge\);/s);
+	assert.match(button, /\.btn-ghost,\s*\.icon-btn \{[^}]*border-color: var\(--control-border\);/s);
+	assert.match(button, /prefers-contrast: more\) \{[^}]*--button-edge: var\(--control-border\);/s);
 	for (const file of ["components/input.css", "components/button.css"]) {
 		for (const legacy of ["var(--border)", "var(--border-strong)"]) {
 			assert.ok(!read(file).includes(legacy), `${file} still points a control boundary at ${legacy}`);
 		}
 	}
-	const secondaryBorder = button.match(/\.btn-secondary \{[^}]*?border-color: ([^;]+);/s)?.[1];
-	const dangerBorder = button.match(/\.btn-danger \{[^}]*?border-color: ([^;]+);/s)?.[1];
-	assert.ok(secondaryBorder?.includes("--control-border"), ".btn-secondary border must derive from --control-border");
-	assert.ok(dangerBorder?.includes("--control-border"), ".btn-danger border must derive from --control-border");
 
 	// The floor itself: 3:1 against the page ground, the field fill (--surface-2), cards
 	// and raised surfaces, per scope. The issue's measured table, turned into an assertion.
@@ -218,8 +255,6 @@ test("control boundaries carry --control-border and clear SC 1.4.11's 3:1 in eve
 		];
 		for (const [what, value] of [
 			["--control-border", map.get("--control-border")],
-			[".btn-secondary border", secondaryBorder],
-			[".btn-danger border", dangerBorder],
 		]) {
 			const rgb = colorOf(value, map);
 			assert.ok(rgb, `${label}: ${what} (${value}) is not a color`);
@@ -686,8 +721,8 @@ test("brand marks: filled currentColor SVGs with provenance, inert, and an unkno
 	assert.equal(brandIcon("constructor"), "", "a prototype name is not a mark");
 });
 
-test("VERSION is 3.15.5 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
-	assert.equal(read("VERSION").trim(), "3.15.5");
+test("VERSION is 3.16.0 and README documents the identity, the icon set, the file picker, toggle buttons, the pickers, the Tailwind bridge, the layout primitives, the site footer and DESIGN.md", () => {
+	assert.equal(read("VERSION").trim(), "3.16.0");
 	const readme = read("README.md");
 	for (const needle of ["Sora", "Figtree", "data-typeskin", "fraunces", "instrument", "nordic", "Daily", "hugin", "classic", "graphite", "kenaz", "icons.js", "file-input-hidden", "aria-pressed", "picker.js", "preferences.js", "data-theme-set", "circle-flags", "tailwind.css", "@theme inline", "--color-input", "shadow-ring", "control-row", "switcher", "row-list", "card-grid", "--control-height", "data-align", "layout-audit", "site-footer", "theme-pill", "tooltip.js", "brand-icons.js", "data-theme-status", "data-tips", "Icons or text", "DESIGN.md", "design-md.source.md"]) {
 		assert.ok(readme.includes(needle), `README should mention ${needle}`);
