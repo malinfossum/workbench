@@ -184,6 +184,25 @@ test("every button label clears 4.5:1 on its own fill, at rest and on hover", ()
 	}
 });
 
+test("--danger-text clears 4.5:1 on every surface, also under the 10% danger wash of a focused menu item", () => {
+	for (const { label, map } of paletteContexts(TOKENS)) {
+		const ink = colorOf("var(--danger-text)", map);
+		for (const surface of ["--page-bg", "--surface-2", "--card-bg", "--elevated-bg"]) {
+			for (const fill of [`var(${surface})`, `color-mix(in srgb, var(--danger) 10%, var(${surface}))`]) {
+				const c = contrast(colorOf(fill, map), ink);
+				assert.ok(c >= 4.5, `${label}: --danger-text on ${fill} is ${c.toFixed(2)}:1 (needs >=4.5)`);
+			}
+		}
+	}
+});
+
+test("a button built as a link keeps its own label color on hover and focus", () => {
+	// a:hover outranks .btn-primary, so without the exclusion the label turned --text on the accent fill.
+	const base = read("base/base.css");
+	assert.match(base, /a:where\(:not\(\.btn\)\):hover,\s*a:where\(:not\(\.btn\)\):focus-visible \{/);
+	assert.doesNotMatch(base, /\na:(hover|focus-visible)/);
+});
+
 test("single-line fields carry no block padding, so they share the 44px of .btn", () => {
 	// The floor test above stayed green while .input rendered 51.6px and .select 47px beside
 	// a 44px .btn: 0.75rem block padding on top of the 25.6px line box overshot min-height.
@@ -236,8 +255,9 @@ test("control boundaries carry --control-border and clear SC 1.4.11's 3:1 in eve
 	// A text button is identified by its label, which 1.4.11 accepts, so its edge is soft
 	// (3.16.0). Without a fill or without a visible label the edge does the work again.
 	assert.match(button, /\.btn \{[^}]*border: 1px solid var\(--button-edge\);/s);
-	assert.match(button, /\.btn-ghost,\s*\.icon-btn \{[^}]*border-color: var\(--control-border\);/s);
-	assert.match(button, /prefers-contrast: more\) \{[^}]*--button-edge: var\(--control-border\);/s);
+	assert.match(button, /\.btn-ghost,\s*\.icon-btn:where\(:not\(\.btn-primary\)\) \{[^}]*border-color: var\(--control-border\);/s);
+	// The tinted variants set their own edge, so the token alone doesn't reach them.
+	assert.match(button, /prefers-contrast: more\) \{[^}]*--button-edge: var\(--control-border\);\s*\}\s*\.btn-secondary,\s*\.btn-danger \{\s*border-color: var\(--control-border\);/s);
 	for (const file of ["components/input.css", "components/button.css"]) {
 		for (const legacy of ["var(--border)", "var(--border-strong)"]) {
 			assert.ok(!read(file).includes(legacy), `${file} still points a control boundary at ${legacy}`);
@@ -958,7 +978,7 @@ test("graphite underlines links outside navigation, since its accent has no hue 
 	const base = read("base/base.css");
 	const rule = base.indexOf("text-decoration: var(--link-decoration, none)");
 	assert.ok(rule > -1, "base.css must read --link-decoration with a none fallback");
-	assert.ok(rule < base.indexOf("a:hover"), "the --link-decoration rule must come before a:hover so the hover underline wins");
+	assert.ok(rule < base.indexOf("a:where(:not(.btn)):hover"), "the --link-decoration rule must come before a:hover so the hover underline wins");
 	// Specificity (0,0,1): beats reset.css's `a`, and a consumer's own later link rule still wins.
 	// Every link outside navigation is covered, classed or not; only link components are skipped.
 	assert.ok(base.includes("a:where(:not(nav a, footer a, .site-footer a, .btn, .skip-link, [role])) {"), "the link rule must cover every link outside nav, footer and link components at (0,0,1)");

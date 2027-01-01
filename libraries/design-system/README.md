@@ -268,12 +268,15 @@ Layout is decided per group, never per item. Each of these primitives makes the 
 
 | Primitive | Behavior | Contract |
 |---|---|---|
-| `--control-height` | `2.75rem` (44 px), every control's `min-block-size` | Every control inside a primitive is at least 44 px tall |
+| `--control-height` | `2.75rem` (44 px), the `min-block-size` of every control but a text button | Every control inside a primitive is at least 44 px tall |
+| `--button-height` | `2.25rem` (36 px), how tall a text button is drawn; the invisible hit area is still 44 px | Set back to `--control-height` on touch screens, on `.icon-btn` and inside a primitive |
 | `.control-row` | Flex row with `align-items: stretch` | Per visual row: one height, one bottom edge |
 | `.switcher` | Side by side until `--switcher-threshold` (30rem), then all stacked | All in one row, or all in one column |
 | `.row-list` | Rows share one `minmax(0, 1fr) auto` grid (subgrid); a container query decides beside or below | One arrangement, one action edge |
 | `.card-grid` + `.card` | Auto-fit columns of at least `--card-min`; each card spans `--card-slots` rows as a subgrid | Slot k on one row shares one top edge |
 | `dt` / `dd`, `[data-align="label"]` | Label in `--text` at `--weight-label`, value muted | Label and value differ |
+
+A text button beside a field or an icon button goes in a `.control-row`, which makes them all 44 px. Its hit area reaches 4 px past the drawn edge, so keep at least `--space-2` between stacked text buttons, and give a row that scrolls or clips 4 px of block padding or `--button-height: var(--control-height)`.
 
 Change a grid's gap with `--grid-gap`, never with `gap`: the `.grid-2`/`.grid-3` column cap reads `--grid-gap`, so a plain `gap` override drops a column. Set `--card-slots` on `.card-grid` for every card, or on one card to change only that card.
 

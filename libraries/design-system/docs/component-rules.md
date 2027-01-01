@@ -10,7 +10,7 @@ Every component has the same five-line block, so a review can check it line by l
 Token hygiene (no raw colors, logical properties, `:focus-visible` rings) is checked in workbench by `node tools/check-tokens.mjs`.
 
 ## Buttons
-- **Do:** primary for the one main action on a view; plain `.btn` for the rest; secondary for an alternative that needs a hint of color; ghost for low-priority actions; danger for destructive ones. A label starts with a verb. A button beside a field goes in a `.control-row`, which makes both 44 px.
+- **Do:** primary for the one main action on a view; plain `.btn` for the rest; secondary for an alternative that needs a hint of color; ghost for low-priority actions; danger for destructive ones. A label starts with a verb. A text button beside a field or an icon button goes in a `.control-row`, which makes them all 44 px. Stacked text buttons keep `--space-2` between them.
 - **Don't:** use a button to go to another page (that's a link), or put two primaries side by side.
 - **WCAG:** 1.4.3, 1.4.11, 2.4.7 Focus Visible, 2.5.8 Target Size (house bar 44 px to hit via `--control-height`; a text button is drawn 36 px tall with a mouse, `--button-height`), 4.1.2 Name, Role, Value.
 - **States:** rest, hover, active, `:focus-visible`, pressed (`aria-pressed`), disabled, forced colors.

@@ -7,11 +7,12 @@ re-run `node tools/extract.mjs design-system <target>` to catch up.
 
 Quieter, smaller text buttons. Every `.btn` changes look, so check your screens after the upgrade.
 
-- **Look:** `.btn` has a quiet fill, a soft edge, light from above and 14 px medium text. The new tokens are `--button-base`, `--button-bg`, `--button-bg-hover`, `--button-edge` and `--button-shadow`. `.btn-secondary` and `.btn-danger` are tints of the same fill, and a danger label takes some of the danger hue.
-- **Size:** a text button is drawn 36 px tall (`--button-height`) and can still be hit over 44 px. It is 44 px tall on touch screens, as an `.icon-btn`, and inside `.control-row`, `.switcher`, `.row-list`, `.card-grid` and `[data-align]`. Beside a field anywhere else, set `--button-height: var(--control-height)` on the row.
+- **Look:** `.btn` has a quiet fill, a soft edge, light from above and 14 px medium text. The new tokens are `--button-base`, `--button-bg`, `--button-bg-hover`, `--button-edge` and `--button-shadow`. `.btn-secondary` and `.btn-danger` are tints of the same fill, and a danger label takes some of the danger hue (`--danger-text`, new, also `text-danger-text` in Tailwind).
+- **Size:** a text button is drawn 36 px tall (`--button-height`) and can still be hit over 44 px. It is 44 px tall on touch screens, as an `.icon-btn`, and inside `.control-row`, `.switcher`, `.row-list`, `.card-grid` and `[data-align]`. Beside a field or an icon button anywhere else, set `--button-height: var(--control-height)` on the row. The hit area reaches 4 px past the drawn edge: keep `--space-2` between stacked buttons, and give a row that scrolls or clips 4 px of block padding.
 - **Edge:** the edge of a filled text button is now under 3:1. SC 1.4.11 doesn't ask for more when a readable label identifies the button. `.btn-ghost`, `.icon-btn` and fields keep the 3:1 `--control-border`, and `prefers-contrast: more` brings it back everywhere.
 - **Positioning:** `.btn` is now `position: relative` and uses `::after` for its hit area.
 - **`wend` palette:** its own red danger channel, in dark and light. Alerts, badges and toasts follow.
+- **Fixes:** a `.btn` built as a link keeps its own label color on hover and focus and is no longer underlined. A focused pressed button shows the whole focus ring.
 
 ## 3.15.5 (2026-12-31)
 

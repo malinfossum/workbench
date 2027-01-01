@@ -17,7 +17,7 @@
 	--line: rgba(255, 255, 255, 0.06);
 
 	/* Control boundary: the edge that identifies an interactive control
-	   (.input/.textarea/.select and the bordered .btn variants). Must clear
+	   (.input/.textarea/.select, .btn-ghost and .icon-btn). Must clear
 	   WCAG 2.2 SC 1.4.11's 3:1 against --page-bg, the field fill --surface-2
 	   (#16), --card-bg and --elevated-bg. --border/--border-strong stay
 	   decorative and never carry a control on their own. */
@@ -57,6 +57,8 @@
 	--success-soft: rgb(var(--success-rgb) / 15%);
 	--warning-soft: rgb(var(--warning-rgb) / 16%);
 	--danger-soft: rgb(var(--danger-rgb) / 16%);
+	/* Small danger text on a surface: --danger alone can be under 4.5:1. */
+	--danger-text: color-mix(in srgb, var(--danger) 40%, var(--text));
 	--info-soft: rgb(var(--info-rgb) / 16%);
 
 	--focus-ring: rgb(var(--accent-strong-rgb) / 38%);
@@ -144,6 +146,7 @@ body.light {
 	--success-soft: rgb(var(--success-rgb) / 12%);
 	--warning-soft: rgb(var(--warning-rgb) / 12%);
 	--danger-soft: rgb(var(--danger-rgb) / 12%);
+	--danger-text: color-mix(in srgb, var(--danger) 40%, var(--text));
 	--info-soft: rgb(var(--info-rgb) / 12%);
 
 	--focus-ring: rgb(var(--accent-rgb) / 28%);
