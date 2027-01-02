@@ -409,7 +409,10 @@
 	// Siblings that repeat: the children of .card-grid and .row-list, list items, and
 	// elements that share a tag and a class (state classes aside) or a component marker.
 	function collectGroups(doc, runs) {
-		const held = (el) => runs.filter((run) => !run.nested && el.contains(run.el)).length;
+		const held = new Map();
+		for (const run of runs) {
+			for (let node = run.nested ? null : run.el; node; node = node.parentElement) held.set(node, (held.get(node) ?? 0) + 1);
+		}
 		const marks = (el) => [
 			...[...el.classList].filter((name) => !STATE_CLASS.test(name)),
 			...["data-slot", "data-component"].filter((name) => el.hasAttribute(name)).map((name) => `${name}=${el.getAttribute(name)}`),
@@ -432,7 +435,7 @@
 			}
 			for (const { els } of found) {
 				if (els.length < 2) continue;
-				const items = els.map((el) => (held(el) >= 2 ? el : null));
+				const items = els.map((el) => (held.get(el) >= 2 ? el : null));
 				if (items.some(Boolean)) groups.push(items);
 			}
 		}
@@ -533,6 +536,24 @@
 		}
 	}
 
+	// The index of the first entry in a sorted list that passes, or the list's length.
+	function firstIndex(sorted, passes) {
+		let [low, high] = [0, sorted.length];
+		while (low < high) {
+			const middle = (low + high) >> 1;
+			if (passes(sorted[middle])) high = middle;
+			else low = middle + 1;
+		}
+		return low;
+	}
+
+	const findFrom = (list, start, passes) => {
+		for (let index = start; index < list.length; index++) if (passes(list[index])) return list[index];
+		return null;
+	};
+
+	// A page can hold thousands of headings and tens of thousands of boxes, so each
+	// heading searches sorted lists and stops at the first box that counts.
 	function checkHeadings(doc, runs, painter, add, note) {
 		// A control's text sits inside its box, so the box is what the eye measures to.
 		const boxed = runs.filter((run) => !run.nested).map((run) => {
@@ -546,16 +567,28 @@
 			const { top, bottom, left, right } = el.getBoundingClientRect();
 			return { el, top, bottom, left, right };
 		});
+		const partsOf = new Map();
+		for (const [index, run] of boxed.entries()) {
+			for (let node = run.el.closest(STEPPED_HEADINGS); node; node = node.parentElement?.closest(STEPPED_HEADINGS)) {
+				if (!partsOf.has(node)) partsOf.set(node, { parts: [] });
+				partsOf.get(node).parts.push(run);
+				partsOf.get(node).end = index + 1;
+			}
+		}
+		const fromBelow = [...boxed, ...drawn].sort((a, b) => b.bottom - a.bottom);
+		const fromAbove = [...drawn].sort((a, b) => a.top - b.top);
 		for (const heading of doc.body.querySelectorAll(STEPPED_HEADINGS)) {
-			const parts = boxed.filter((run) => heading.contains(run.el));
-			if (parts.length === 0) continue;
+			if (!partsOf.has(heading)) continue;
+			const { parts, end } = partsOf.get(heading);
 			const own = parts.reduce((a, b) => (b.size > a.size ? b : a));
 			const top = Math.min(...parts.map((run) => run.top));
 			const bottom = Math.max(...parts.map((run) => run.bottom));
 			const landmark = heading.closest(LANDMARK);
-			const following = boxed.filter((run) => heading.compareDocumentPosition(run.el) & Node.DOCUMENT_POSITION_FOLLOWING && !heading.contains(run.el) && run.top >= bottom - TOLERANCE && run.el.closest(LANDMARK) === landmark);
+			// Runs are in DOM order. One that holds the heading has text after it, but does not follow it.
+			const follows = (run) => run.top >= bottom - TOLERANCE && !run.el.contains(heading) && run.el.closest(LANDMARK) === landmark;
+			const first = findFrom(boxed, end, follows);
 			// A set heading over card titles is compared with the cards' text: two headings may share a size.
-			const next = following.find((run) => !run.el.closest(HEADINGS));
+			const next = findFrom(boxed, end, (run) => follows(run) && !run.el.closest(HEADINGS));
 			if (!next) continue;
 			const ratio = own.size / next.size;
 			const heavier = own.weight - next.weight;
@@ -568,13 +601,14 @@
 			// In a card grid the subgrid places the parts, so the space is not the heading's own.
 			if (heading.parentElement.closest(".card-grid, [data-align='slots']")) continue;
 			// An eyebrow (small first line of the heading's own group) is part of the heading.
-			const first = heading.parentElement.querySelector("*");
-			const eyebrow = (box) => box.el.matches(".eyebrow") || box.el.closest("hgroup") !== null || (!(box.size >= own.size) && heading.previousElementSibling === first && first.contains(box.el) && first.matches("p, span"));
-			const above = [...boxed, ...drawn].filter((box) => !box.el.contains(heading) && !heading.contains(box.el) && !eyebrow(box) && box.bottom <= top + TOLERANCE && box.left < own.right && box.right > own.left && box.el.closest(LANDMARK) === landmark);
-			if (above.length === 0) continue;
-			const before = top - Math.max(...above.map((box) => box.bottom));
-			const below = drawn.filter((box) => !box.el.contains(heading) && box.top >= bottom - TOLERANCE && box.left < own.right && box.right > own.left);
-			const after = Math.min(following[0].top, ...below.map((box) => box.top)) - bottom;
+			const opener = heading.parentElement.querySelector("*");
+			const eyebrow = (box) => box.el.matches(".eyebrow") || box.el.closest("hgroup") !== null || (!(box.size >= own.size) && heading.previousElementSibling === opener && opener.contains(box.el) && opener.matches("p, span"));
+			const beside = (box) => box.left < own.right && box.right > own.left && !box.el.contains(heading);
+			const above = findFrom(fromBelow, firstIndex(fromBelow, (box) => box.bottom <= top + TOLERANCE), (box) => beside(box) && !heading.contains(box.el) && !eyebrow(box) && box.el.closest(LANDMARK) === landmark);
+			if (!above) continue;
+			const before = top - above.bottom;
+			const below = findFrom(fromAbove, firstIndex(fromAbove, (box) => box.top >= bottom - TOLERANCE), beside);
+			const after = Math.min(first.top, below?.top ?? Infinity) - bottom;
 			if (before <= after) add("heading-step", heading, `${labelOf(heading)} has ${px(before)} above and ${px(after)} below; it must sit closer to its own content`);
 		}
 	}

@@ -105,3 +105,10 @@ test("a contract that is switched off reports nothing", async ({ page: page_ }) 
 	const { violations } = await page_.evaluate(() => globalThis.auditLayout(document, { off: ["tone-step"] }));
 	expect(violations).toEqual([]);
 });
+
+// A real page had 105,000 elements and never finished: every heading was compared with every run.
+test("a page with thousands of headings is audited in seconds", async ({ page: page_ }) => {
+	test.setTimeout(15_000);
+	const { primitives } = await audit(page_, "dark", `<div class="grid">${CARD.repeat(6000)}</div>`);
+	expect(primitives).toBe(6000);
+});
