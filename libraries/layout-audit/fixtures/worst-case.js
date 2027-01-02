@@ -45,4 +45,7 @@ $("contacts").append(
 );
 $("services").append(...data.services.map((item) => fill(clone("service"), item)));
 $("saved").append(...data.services.map((item) => fill(clone("saved-row"), item)));
-$("services-empty").hidden = $("saved-empty").hidden = data.services.length > 0;
+const empty = data.services.length === 0;
+$("services-empty").hidden = $("saved-empty").hidden = !empty;
+// An empty list would still take a place in the stack and double the gap under its heading.
+$("services").hidden = $("saved").hidden = empty;
