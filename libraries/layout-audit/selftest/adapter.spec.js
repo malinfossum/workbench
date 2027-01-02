@@ -76,6 +76,12 @@ test("a known entry with an unknown contract name is refused", () => {
 	expect(() => validateKnown([{ contract: "control-rows", selector: "#x", reason: "typo" }])).toThrow(/unknown contract "control-rows".*#x/);
 });
 
+test("content that renders after load is audited too", async ({ page }) => {
+	const late = `data:text/html,${encodeURIComponent('<!doctype html><html lang="en"><body><main></main><script>addEventListener("load", () => setTimeout(() => { document.querySelector("main").innerHTML = \'<div class="switcher"><button>One</button></div>\' }, 300))</script></body></html>')}`;
+	const { errors } = await checkLayout(page, cell(late), { locale: "en-US" });
+	expect(errors.join("\n")).toMatch(/^control-floor: /m);
+});
+
 const BLENDED = `data:text/html,${encodeURIComponent('<!doctype html><html lang="en"><body style="background:#000;color:#fff"><main><div class="card"><h3>Title</h3><p>Body</p></div><div class="card" style="margin-top:40px"><h3>Title</h3><p>Body</p></div></main></body></html>')}`;
 const themed = (css) => `data:text/html,${encodeURIComponent(`<!doctype html><html lang="en"><head><style>body { background: #000 } ${css}</style></head><body><main>Text</main></body></html>`)}`;
 

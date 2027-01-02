@@ -265,7 +265,7 @@
 	const TEXT_CONTROLS = "button, .btn, [role='button'], input, select, textarea";
 	const FULL_INK = "dt, th, label, legend, [data-align='label']";
 	const RUNNING_TEXT = "p, li, dd, blockquote, figcaption, .prose";
-	const NOT_ITEMS = "tr, td, th, thead, tbody, tfoot, option, dt, dd, p, script, style, template";
+	const NOT_ITEMS = "nav, tr, td, th, thead, tbody, tfoot, option, dt, dd, p, script, style, template";
 	const MEDIA = "img, video, canvas, svg, picture, iframe";
 	const LANDMARK = "main, header, footer, aside, nav, [role='main'], [role='dialog'], dialog";
 	const CHOSEN = ":checked, [aria-checked='true'], [aria-selected='true'], [aria-pressed='true']";
@@ -354,6 +354,9 @@
 		return { rgba, over, pixel, measurable };
 	}
 
+	// A skip link waits above or left of the page, where no one can scroll to.
+	const parked = (box, view) => box.bottom + view.scrollY <= 0 || box.right + view.scrollX <= 0;
+
 	// Every visible element with text of its own, in DOM order. A bold word or an inline
 	// count inside another run is nested: it belongs to the run around it.
 	function collectRuns(doc, painter) {
@@ -366,6 +369,7 @@
 			const range = doc.createRange();
 			range.selectNodeContents(text);
 			const box = range.getBoundingClientRect();
+			if (parked(box, doc.defaultView)) continue;
 			const run = runs.get(el);
 			if (run) {
 				run.top = Math.min(run.top, box.top);
@@ -458,8 +462,13 @@
 			const floor = large ? 3 : 4.5;
 			if (run.contrast < floor) add("tone-step", run.el, `${labelOf(run.el)} has contrast ${two(run.contrast)}:1, under ${floor}:1`);
 		}
+		// "Tick it off" in a card's foot is a control. A link around the title is the card itself.
+		const action = (el) => {
+			const link = el.closest("a");
+			return link !== null && link !== item && item.contains(link) && !link.contains(title.el) && !inside(link, RUNNING_TEXT, item);
+		};
 		const others = plain.filter(
-			(run) => run !== title && !run.accent && !inside(run.el, HEADINGS, item) && !(run.el.matches("strong, b") && inside(run.el, RUNNING_TEXT, item)),
+			(run) => run !== title && !run.accent && !action(run.el) && !inside(run.el, HEADINGS, item) && !(run.el.matches("strong, b") && inside(run.el, RUNNING_TEXT, item)),
 		);
 		if (others.length === 0) return;
 		const nearest = others.reduce((a, b) => (b.step > a.step ? b : a));
@@ -472,6 +481,15 @@
 		}
 		const same = others.find((run) => run.size === title.size && run.weight === title.weight);
 		if (same) add("tone-step", item, `title ${labelOf(title.el)} and ${labelOf(same.el)} share size ${title.size}px and weight ${title.weight}; color alone disappears in forced colors`);
+	}
+
+	// The box the visitor sees: a bare li around one chip shows the chip's edge.
+	function faceOf(el, painter) {
+		const only = el.firstElementChild;
+		if (el.childElementCount !== 1 || hasBox(el, painter) || !shown(only)) return el;
+		const [a, b] = [el.getBoundingClientRect(), only.getBoundingClientRect()];
+		const same = ["top", "right", "bottom", "left"].every((side) => Math.abs(a[side] - b[side]) <= TOLERANCE);
+		return same ? faceOf(only, painter) : el;
 	}
 
 	// What an item looks like from outside: does this side carry a line, does its surface show?
@@ -500,14 +518,15 @@
 		for (let i = 1; i < items.length; i++) {
 			const [a, b] = [items[i - 1], items[i]];
 			if (!a || !b) continue;
-			const [edgeA, edgeB] = [edgeOf(a, painter), edgeOf(b, painter)];
+			const [faceA, faceB] = [faceOf(a, painter), faceOf(b, painter)];
+			const [edgeA, edgeB] = [edgeOf(faceA, painter), edgeOf(faceB, painter)];
 			const drawn = apart(a.getBoundingClientRect(), b.getBoundingClientRect());
 			const stacked = drawn.y >= drawn.x;
 			const lined = stacked ? edgeA.line("Bottom") || edgeB.line("Top") : edgeA.line("Right") || edgeB.line("Left");
 			// Two raised items that touch need surfaces that differ from each other.
 			const split = Math.max(drawn.x, drawn.y) >= 1 ? edgeA.raised || edgeB.raised : distance(edgeA.surface, edgeB.surface) >= LIMITS.edge;
 			if (lined || split) continue;
-			const air = apart(airBox(a), airBox(b));
+			const air = apart(airBox(faceA), airBox(faceB));
 			const gap = Math.max(air.x, air.y);
 			note("item-gap", "gap", gap, b);
 			if (gap < LIMITS.gap - TOLERANCE / 2) add("item-gap", b, `${labelOf(a)} and ${labelOf(b)} are ${px(gap)} apart with no visible edge; at least ${LIMITS.gap} px, a hairline or a surface`);
@@ -534,7 +553,9 @@
 			const top = Math.min(...parts.map((run) => run.top));
 			const bottom = Math.max(...parts.map((run) => run.bottom));
 			const landmark = heading.closest(LANDMARK);
-			const next = boxed.find((run) => heading.compareDocumentPosition(run.el) & Node.DOCUMENT_POSITION_FOLLOWING && !heading.contains(run.el) && run.top >= bottom - TOLERANCE && run.el.closest(LANDMARK) === landmark);
+			const following = boxed.filter((run) => heading.compareDocumentPosition(run.el) & Node.DOCUMENT_POSITION_FOLLOWING && !heading.contains(run.el) && run.top >= bottom - TOLERANCE && run.el.closest(LANDMARK) === landmark);
+			// A set heading over card titles is compared with the cards' text: two headings may share a size.
+			const next = following.find((run) => !run.el.closest(HEADINGS));
 			if (!next) continue;
 			const ratio = own.size / next.size;
 			const heavier = own.weight - next.weight;
@@ -553,7 +574,7 @@
 			if (above.length === 0) continue;
 			const before = top - Math.max(...above.map((box) => box.bottom));
 			const below = drawn.filter((box) => !box.el.contains(heading) && box.top >= bottom - TOLERANCE && box.left < own.right && box.right > own.left);
-			const after = Math.min(next.top, ...below.map((box) => box.top)) - bottom;
+			const after = Math.min(following[0].top, ...below.map((box) => box.top)) - bottom;
 			if (before <= after) add("heading-step", heading, `${labelOf(heading)} has ${px(before)} above and ${px(after)} below; it must sit closer to its own content`);
 		}
 	}
@@ -573,7 +594,7 @@
 		}
 		const view = doc.defaultView.innerWidth * doc.defaultView.innerHeight;
 		for (const el of [doc.body, ...doc.body.querySelectorAll("*")]) {
-			if (el.matches(`${MEDIA}, ${CHOSEN}, input, select, textarea`) || el.closest("svg") || !shown(el)) continue;
+			if (el.matches(`${MEDIA}, ${CHOSEN}, input, select, textarea`) || el.closest("svg") || !shown(el) || parked(el.getBoundingClientRect(), doc.defaultView)) continue;
 			const { backgroundColor, backgroundImage } = getComputedStyle(el);
 			const stops = backgroundImage === "none" ? [] : (backgroundImage.match(CSS_COLOR) ?? []);
 			if (painter.rgba(backgroundColor)[3] === 0 && stops.length === 0) continue;

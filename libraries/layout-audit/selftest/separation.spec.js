@@ -55,6 +55,16 @@ const CASES = [
 	["an accent tagline", '<p style="color:var(--accent)">A tagline in the accent color, long enough to count</p>', ["accent-load"]],
 	["an accent link in a list item", '<ul><li>Read <a href="#x">the whole guide to the east coast</a> first</li></ul>', []],
 	["an error message with an icon", '<p style="color:var(--danger)"><svg width="16" height="16"></svg> The address could not be saved, try again</p>', []],
+	["a skip link parked above the page", '<a href="#x" style="position:absolute;top:-800px;width:900px;height:400px;color:var(--accent)">Skip straight to the main content of this page</a><a href="#x" style="position:absolute;top:-800px;width:900px;height:400px;background:var(--accent)">Skip</a><p>Text</p>', []],
+	["two rows of page links", '<nav class="chips"><a class="full" href="#x">Treasures</a> <a class="full" href="#x">Cards</a></nav><nav class="chips"><a class="full" href="#x">Weapons</a> <a class="full" href="#x">Cars</a></nav>', []],
+	["a full-ink action link in a card's foot", grid('<div class="card"><h3>Title</h3><p>Body</p><div><a class="full" href="#x">Tick it off</a></div></div>'), []],
+	["a full-ink action link straight in a list item", `<ul class="grid">${'<li class="card"><h3>Title</h3><div>Body</div><a class="full" href="#x">Tick it off</a></li>'.repeat(2)}</ul>`, []],
+	["a card that is one link around title and body", grid('<div class="card"><a href="#x"><h3>Title</h3><div class="full">Body</div></a></div>'), ["tone-step"]],
+	["a full-ink link that is a card's whole paragraph", grid('<div class="card"><h3>Title</h3><p><a class="full" href="#x">Read the guide</a></p></div>'), ["tone-step"]],
+	["list items that only hold a bordered chip", `<ul style="display:flex;gap:8px">${'<li><a href="#x" style="display:block;width:300px;border:1px solid var(--line);padding:8px;color:inherit"><div class="full" style="font-weight:600">Row</div><div>Meta</div></a></li>'.repeat(3)}</ul>`, []],
+	["list items whose chip has a border no one can see", `<ul style="display:flex;gap:8px">${'<li><a href="#x" style="display:block;width:300px;border:1px solid var(--page);color:inherit"><div class="full" style="font-weight:600">Row</div><div>Meta</div></a></li>'.repeat(3)}</ul>`, ["item-gap"]],
+	["a set heading above card titles of its own size", `<p>Before</p><h2 style="font-size:16px;font-weight:700">Set</h2>${grid('<div class="card"><h3 style="font-size:17px;font-weight:700">Title</h3><p style="font-size:14px">Body</p></div>')}`, []],
+	["a set heading no stronger than the text under the card title", `<p>Before</p><h2 style="font-size:16px;font-weight:400">Set</h2>${grid('<div class="card"><h3>Title</h3><p>Body</p></div>')}`, ["heading-step"]],
 	["a hero filled with an accent gradient", '<div style="height:400px;background:linear-gradient(var(--accent), var(--page))"><p>Text</p></div>', ["accent-load"]],
 ];
 

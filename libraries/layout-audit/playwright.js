@@ -9,6 +9,7 @@ export { CONTRACTS, unreachableKnown, validateContracts, validateKnown } from ".
 export { measureVitals, VITALS_BUDGET } from "./vitals.js";
 
 const AUDIT = fileURLToPath(new URL("./audit.js", import.meta.url));
+const IDLE_TIMEOUT = 5000;
 
 // Load a path the way a returning visitor sees it: fonts loaded, then a reload with
 // them cached (a font-display: optional face may skip the first paint).
@@ -16,6 +17,10 @@ export async function settle(page, path) {
 	await page.goto(path);
 	await page.evaluate(() => document.fonts.ready);
 	const response = await page.reload();
+	// Client-side islands render after load. A page that polls never goes idle, so it is read as it stands.
+	await page.waitForLoadState("networkidle", { timeout: IDLE_TIMEOUT }).catch((error) => {
+		if (error.name !== "TimeoutError") throw error;
+	});
 	await page.evaluate(() => document.fonts.ready);
 	return response?.status() ?? 0;
 }
