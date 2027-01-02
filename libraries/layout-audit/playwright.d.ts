@@ -4,7 +4,9 @@ export const CONTRACTS: Contract[]
 
 export function validateKnown(known: KnownViolation[]): void
 
-export function unreachableKnown(known: KnownViolation[], paths: LayoutPath[], locales: string[]): KnownViolation[]
+export function unreachableKnown(known: KnownViolation[], paths: LayoutPath[], locales: string[], colorSchemes?: ColorScheme[]): KnownViolation[]
+
+export function validateContracts(contracts?: ContractSettings): Contract[]
 
 export type Contract =
 	| "control-row"
@@ -16,6 +18,15 @@ export type Contract =
 	| "clipped-text"
 	| "no-sideways-scroll"
 	| "data-align"
+	| "tone-step"
+	| "item-gap"
+	| "heading-step"
+	| "accent-load"
+
+export type ColorScheme = "dark" | "light"
+
+/** A contract is on unless it is switched off here, with the reason. */
+export type ContractSettings = Partial<Record<Contract, { enabled: true } | { enabled: false; reason: string }>>
 
 export interface KnownViolation {
 	contract: Contract
@@ -25,6 +36,7 @@ export interface KnownViolation {
 	widths?: number[]
 	textSizes?: number[]
 	locales?: string[]
+	colorSchemes?: ColorScheme[]
 	spacing?: boolean
 }
 
@@ -33,6 +45,7 @@ export type LayoutPath = string | { path: string; expectPrimitives: 0 }
 export interface Cell {
 	path: string
 	expectPrimitives?: 0
+	colorScheme?: ColorScheme
 	width: number
 	textSize: number
 	spacing: boolean
@@ -47,6 +60,8 @@ export interface Violation {
 
 export interface Report {
 	primitives: number
+	/** Text on an image or gradient: counted, never judged. */
+	unmeasured: number
 	violations: Violation[]
 	stale: KnownViolation[]
 }
@@ -56,14 +71,19 @@ export function settle(page: Page, path: string): Promise<number>
 export function checkLayout(
 	page: Page,
 	cell: Cell,
-	options?: { locale?: string; known?: KnownViolation[]; checkLang?: boolean },
-): Promise<{ report: Report; errors: string[] }>
+	options?: { locale?: string; known?: KnownViolation[]; checkLang?: boolean; contracts?: ContractSettings },
+): Promise<{ report: Report; errors: string[]; notes: string[] }>
+
+/** False when the page ignores prefers-color-scheme, so light cells would test dark twice. */
+export function themesDiffer(page: Page, path: string): Promise<boolean>
 
 export function layoutSuite(options: {
 	paths: LayoutPath[]
 	locales?: string[]
 	known?: KnownViolation[]
 	checkLang?: boolean
+	contracts?: ContractSettings
+	colorSchemes?: ColorScheme[]
 }): void
 
 export interface VitalsBudget {

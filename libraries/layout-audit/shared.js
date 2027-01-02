@@ -9,19 +9,25 @@ export const TEXT_SPACING_CSS =
 	"*, *::before, *::after { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-block-end: 2em !important; }";
 export const textSizeCss = (percent) => `html { font-size: ${percent}% !important; }`;
 
-export function cells(paths) {
+export const COLOR_SCHEMES = ["dark", "light"];
+
+export function cells(paths, colorSchemes = ["dark"]) {
 	const out = [];
 	for (const entry of paths) {
 		const { path, expectPrimitives } = typeof entry === "string" ? { path: entry } : entry;
-		for (const width of WIDTHS) {
-			for (const textSize of TEXT_SIZES) out.push({ path, expectPrimitives, width, textSize, spacing: false });
+		for (const colorScheme of colorSchemes) {
+			const base = { path, expectPrimitives, colorScheme };
+			for (const width of WIDTHS) {
+				for (const textSize of TEXT_SIZES) out.push({ ...base, width, textSize, spacing: false });
+			}
+			for (const width of SPACING_WIDTHS) out.push({ ...base, width, textSize: 100, spacing: true });
 		}
-		for (const width of SPACING_WIDTHS) out.push({ path, expectPrimitives, width, textSize: 100, spacing: true });
 	}
 	return out;
 }
 
-export const cellName = (cell) => `${cell.path} at ${cell.width} px, text ${cell.textSize} %${cell.spacing ? ", WCAG 1.4.12 spacing" : ""}`;
+export const cellName = (cell) =>
+	`${cell.path} at ${cell.width} px, ${cell.colorScheme}, text ${cell.textSize} %${cell.spacing ? ", WCAG 1.4.12 spacing" : ""}`;
 
 export const CONTRACTS = [
 	"control-row",
@@ -33,7 +39,35 @@ export const CONTRACTS = [
 	"clipped-text",
 	"no-sideways-scroll",
 	"data-align",
+	"tone-step",
+	"item-gap",
+	"heading-step",
+	"accent-load",
 ];
+
+// Returns the contracts a project switched off. Each needs a reason, so an exception explains itself.
+export function validateContracts(contracts = {}) {
+	return Object.entries(contracts).flatMap(([name, setting]) => {
+		if (!CONTRACTS.includes(name)) throw new Error(`unknown contract "${name}" in contracts; use one of: ${CONTRACTS.join(", ")}`);
+		if (setting?.enabled === true) return [];
+		if (setting?.enabled !== false || !setting.reason?.trim()) {
+			throw new Error(`contracts["${name}"] needs { enabled: false, reason: "why" }`);
+		}
+		return [name];
+	});
+}
+
+// What a reader should know about a cell even when it passes.
+export function notesFor(report, contracts = {}) {
+	const notes = validateContracts(contracts).map((name) => `${name} is switched off: ${contracts[name].reason}`);
+	if (report.unmeasured === 1) notes.push("1 text run sits on an image or gradient and was not measured");
+	if (report.unmeasured > 1) notes.push(`${report.unmeasured} text runs sit on an image or gradient and were not measured`);
+	return notes;
+}
+
+// Runs in the page. Two schemes with the same answer mean the light theme was never reached.
+export const pageBackground = () =>
+	[document.documentElement, document.body].map((el) => getComputedStyle(el).backgroundColor).join(" / ");
 
 export function validateKnown(known) {
 	for (const entry of known) {
@@ -54,6 +88,7 @@ export function knownFor(known, cell, locale) {
 			(!k.widths || k.widths.includes(cell.width)) &&
 			(!k.textSizes || k.textSizes.includes(cell.textSize)) &&
 			(!k.locales || k.locales.includes(locale)) &&
+			(!k.colorSchemes || k.colorSchemes.includes(cell.colorScheme)) &&
 			(k.spacing === undefined || k.spacing === cell.spacing),
 	);
 }
@@ -74,7 +109,7 @@ export function verdict(report, { cell, locale, lang, status }) {
 }
 
 // Entries whose scope matches no cell of the matrix: they would never be checked, so a typo would pass green forever.
-export function unreachableKnown(known, paths, locales) {
-	const all = cells(paths);
+export function unreachableKnown(known, paths, locales, colorSchemes = ["dark"]) {
+	const all = cells(paths, colorSchemes);
 	return known.filter((k) => !all.some((c) => locales.some((l) => knownFor([k], c, l).length > 0)));
 }
