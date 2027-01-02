@@ -22,6 +22,8 @@ const page = (theme, body) => `<!doctype html><html lang="en"><head><style>
 </style></head><body><main>${body}</main></body></html>`;
 const grid = (card) => `<div class="grid">${card}${card}</div>`;
 const CARD = '<div class="card"><h3>Title</h3><p>Body text</p></div>';
+// Rows with a checkbox, where the label is the row's name.
+const ticks = (name, text) => `<ul class="grid">${[1, 2].map((n) => `<li class="card"><input type="checkbox" id="tick-${n}"><div><label for="tick-${n}" style="font-size:17px;font-weight:700;color:var(--${name})">Name</label><div style="font-size:12px">Meta</div></div><p style="color:var(--${text})">Description</p></li>`).join("")}</ul>`;
 
 // [what it shows, markup, the contracts that must fail]
 const CASES = [
@@ -43,7 +45,7 @@ const CASES = [
 	["bare rows with air in their padding", `<ul>${'<li style="padding:8px 0"><div class="full" style="font-weight:600">Row</div><div>Meta</div></li>'.repeat(3)}</ul>`, []],
 	["rows 4 px apart with a hairline", `<ul>${'<li style="padding:2px 0;border-bottom:1px solid var(--line)"><div class="full" style="font-weight:600">Row</div><div>Meta</div></li>'.repeat(3)}</ul>`, []],
 	["a hairline in the color of the page", `<ul>${'<li style="padding:2px 0;border-bottom:1px solid var(--page)"><div class="full" style="font-weight:600">Row</div><div>Meta</div></li>'.repeat(3)}</ul>`, ["item-gap"]],
-	["cards that touch and share one surface", `<div>${'<div class="card" style="padding:2px"><h3>Title</h3><p>Body</p></div>'.repeat(2)}</div>`, ["item-gap", "heading-step"]],
+	["cards that touch and share one surface", `<div>${'<div class="card" style="padding:4px"><h3 style="margin:0">Title</h3><p>Body</p></div>'.repeat(2)}</div>`, ["item-gap"]],
 	["a heading closer to the text above it", '<p>Before</p><div><h2 style="margin:4px 0 24px">Heading</h2></div><p>After</p>', ["heading-step"]],
 	["a heading with an inline count", "<p>Before</p><h2>Heading <span>3</span></h2><p>After</p>", []],
 	["a heading row with a See all link", '<p>Before</p><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Heading</h2><a href="#x">See all</a></div><p>After</p>', []],
@@ -65,6 +67,16 @@ const CASES = [
 	["list items whose chip has a border no one can see", `<ul style="display:flex;gap:8px">${'<li><a href="#x" style="display:block;width:300px;border:1px solid var(--page);color:inherit"><div class="full" style="font-weight:600">Row</div><div>Meta</div></a></li>'.repeat(3)}</ul>`, ["item-gap"]],
 	["a set heading above card titles of its own size", `<p>Before</p><h2 style="font-size:16px;font-weight:700">Set</h2>${grid('<div class="card"><h3 style="font-size:17px;font-weight:700">Title</h3><p style="font-size:14px">Body</p></div>')}`, []],
 	["a set heading no stronger than the text under the card title", `<p>Before</p><h2 style="font-size:16px;font-weight:400">Set</h2>${grid('<div class="card"><h3>Title</h3><p>Body</p></div>')}`, ["heading-step"]],
+	["rows named by a checkbox's label", ticks("text", "muted"), []],
+	["rows whose text outshines the checkbox's label", ticks("muted", "text"), ["tone-step"]],
+	["a set heading above rows named by a checkbox's label", `<p>Before</p><h2 style="font-size:16px;font-weight:700">Set</h2>${ticks("text", "muted")}`, []],
+	["a link whose address is split into parts", `<ul>${'<li><a href="#x"><span class="full">example.<wbr></span><span class="full">com</span></a></li>'.repeat(2)}</ul>`, []],
+	["a title and a body on two lines in one look", grid('<div class="card"><span class="full">Title</span><br><span class="full">Body</span></div>'), ["tone-step"]],
+	["a title and a body side by side in one look", grid('<div class="card" style="display:flex;gap:8px"><span class="full">Title</span><span class="full">Body</span></div>'), ["tone-step"]],
+	["a title at the top of its card, right under other text", '<p>Before</p><div class="card" style="padding:2px 16px;border:1px solid var(--line)"><h3 style="margin-bottom:12px">Title</h3><p>Body</p></div>', []],
+	["the same title in a card no one can see", '<p>Before</p><div class="card" style="padding:2px 16px;background:var(--page)"><h3 style="margin-bottom:12px">Title</h3><p>Body</p></div>', ["heading-step"]],
+	["a heading closer to the text above it, inside a card", '<div class="card"><p>Before</p><p>More</p><h3 style="margin:2px 0 12px">Title</h3><p>Body</p></div>', ["heading-step"]],
+	["a heading right under its section's hairline", '<p>Before</p><section style="border-top:1px solid var(--line);padding-top:2px"><h3 style="margin-bottom:12px">Title</h3><p>Body</p></section>', []],
 	["a hero filled with an accent gradient", '<div style="height:400px;background:linear-gradient(var(--accent), var(--page))"><p>Text</p></div>', ["accent-load"]],
 ];
 

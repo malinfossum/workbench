@@ -256,8 +256,8 @@
 		headingWeight: 200, // or this much heavier
 		edge: 0.03, // OKLab distance that makes a border or surface visible
 		chroma: 0.04, // OKLCH chroma above this is an accent
-		accentShare: 0.25, // share of the viewport one accent fill may cover
-		markArea: 1200, // px², icons, dots and small pills keep their accent
+		accentShare: 0.25, // share of the viewport one accent fill may cover; a wrapped button takes 0.19
+		markArea: 940, // px², icons, dots and small pills keep their accent
 		pillArea: 4000, // px², a badge or chip
 	};
 	const HEADINGS = "h1, h2, h3, h4, h5, h6, [role='heading']";
@@ -282,6 +282,12 @@
 	const inside = (el, selector, item) => {
 		const hit = el.closest(selector);
 		return hit !== null && hit !== item && (!item || item.contains(hit));
+	};
+
+	// The label of a checkbox or radio is the name of its row, as a heading would be.
+	const namesRow = (el, item) => {
+		const label = el.closest("label");
+		return label !== null && label !== item && (!item || item.contains(label)) && (label.control?.matches("[type='checkbox'], [type='radio']") ?? false);
 	};
 
 	function oklab(rgb) {
@@ -358,7 +364,8 @@
 	const parked = (box, view) => box.bottom + view.scrollY <= 0 || box.right + view.scrollX <= 0;
 
 	// Every visible element with text of its own, in DOM order. A bold word or an inline
-	// count inside another run is nested: it belongs to the run around it.
+	// count inside another run is nested: it belongs to the run around it. So does the
+	// second half of a word that two inline elements share ("example." and "com").
 	function collectRuns(doc, painter) {
 		const runs = new Map();
 		const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
@@ -396,7 +403,13 @@
 				ink,
 			});
 		}
+		const splitWord = (run) => {
+			const start = runs.get(run.el.previousSibling);
+			if (!start || [start, run].some(({ el }) => getComputedStyle(el).display !== "inline")) return false;
+			return start.size === run.size && start.weight === run.weight && distance(start.ink, run.ink) === 0 && !/\s$/.test(start.el.textContent) && !/^\s/.test(run.el.textContent);
+		};
 		for (const run of runs.values()) {
+			run.nested = splitWord(run);
 			let node = run.el;
 			while (getComputedStyle(node).display.startsWith("inline") && node.parentElement && !run.nested) {
 				node = node.parentElement;
@@ -458,7 +471,7 @@
 	function checkTone(item, own, painter, add, note) {
 		const body = own.filter((run) => !run.nested && run.measured && !inside(run.el, TEXT_CONTROLS, item) && !inPill(run.el, item, painter));
 		const plain = body.filter((run) => !inside(run.el, FULL_INK, item));
-		const title = plain.find((run) => inside(run.el, HEADINGS, item)) ?? [...plain].sort((a, b) => b.size - a.size || b.weight - a.weight)[0];
+		const title = plain.find((run) => inside(run.el, HEADINGS, item)) ?? body.filter((run) => plain.includes(run) || namesRow(run.el, item)).sort((a, b) => b.size - a.size || b.weight - a.weight)[0];
 		if (!title) return;
 		for (const run of plain) {
 			const large = run.size >= 24 || (run.size >= 18.66 && run.weight >= 700);
@@ -567,6 +580,14 @@
 			const { top, bottom, left, right } = el.getBoundingClientRect();
 			return { el, top, bottom, left, right };
 		});
+		const edges = new Map();
+		const openTop = (el) => {
+			if (!edges.has(el)) {
+				const edge = edgeOf(el, painter);
+				edges.set(el, !edge.raised && !edge.line("Top"));
+			}
+			return edges.get(el);
+		};
 		const partsOf = new Map();
 		for (const [index, run] of boxed.entries()) {
 			for (let node = run.el.closest(STEPPED_HEADINGS); node; node = node.parentElement?.closest(STEPPED_HEADINGS)) {
@@ -588,7 +609,7 @@
 			const follows = (run) => run.top >= bottom - TOLERANCE && !run.el.contains(heading) && run.el.closest(LANDMARK) === landmark;
 			const first = findFrom(boxed, end, follows);
 			// A set heading over card titles is compared with the cards' text: two headings may share a size.
-			const next = findFrom(boxed, end, (run) => follows(run) && !run.el.closest(HEADINGS));
+			const next = findFrom(boxed, end, (run) => follows(run) && !run.el.closest(HEADINGS) && !namesRow(run.el));
 			if (!next) continue;
 			const ratio = own.size / next.size;
 			const heavier = own.weight - next.weight;
@@ -603,8 +624,11 @@
 			// An eyebrow (small first line of the heading's own group) is part of the heading.
 			const opener = heading.parentElement.querySelector("*");
 			const eyebrow = (box) => box.el.matches(".eyebrow") || box.el.closest("hgroup") !== null || (!(box.size >= own.size) && heading.previousElementSibling === opener && opener.contains(box.el) && opener.matches("p, span"));
+			// A surface or a line across the top already parts the heading from what lies above it.
+			let sheet = heading.parentElement;
+			while (sheet !== doc.body && openTop(sheet)) sheet = sheet.parentElement;
 			const beside = (box) => box.left < own.right && box.right > own.left && !box.el.contains(heading);
-			const above = findFrom(fromBelow, firstIndex(fromBelow, (box) => box.bottom <= top + TOLERANCE), (box) => beside(box) && !heading.contains(box.el) && !eyebrow(box) && box.el.closest(LANDMARK) === landmark);
+			const above = findFrom(fromBelow, firstIndex(fromBelow, (box) => box.bottom <= top + TOLERANCE), (box) => sheet.contains(box.el) && beside(box) && !heading.contains(box.el) && !eyebrow(box) && box.el.closest(LANDMARK) === landmark);
 			if (!above) continue;
 			const before = top - above.bottom;
 			const below = findFrom(fromAbove, firstIndex(fromAbove, (box) => box.top >= bottom - TOLERANCE), beside);
